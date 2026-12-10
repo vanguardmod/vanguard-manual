@@ -1,0 +1,196 @@
+// Player-facing parts of the website: the account page and clans. Written
+// against the website repo (origin/staging, 2026-12-04: AccountController,
+// PlayerLinking, AccountDeletion, ClanController, ClanService and the
+// ClanAdmin Filament panel) and smoke-checked with curl on the staging host.
+// URLs are {vg-website} + path so a staging build can override the host.
+[[website]]
+= The website: account and clans
+
+Everything on {vg-website} can be read without an account: the server
+list, the leaderboards, player profiles, the ban list, clans and this
+manual. An account is needed to link your in-game player, to found or
+join a clan, to appeal a ban, to report issues in the tracker and to
+register servers. Every page exists in
+English (`/en/...`) and German (`/de/...`).
+
+[[website-account]]
+== Your account
+
+Sign up at {vg-website}/register. The sign-in and sign-up pages appear in
+the language you last used the website in and have an EN/DE switch at the
+top right. After signing in, your account page is
+{vg-website}/en/account. It has these sections:
+
+Profile::
+  Your display name and e-mail address. A new e-mail address has to be
+  confirmed before it counts; most actions below need a verified address.
+
+Password::
+  Change the password (the current one is required).
+
+Two-factor authentication::
+  Turn on one-time codes from an authenticator app. Scan the QR code (or
+  type the setup key), then confirm with a code from the app. The site
+  then shows recovery codes once; store them safely -- each one signs you
+  in once if you lose the device. Two-factor applies to every sign-in,
+  including the server and clan admin panels.
+
+Linked player::
+  Connect your in-game player to the account; see <<website-player-link>>.
+
+Clan::
+  Your clan, or the form to found one; see <<website-clans>>.
+
+Ban appeals::
+  The status of appeals you submitted (see <<appeals>>).
+
+Server operator::
+  The way into the server admin panel.
+
+Delete account::
+  See <<website-account-delete>>.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (website/website-account.png); local copy of the
+// site with demo data only, see website/INDEX.md there for how it was taken.
+.The top of the account page (demo account)
+image::website-account.png[Account page,pdfwidth=90%]
+
+// The anchor website-player-link is a public URL; the heading was
+// renamed when the in-game command (vanguard PR #42) landed.
+[[website-player-link]]
+=== Linking your player to your website account
+
+Your stats are kept under an in-game player, identified by the game, not
+by your website account. To connect the two:
+
+. On the account page, choose *Get a link code* under *Linked player*
+  (verified e-mail address required). The code is valid for 30 minutes and
+  works once.
+. Join a {vg-name} server that the website lists as verified, with the
+  player you want to link, and type the code in the console (dashes and
+  case do not matter):
++
+[source,console]
+----
+] /vg_link ABCD-1234
+----
++
+The server answers `Link request sent. Reload your account page on
+vanguardmod.com in about a minute.` You can leave the server right away.
+. After about a minute, reload the account page: it shows the linked
+  player.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/website-account-link-code.gif, demo data; how it was
+// recorded is in gifs/INDEX.md). The PDF cannot animate, so it shows the still frame.
+ifdef::backend-pdf[]
+.The link code appears on the account page. Animation in the HTML/online version.
+image::website-account-link-code-still.png[Link code,pdfwidth=90%]
+endif::[]
+ifndef::backend-pdf[]
+.The link code appears on the account page
+image::website-account-link-code.gif[Link code]
+endif::[]
+
+How it works: the server does not contact the website. For two minutes
+it shows a hashed form of the code and of your GUID in its public server
+info (the key <<cvar.vg_link>>), and the website, which checks every
+verified server once a minute, picks it up. Other players never see the
+code. Details, error messages and the 10-second limit between two tries
+are on the command page <<cmd.vg_link>>.
+
+[NOTE]
+====
+`/vg_link` needs a {vg-name} server with v0.10.0 or newer and
+<<cvar.vg_link_enable>> left at `1`, and a game client with a valid
+`cl_guid` (the {etl-name} client).
+====
+
+The player's stats stay public on the player profile; who linked it is
+not shown to others.
+
+[[website-account-delete]]
+=== Deleting your account
+
+*Delete account* removes the account permanently after you confirm with
+your password. Deleted: profile, sign-in data, ban appeals, tracker
+votes, pending link codes and clan memberships. Kept, without your name:
+issues and comments you posted in the tracker, and your in-game player
+with its stats (unlinked from you).
+
+Deletion is blocked while
+
+* you own servers, including deleted ones -- ask the {vg-name} team to
+  hand them over or remove them;
+* you are the captain of a tournament team -- hand the captaincy over;
+* you lead a clan that still has other members -- hand the leadership
+  over or remove the members.
+
+[[website-clans]]
+== Clans
+
+{vg-website}/en/clans lists every clan with its tag, member count and a
+*Recruiting* marker, with a search over name and tag. Each clan has a
+profile at `/<locale>/clans/<slug>` (the slug comes from the clan name)
+with its description, website and Discord links and the roster: each
+member's display name, role (*Leader*, *Officer*, *Member*) and join date.
+
+A player can be in one clan at a time.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (website/website-clan.png); local copy of the
+// site with demo data only, see website/INDEX.md there for how it was taken.
+.A clan page with its roster (demo clan)
+image::website-clan.png[Clan,pdfwidth=90%]
+
+[[_founding_a_clan]]
+=== Founding a clan
+
+On the account page, the *Clan* section has *Found a clan* (verified
+e-mail address required):
+
+* *Clan name*: 3–64 characters, unique.
+* *Tag*: 2–12 characters, unique, no spaces. Letters, digits and
+  `[ ] ( ) - _ . | = + * ! # ^ :` are allowed, so {et-name-abbr} colour
+  codes such as `^1` work.
+
+You become the clan's leader.
+
+[[_managing_a_clan_clan_admin]]
+=== Managing a clan: /clan-admin
+
+Leaders and officers manage their clan at {vg-website}/clan-admin (the
+account page links it as *Open clan admin*). The panel appears in your
+language; the user menu at the top right switches between English and
+German.
+
+My clan::
+  Name, tag, description, website and Discord invite (both must be
+  `https://` links) and the *Recruiting* switch.
+
+Members::
+  The roster. The leader can make members officers and officers members,
+  remove anyone, and *Hand over leadership* to another member (the old
+  leader becomes an officer). Officers can only remove plain members.
+  Nobody changes their own entry here.
+
+Invite links::
+  *Create invite link* gives a link that works once and for 7 days. It is
+  shown only at creation -- send it to the player straight away. The list
+  shows whether each link is open, used (and by whom), revoked or
+  expired; open links can be revoked. The invited player opens the link
+  while signed in (verified e-mail address) and joins as a member.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (website/website-clan-admin-members.png); local copy of the
+// site with demo data only, see website/INDEX.md there for how it was taken.
+.The members page in /clan-admin
+image::website-clan-admin-members.png[Clan admin,pdfwidth=90%]
+
+.A new invite link, shown once
+image::website-clan-admin-invite-modal.png[Invite link,pdfwidth=90%]
+
+[[_leaving_a_clan]]
+=== Leaving a clan
+
+Members and officers leave with *Leave clan* on the account page. The
+leader can leave only as the last member; the button then reads *Dissolve
+clan* and deletes the clan with its roster and invite links. A leader of
+a clan with other members has to hand the leadership over first.

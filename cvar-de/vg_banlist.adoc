@@ -1,0 +1,56 @@
+// Öffentliche globale Bannliste, an/aus. src/game/vg_banlist_game.c
+// (CVAR_ARCHIVE). Die Liste wird von der Platte geladen und verifiziert;
+// die öffentliche Mod lädt nichts herunter.
+[[cvar.vg_banlist,`vg_banlist`]]
+=== vg_banlist
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standard      | `1`
+| Typ           | Ganzzahl (0 oder 1)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (globale Bannliste)
+| Im Cup-Modus  | gleich in Cup- und Fun-Modus
+| Seit          | v0.10.0
+| Geltung       | Server
+|===
+
+Schaltet die signierte *globale Bannliste* an oder aus. Mit dem Standard
+setzt jeder {vg-name}-Server die Liste durch (<<global-banlist>>): Er
+liest eine signierte Listendatei von der Platte, prüft ihre
+Ed25519-Signatur und weist die gelisteten Spieler beim Verbinden ab.
+Mehr ist nicht nötig.
+
+`1` *(Standard)*::
+  Liste durchsetzen. Gelistete Spieler sehen beim Verbinden eine
+  Bann-Meldung; bereits verbundene Spieler werden entfernt, sobald eine
+  neu geladene Liste sie führt.
+`0`::
+  Liste nicht durchsetzen. Der Serverinfo-Schlüssel <<cvar.vg_bl>> zeigt
+  `off`.
+
+Der Wert greift binnen einer Sekunde, auch per rcon. Ein Zurückschalten
+auf `1` entfernt gelistete Spieler, die bei ausgeschalteter Liste
+beigetreten sind.
+
+`vg_banlist refresh` -- wie ein Befehl getippt -- liest die Listendatei
+sofort neu von der Platte: Die Engine behandelt es als „setze die Cvar
+auf `refresh`", die Mod erkennt diesen Wert, setzt die Cvar zurück auf
+`1` und lädt neu. Dasselbe gibt es als <<cmd.vg_banlist_refresh>>.
+
+[[vg_banlist-examples]]
+==== Beispiele
+
+.Globale Bannliste per rcon prüfen und sofort neu laden
+[source,console]
+----
+/rcon vg_banlist_status
+/rcon vg_banlist refresh
+----
+
+[[vg_banlist-see-also]]
+==== Siehe auch
+
+* <<global-banlist>> -- wie die globale Bannliste geprüft und durchgesetzt wird.
+* <<cvar.vg_bl>> -- die Seriennummer der durchgesetzten Liste in der Serverinfo.
+* <<cmd.vg_banlist_status>> -- der Zustand der Liste.

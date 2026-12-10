@@ -1,0 +1,50 @@
+// Public global ban list status. src/game/vg_banlist_game.c
+// (VG_Banlist_PrintStatus) and src/game/g_svcmds.c. A command named
+// vg_banlist cannot exist next to the cvar vg_banlist (the engine
+// resolves cvars before game commands), hence vg_banlist_status.
+[[cmd.vg_banlist_status,`vg_banlist_status`]]
+=== vg_banlist_status
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Privilege     | rcon password or server console
+| Source        | server console, `/rcon`
+| Since         | v0.10.0
+| Scope         | server
+|===
+
+Prints the state of the global ban list (<<global-banlist>>): which list
+is enforced, how many entries it has, when it was last loaded and when
+it expires, and the last error, if any.
+
+[source]
+----
+vg_banlist_status
+----
+
+The command is called `vg_banlist_status` and not `vg_banlist`, because
+`vg_banlist` is the name of the on/off cvar <<cvar.vg_banlist>>, and the
+server engine always looks up a cvar first. Typing `vg_banlist` alone
+therefore only shows the cvar's value.
+
+[[vg_banlist_status-output]]
+==== Output
+
+[source]
+----
+  Global ban list: serial 1042, 311 entries (expires 2026-12-12 07:10 UTC)
+  Ban list file: <fs_homepath>/vanguard/vanguardmod/banlist.txt
+----
+
+Instead of the serial the first line can read `not loaded` (no valid
+list file yet), `expired (serial N) - not enforced until a fresh list is
+loaded` or `off (vg_banlist 0)`. A `Ban list error:` line shows the last
+failure -- for example `signature check failed` -- until a good list is
+loaded again. The values above are made up.
+
+[[vg_banlist_status-see-also]]
+==== See also
+
+* <<cmd.vg_banlist_refresh>> -- reload the list file now.
+* <<cvar.vg_banlist>> -- switch the list on or off.
+* <<cvar.vg_bl>> -- the serial in the serverinfo.

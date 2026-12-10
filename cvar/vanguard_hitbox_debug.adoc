@@ -1,0 +1,41 @@
+[[cvar.vanguard_hitbox_debug,`vanguard_hitbox_debug`]]
+=== vanguard_hitbox_debug
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0`
+| Type          | bool (`0` or `1`)
+| Flags         | none
+| Since         | v0.4.3
+| Scope         | server
+|===
+
+Toggles `VG_DIAG:` console output for the multi-region hitbox subsystem.
+When enabled, every bullet hit on a player prints a line with the
+capsule-test result (impactpoint, hit type, trace fraction, means of
+death) and, when no capsule matched, a second line saying whether strict
+mode rejected the hit or let it through as splash damage. The line
+formats are in <<multiregion-diagnostics>>.
+
+`vanguard_hitbox_debug 0` *(default)*::
+  No diagnostic output.
+
+`vanguard_hitbox_debug 1`::
+  Per-hit `VG_DIAG:` lines are printed to the server console (not to
+  <<cvar.g_log>>; use the engine's `logfile` cvar to capture them in
+  `etconsole.log`). Toggling `0 → 1` also re-arms the one-shot
+  `VG_DIAG_DUMP:` block (see <<cvar.vanguard_diag_dump>>) for the next
+  bullet hit.
+
+[NOTE]
+====
+The diagnostic output is verbose and is not appropriate for long-running
+production servers — use it during testing and disable it again afterwards.
+====
+
+[[_see_also_17]]
+==== See also
+
+* <<cvar.vanguard_hitbox_strict>>
+* <<cvar.vanguard_diag_dump>>
+* <<multiregion-hitbox>>

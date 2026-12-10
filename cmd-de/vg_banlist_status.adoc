@@ -1,0 +1,49 @@
+// Öffentlicher Status der globalen Bannliste. src/game/vg_banlist_game.c
+// (VG_Banlist_PrintStatus) und src/game/g_svcmds.c.
+[[cmd.vg_banlist_status,`vg_banlist_status`]]
+=== vg_banlist_status
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Berechtigung  | rcon-Passwort oder Serverkonsole
+| Quelle        | Serverkonsole, `/rcon`
+| Seit          | v0.10.0
+| Geltung       | Server
+|===
+
+Gibt den Zustand der globalen Bannliste aus (<<global-banlist>>): welche
+Liste durchgesetzt wird, wie viele Einträge sie hat, wann sie zuletzt
+geladen wurde und wann sie abläuft, sowie den letzten Fehler, falls es
+einen gab.
+
+[source]
+----
+vg_banlist_status
+----
+
+Der Befehl heißt `vg_banlist_status` und nicht `vg_banlist`, weil
+`vg_banlist` der Name der An/Aus-Cvar <<cvar.vg_banlist>> ist und die
+Engine zuerst eine Cvar nachschlägt. `vg_banlist` allein getippt zeigt
+daher nur den Wert der Cvar.
+
+[[vg_banlist_status-output]]
+==== Ausgabe
+
+[source]
+----
+  Global ban list: serial 1042, 311 entries (expires 2026-12-12 07:10 UTC)
+  Ban list file: <fs_homepath>/vanguard/vanguardmod/banlist.txt
+----
+
+Statt der Seriennummer kann die erste Zeile `not loaded`,
+`expired (serial N) - not enforced until a fresh list is loaded` oder
+`off (vg_banlist 0)` zeigen. Eine Zeile `Ban list error:` zeigt den
+letzten Fehlschlag -- etwa `signature check failed` -- bis wieder eine
+gültige Liste geladen wird. Die Werte oben sind erfunden.
+
+[[vg_banlist_status-see-also]]
+==== Siehe auch
+
+* <<cmd.vg_banlist_refresh>> -- die Listendatei jetzt neu laden.
+* <<cvar.vg_banlist>> -- die Liste an- oder ausschalten.
+* <<cvar.vg_bl>> -- die Seriennummer in der Serverinfo.

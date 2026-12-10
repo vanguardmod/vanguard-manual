@@ -1,0 +1,54 @@
+// Public global ban list, on/off. src/game/vg_banlist_game.c
+// (CVAR_ARCHIVE, checked once a second; the value "refresh" is caught
+// and restored to 1). The list is loaded from disk and verified; the
+// public mod does not download it. See the Global ban list chapter.
+[[cvar.vg_banlist,`vg_banlist`]]
+=== vg_banlist
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `1`
+| Type          | integer (0 or 1)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (global ban list)
+| In cup mode   | works the same in Cup and Fun Mode
+| Since         | v0.10.0
+| Scope         | server
+|===
+
+Switches the signed *global ban list* on or off. With the default,
+every {vg-name} server enforces the list (<<global-banlist>>): it reads
+a signed list file from disk, verifies its Ed25519 signature and refuses
+the players on it at connect. No other setting is needed.
+
+`1` *(default)*::
+  Enforce the list. Listed players see a ban message on the connect
+  screen; players already on the server are removed when a newly loaded
+  list lists them.
+`0`::
+  Do not enforce the list. The serverinfo key <<cvar.vg_bl>> shows `off`.
+
+The value takes effect within a second, also over rcon. Switching back
+to `1` removes listed players who joined while the list was off.
+
+`vg_banlist refresh` -- typed like a command -- re-reads the list file
+from disk at once: the server engine treats it as "set the cvar to
+`refresh`", and the mod recognises that value, sets the cvar back to `1`
+and reloads. The same is available as <<cmd.vg_banlist_refresh>>.
+
+[[vg_banlist-examples]]
+==== Examples
+
+.Check the global ban list over rcon and reload it now
+[source,console]
+----
+/rcon vg_banlist_status
+/rcon vg_banlist refresh
+----
+
+[[vg_banlist-see-also]]
+==== See also
+
+* <<global-banlist>> -- how the global ban list is checked and enforced.
+* <<cvar.vg_bl>> -- the serial of the enforced list in the serverinfo.
+* <<cmd.vg_banlist_status>> -- the state of the list.

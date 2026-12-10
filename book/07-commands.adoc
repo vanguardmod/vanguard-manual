@@ -1,0 +1,187 @@
+[[commands]]
+= Command Reference
+
+This chapter lists the commands an admin can run on a {vg-name} server.
+
+Since v0.10.0, {vg-name} has its own admin system with
+levels and `!` commands (`!kick`, `!ban`, `!mute`, ...); those commands
+are described in <<server-admin>> (<<admin-commands>>), and only their
+console forms <<cmd.vg_adm>> and <<cmd.vg_admin_setlevel>> have pages
+here. Besides that, admin work is done with **server console commands**:
+typed at the dedicated server console, or sent from a client through
+rcon after setting the rcon password:
+
+[source,console]
+----
+] /rconPassword YOUR-RCON-PASSWORD
+] /rcon COMMAND ARG…
+----
+
+Anyone who knows <<cvar.rconPassword>> can run every server command in
+this chapter; finer-grained levels exist only for the `!` commands of
+the admin system. Several {vg-name} commands can also be typed by
+players in their own console:
+`vg_throwknife`, `/vg_funinfo`, `/vg_playdead`, `/vg_dogtags`, `/vg_drop`, `/vg_adrenother` and `/vg_tripmine` are player commands for fun servers,
+`/vg_killercam` and `/vg_missilecam` switch the player's own fun cameras (all of them can be bound in *Options → Controls → VANGUARDMOD*, <<key-bindings>>),
+`/vg_link` links a player to a website account, and admins open the
+in-game admin menu with `/vg_adminmenu` (<<cmd.vg_adminmenu>>) and the
+admin panel with `/vg_adminpanel` (<<cmd.vg_adminpanel>>).
+
+Client commands (`/ready`, `/callvote`, `/ref`, `/team`, …) and engine
+commands (`map`, `map_restart`, `status`, `serverinfo`, …) are
+inherited unchanged from {etl-name} and are documented by the
+{etl-name} project ({etl-website}).
+
+[[_vanguardmod_commands]]
+== {vg-name} commands
+
+These commands are added by {vg-name}. Each page follows the same
+layout as the cvar pages in <<cvars>>.
+
+// Alphabetical.
+include::../cmd/vg_adm.adoc[]
+
+include::../cmd/vg_admin_setlevel.adoc[]
+
+include::../cmd/vg_adminmenu.adoc[]
+
+include::../cmd/vg_adminpanel.adoc[]
+
+include::../cmd/vg_adrenother.adoc[]
+
+include::../cmd/vg_banlist_refresh.adoc[]
+
+include::../cmd/vg_banlist_status.adoc[]
+
+include::../cmd/vg_dogtags.adoc[]
+
+include::../cmd/vg_drop.adoc[]
+
+include::../cmd/vg_funinfo.adoc[]
+
+include::../cmd/vg_killercam.adoc[]
+
+include::../cmd/vg_link.adoc[]
+
+include::../cmd/vg_missilecam.adoc[]
+
+include::../cmd/vg_playdead.adoc[]
+
+include::../cmd/vg_status.adoc[]
+
+include::../cmd/vg_throwknife.adoc[]
+
+include::../cmd/vg_tripmine.adoc[]
+
+[[_inherited_server_console_commands]]
+== Inherited server console commands
+
+The {vg-name} game module keeps the server console commands of
+{etl-name}. They are listed here so an admin can see the complete set
+the game module answers to; their behaviour is unchanged from
+{etl-name}. Where a command takes a player, it accepts a slot number
+or a (partial) player name.
+
+[cols="2,4",options="header",frame=all]
+|===
+| Command | Purpose
+
+| `addip IP-MASK`
+| Add an IP mask to the ban filter.
+
+| `removeip IP-MASK`
+| Remove an IP mask from the ban filter.
+
+| `listip`
+| List the IP ban filter.
+
+| `listmaxlivesip`
+| Write the max-lives GUID filter list to the game log.
+
+| `ban PLAYER`
+| Add the player's current IP to the ban filter (bots cannot be banned).
+
+| `kick PLAYER [TIMEOUT]`, `clientkick`
+| Kick a player; `clientkick` is an alias kept for compatibility.
+
+| `mute PLAYER`, `unmute PLAYER`
+| Mute or unmute a player's chat. Referees cannot be muted.
+
+| `makeReferee PLAYER`, `removeReferee PLAYER`
+| Grant or revoke referee status.
+
+| `makeShoutcaster PLAYER`, `removeShoutcaster PLAYER`
+| Grant or revoke shoutcaster status (only if shoutcasters are enabled on
+  the server).
+
+| `ref ARG…`
+| Run a referee command from the console.
+
+| `forceteam PLAYER TEAM`
+| Move a player to a team.
+
+| `start_match`
+| Mark every player ready and start the match.
+
+| `reset_match`
+| Reset match state and restart the map.
+
+| `swap_teams`
+| Swap the two teams (restarts the map when a match is running).
+
+| `shuffle_teams`, `shuffle_teams_norestart`
+| Shuffle players across the teams by XP, with or without a map restart.
+
+| `campaign NAME`
+| Start the named campaign.
+
+| `listcampaigns`
+| List the available campaigns.
+
+| `passvote`, `cancelvote`
+| Pass or cancel the running vote.
+
+| `say TEXT`, `chat TEXT`, `qsay TEXT`, `cp TEXT`
+| Send a message to all players (`cp` prints it centre-screen).
+
+| `revive PLAYER`
+| Revive a player.
+
+| `gib [PLAYER]`, `die [PLAYER]`, `freeze [PLAYER]`, `unfreeze [PLAYER]`,
+  `burn [PLAYER]`, `pip [PLAYER]`
+| Fun and punishment commands. Without an argument they apply to every
+  player. Not allowed during intermission (except `unfreeze`).
+
+| `throw PLAYER`
+| Fling a player.
+
+| `playsound [PLAYER] SOUND`, `playsound_env [PLAYER] SOUND`
+| Play a sound to everyone or to one player.
+
+| `reloadConfig`
+| Re-apply the config named by `g_customConfig`.
+
+| `loadConfig NAME`
+| Load and apply the named config.
+
+| `sv_cvar CVAR MODE VALUE1 [VALUE2]`, `sv_cvarempty`
+| Force a client cvar into a range or value; `sv_cvarempty` clears all
+  such restrictions.
+
+| `entitylist`, `csinfo`, `game_memory`
+| Diagnostics: entity list, configstring usage, game memory pool.
+
+| `bot ARG…`
+| Omni-Bot control (release builds include Omni-Bot support, except the
+  linux-armv7 build, see <<etl-server-cvars-release-builds>>).
+|===
+
+[NOTE]
+====
+Some {etl-name} commands exist only in builds with optional features
+enabled. Since v0.15.0 {vg-name} release builds include Lua and the
+skill-rating system, so `lua_status`, `lua_restart`, `lua_shutdown`,
+`lua_init`, `lua_api`, `gLoadLua`, `shuffle_teams_sr` and
+`shuffle_teams_sr_norestart` are available (see <<lua-scripts>> and
+<<progress>>); v0.14.x and older release builds do not have them.
+====

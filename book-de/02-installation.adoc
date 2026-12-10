@@ -1,0 +1,1522 @@
+[[installation]]
+= Installation
+
+Dieses Kapitel führt dich als Serveradmin von einer frischen {etl-name}-Installation
+bis zu einem laufenden {vg-name}-Server. Spieler brauchen **keine Installation auf
+Client-Seite** – siehe <<client-requirements>>.
+
+[[_server_requirements]]
+== Voraussetzungen für den Server
+
+// v0.8.0 layout (vanguard docs/INSTALL_SERVER.md, docs/BUILDING.md
+// "Platform matrix"): the mod ships native game modules, not QVMs. The
+// server loads loose qagame/tvgame files from vanguard/; clients get
+// cgame/ui out of the pk3, because the engine extracts modules from a pk3
+// only for cgame and ui (sv_game.c passes extract=qfalse). Older text here
+// called it a "pure QVM mod" with a single pk3 -- that was never accurate
+// for the server and is wrong for every release since v0.8.0.
+{vg-name} läuft auf einem bestehenden {etl-name}-Dedicated-Server. Es gibt
+keine eigene Engine und kein gepatchtes Binary. Die Mod selbst besteht aus nativen
+Spielmodulen: Die Servermodule (`qagame`, `tvgame`) liegen als einzelne Dateien
+im Ordner `vanguard/`, die Client-Module (`cgame`, `ui`) stecken in der
+PK3 der Mod, die Clients beim Verbinden herunterladen.
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Laufzeitumgebung
+| {etl-name}, Dedicated Server. {vg-name} wird gegen das Mod-SDK von {etl-name}
+  gebaut und ist **nicht** mit dem originalen {et-name} 2.60b kompatibel.
+
+| Betriebssystem
+| Jede Plattform, für die {etl-name} einen Server ausliefert, dazu 32-Bit-ARM-Linux.
+  Ein Serverarchiv enthält die Module für alle davon; die Engine lädt
+  das passende für das Hostsystem. Siehe <<platform-matrix>>.
+
+| Servertyp
+| Für Cup-Spiele wird nur ein Dedicated Server unterstützt. Ein Listen-Server
+  (also die Mod in einem normalen Spiel-Client laufen lassen) ist für
+  Entwicklung und LAN-Tests in Ordnung, für öffentliches Hosting aber nicht empfohlen.
+
+| Speicherbedarf
+| Der Mod-Ordner `vanguard/` enthält die PK3, die Servermodule für sieben
+  Plattformen und die Omni-Bot-Laufzeit. Die genaue Größe hängt vom Release ab --
+  siehe die Asset-Liste des jeweiligen GitHub-Releases unter {vg-repo}/releases.
+  Die Module von Plattformen, die du nicht nutzt, kannst du löschen.
+
+| Netzwerk
+| Die üblichen {et-name}-Serverports (UDP). Weitere eingehende Ports sind
+  nicht nötig. Sobald der {wg-name}-Agent verfügbar ist, braucht ein Server,
+  der ihn nutzt, ausgehendes HTTPS zu {vg-website} (Anti-Cheat-Handshake,
+  Abgleich der Bannliste) – siehe <<global-banlist>>.
+|===
+
+{vg-name} wird gegen die Quellcode-Linie `2.83.x` von {etl-name} gebaut und
+gegen die entsprechenden stabilen Releases getestet. Jedes neuere stabile
+Release von {etl-name} sollte ebenfalls funktionieren; ältere Linien werden nicht
+unterstützt. Einen frischen {etl-name}-Server bekommst du unter {etl-website}.
+
+[[platform-matrix]]
+=== Unterstützte Plattformen
+
+// Source: vanguard origin/main docs/BUILDING.md "Platform matrix" and
+// docs/INSTALL_SERVER.md (v0.8.0). File names follow the engine's
+// Sys_GetDLLName(); the matrix there explains each one. Keep in step when
+// the mod adds or drops a platform.
+Seit v0.8.0 enthält jedes Release die Mod für diese Plattformen:
+
+[cols="2,3,1",options="header",frame=all]
+|===
+| Plattform | Servermodule in `vanguard/` | Bots (Omni-Bot)
+
+| Linux x86_64 (64-Bit-PC/-Server)
+| `qagame.mp.x86_64.so`, `tvgame.mp.x86_64.so`
+| ja
+
+| Linux i386 (32-Bit-PC)
+| `qagame.mp.i386.so`, `tvgame.mp.i386.so`
+| ja
+
+| Linux aarch64 (ARM64, z.{nbsp}B. Raspberry Pi mit 64-Bit-Betriebssystem, ARM-Server)
+| `qagame.mp.aarch64.so`, `tvgame.mp.aarch64.so`
+| ja
+
+| Linux armv7 (32-Bit-ARM, armhf)
+| `qagame.mp.arm.so`, `tvgame.mp.arm.so`
+| **nein**
+
+| Windows x64
+| `qagame_mp_x64.dll`, `tvgame_mp_x64.dll`
+| ja
+
+| Windows x86 (32-Bit)
+| `qagame_mp_x86.dll`, `tvgame_mp_x86.dll`
+| ja
+
+| macOS (ein Universal-Modul für Intel und Apple Silicon)
+| `qagame_mac`, `tvgame_mac` (ohne Dateiendung)
+| ja
+|===
+
+* **armv7** wird nach bestem Bemühen unterstützt: {etl-name} veröffentlicht keine
+  armv7-Engine, es ist also nur für selbst kompilierte Engines relevant. Für
+  32-Bit-ARM gibt es keine Omni-Bot-Bibliothek, daher stehen dort keine Bots zur Verfügung.
+* **Windows on ARM** hat kein eigenes Modul: Es führt die x64-Engine von
+  {etl-name} per Emulation aus, und diese Engine lädt die x64-Module.
+* Android und die BSDs werden nicht unterstützt ({etl-name} hat für sie keine
+  offiziellen Server-Builds).
+
+// v0.8.0 archive layout (RELEASE_NOTES v0.8.0 "New archive layout").
+Das Release besteht aus zwei Archiven:
+
+* `vanguard-vX.Y.Z-server.zip` -- für Server. Entpackt einen Ordner `vanguard/`
+  mit den einzelnen `qagame`/`tvgame`-Modulen für alle sieben
+  Plattformen, der PK3 (`vanguard_v000.016.000.pk3` für v0.16.0, siehe
+  <<upgrading-to-0.16.0>>), `description.txt` und der Omni-Bot-Laufzeit
+  unter `omni-bot/`.
+* `vanguard-vX.Y.Z-client.zip` -- nur die PK3 und `description.txt`,
+  für Spieler, die die Mod schon vor dem Verbinden haben wollen. Auf einem
+  Server mit Auto-Download brauchen Spieler es nicht.
+
+// vanguard .github/workflows/build-all.yml ("Legal + install metadata",
+// commit 18dc80e, first shipped in v0.8.1; v0.8.0 shipped LICENSE,
+// COPYRIGHT, NOTICE in the server ZIP and only LICENSE in the client
+// ZIP): both ZIPs carry the full GPL
+// text and the attribution files next to the vanguard/ folder, because
+// both contain GPL binaries (the client ZIP via cgame/ui in the PK3).
+Neben dem Ordner `vanguard/` enthalten beide Archive `INSTALL.md` und die
+Lizenzdateien `LICENSE` (Zusammenfassung), `COPYING.txt` (Volltext der GNU
+GPL Version 3), `COPYRIGHT`, `NOTICE` (Nachweise für Drittanbieter) und
+`ACKNOWLEDGEMENTS.md` (Danksagungen). `COPYING.txt` und
+`ACKNOWLEDGEMENTS.md` sind seit v0.8.1 enthalten; bis v0.8.0 hatte das Client-Archiv
+nur `LICENSE` und `INSTALL.md`. Keine dieser Dateien wird
+zum Betrieb der Mod benötigt.
+
+Die PK3 enthält nur die Client-Module (`cgame`, `ui`) für alle sieben
+Plattformen sowie die Assets der Mod. Bis v0.7.x enthielt sie auch die
+Servermodule, und das Serverarchiv hatte einzelne `cgame`/`ui`-Dateien; beides
+ist seit v0.8.0 weggefallen (siehe <<upgrading>>).
+
+[[client-requirements]]
+== Voraussetzungen für den Client
+
+**Nichts außer einer funktionierenden {et-name}-Installation.**
+
+// The client modules (cgame, ui) for all seven platforms are inside the
+// mod PK3; the engine extracts the matching one on connect. "Pure QVM" was
+// the wording of earlier manual versions and was never accurate.
+{vg-name} braucht kein eigenes Client-Binary und keinen eigenen Renderer. Ihre
+Client-Module (`cgame`, `ui`) für jede unterstützte Plattform stecken in der
+PK3 der Mod, und der Client nimmt das Modul, das zu seinem System passt. Jedes der
+folgenden Client-Setups funktioniert ohne Änderungen:
+
+* Unverändertes {et-name} 2.60b
+* {etl-name}-Client (empfohlen für das beste Spielerlebnis)
+
+Der Auto-Download der PK3 der Mod läuft über den Standardmechanismus
+`cl_allowDownload`; auf einem Pure-Server (`sv_pure 1`) ist er der einzige Weg,
+auf dem Clients die Client-Module bekommen, denn {etl-name} lädt niemals einzelne
+`.so`-/`.dll`-Dateien herunter. Wenn sich ein Spieler zum ersten Mal mit einem
+{vg-name}-Server verbindet, lädt der Client die PK3 der Mod in seinen eigenen
+Ordner `vanguard/` herunter; spätere Verbindungen nutzen die zwischengespeicherte Kopie.
+Alte PK3s bleiben in diesem Ordner liegen; zeigt das Hauptmenü eine alte
+{vg-name}-Version, lösche dort die alten `+vanguard_v0.*.pk3+`-Dateien
+(siehe <<upgrading-to-0.16.0>>).
+
+Die Release-Notes des Mods sind eingebaut: *CHANGELOG* im Hauptmenü (und im
+Ingame-Menü) zeigt jedes {vg-name}-Release, das neueste zuerst. NEWER und
+OLDER blättern (auch mit den Tasten `N` und `O`), die letzte Seite ist der
+Hinweis auf die {etl-name}-Basis.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (menus/); see its INDEX.md for how it was taken.
+// German client shot (cl_lang de, mod v0.16.0 release build, media#44): it shows
+// the German short summary and the German BACK button, so German readers see
+// what their client shows; the English edition keeps menus-changelog-newest.png.
+.Das Changelog-Menü im Spiel
+image::menus-changelog-newest-de.png[Changelog,pdfwidth=85%]
+
+[TIP]
+====
+Ein erster Download geht von einem Webspace viel schneller (FastDL,
+`sv_wwwDownload` und `sv_wwwBaseURL`); reiner UDP-Auto-Download ist
+langsam. Siehe <<fastdl>>.
+====
+
+[[main-menu]]
+=== Das Hauptmenü (Server-Hub)
+
+// Mod side: docs/MAIN_MENU.md in vanguardmod/vanguard-mod (server list file,
+// how the live data is fetched, update badge, news file).
+Seit Mod v0.17.0 ist das Hauptmenü von {vg-name}, solange das Spiel nicht
+verbunden ist, ein Server-Hub:
+
+* **Links:** die Menü-Knöpfe. *SPIELEN* öffnet den Serverbrowser,
+  *SERVER ERSTELLEN* das Menü für ein eigenes Spiel, *WIEDERHOLUNGEN* die
+  Demos, *EINSTELLUNGEN* die Optionen; darunter *PROFIL*, *MODS*,
+  *ÄNDERUNGEN*, *DANKSAGUNGEN* und *BEENDEN*.
+* **SCHNELLSTART:** eine Karte pro offiziellem Server (FUN, CUP,
+  INSANITY) mit aktueller Map, Spielern, Ping und Spielmodus.
+  *ANSCHLIESSEN* (oder die Tasten `1`, `2`, `3`) verbindet dich. Ein
+  Server, der nicht antwortet, zeigt *OFFLINE*, einer, der noch nicht
+  läuft, *DEMNÄCHST*; ihr Knopf ist grau. Die Karten werden alle 30
+  Sekunden aktualisiert, solange das Menü offen ist.
+* **NEUIGKEITEN:** die neuesten Einträge aus dem Changelog in deiner
+  Sprache; die vollständigen Notes stehen unter *ÄNDERUNGEN*.
+* **COMMUNITY:** ein Klick auf das Feld öffnet unseren Discord
+  (https://vanguardmod.com/discord).
+* **STATUS:** wie viele offizielle Server laufen, wie viele Spieler darauf
+  sind und ob der Master-Server (die Serverliste) antwortet.
+* **UPDATE VERFÜGBAR:** erscheint oben, wenn ein offizieller Server ein
+  neueres {vg-name}-Release hat als du. Verbinde dich mit einem
+  {vg-name}-Server, um es herunterzuladen, oder installiere es von der
+  Release-Seite.
+
+Das Menü passt auf 4:3- und Breitbild-Monitore.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (menus/); see its INDEX.md for how it was taken.
+// German client shot (cl_lang de), so German readers see what their client shows.
+// Mod v0.17.0 release build (media#48): live FUN card from a local test server with bots.
+.Das Hauptmenü
+image::menus-main-de.png[Hauptmenü,pdfwidth=90%]
+
+[[client-language]]
+=== Sprache (Englisch / Deutsch)
+
+// Mod side: docs/I18N.md in vanguardmod/vanguard-mod (vg_Tr segments,
+// assets/locale/de.po). Keep this section in sync with book.
+Die eigenen Texte von {vg-name} gibt es auf Englisch und Deutsch:
+Server-Antworten wie `/vg_link` und `/vg_funinfo`, Meldungen des Spaßmodus
+und des Admin-Systems, die `!help`-Texte und die
+{vg-name}-Menüs. Die Mod richtet sich nach der Sprache des {etl-name}-Clients;
+auf dem Server ist nichts einzustellen.
+
+Umschalten kannst du im {etl-name}-Client unter *Options → System →
+Language* oder in der Konsole:
+
+----
+/cl_lang de     // Deutsch
+/cl_lang en     // Englisch
+----
+
+Server-Meldungen wechseln sofort; Menüs zeigen die neue Sprache nach
+`/vid_restart` (oder einem Neustart des Clients). Jeder Text ohne
+Übersetzung bleibt Englisch. Einige Texte bleiben immer Englisch: Kick- und
+Bann-Gründe im Dialog „Server Disconnected“ (die Engine zeigt sie an, nicht
+die Mod), WolfGuard-Bann-Meldungen und Texte, die ein Server-Admin selbst
+schreibt (Begrüßungen, Gründe).
+
+[[key-bindings]]
+=== Tastenbelegung
+
+// German counterpart of the "Key bindings" section in book/02-installation.adoc.
+Seit v0.15.0 hat jeder {vg-name}-Befehl, den man als Spieler auf einer
+Taste haben will, eine eigene Seite im Steuerungsmenü: *ESC → Optionen →
+Steuerung → VANGUARDMOD* (Tastatur: `O`, `C`, `V`). Sie funktioniert wie
+das normale Steuerungsmenü: Zeile anklicken oder mit den Pfeiltasten
+bzw. TAB auswählen und ENTER drücken, dann die Taste drücken. Die
+Rücktaste löscht die Zeile, ESC bricht ab. Eine Taste, die schon zu einem
+anderen Befehl gehört, wandert zum neuen, genau wie bei den normalen
+Tasten.
+
+// Screenshots from https://github.com/vanguardmod/vanguard-media (menus/); see its INDEX.md.
+.Optionen → Steuerung hat einen vierten Knopf, VANGUARDMOD
+image::menus-controls-vanguardmod-button-de.png[Steuerungsmenü,pdfwidth=85%]
+
+.Die Tastenseite VANGUARDMOD mit den vorgeschlagenen Tasten
+image::menus-controls-vanguardmod-de.png[Tastenbelegung,pdfwidth=85%]
+
+*Ab Werk ist nichts belegt.* {vg-name} nimmt dir nie eine Taste weg, und
+der Knopf STANDARD im Steuerungsmenü lässt diese Zeilen leer. Die
+vorgeschlagenen Tasten sind in beiden Standard-Belegungen (Rechts- und
+Linkshänder) frei und kollidieren deshalb nie mit einer normalen Taste:
+
+[cols="3,3,2,3",options=header]
+|===
+| Menüzeile | Befehl | Vorschlag | Wirkt, wenn
+
+| Munition (Magazin) | <<cmd.vg_drop,`vg_drop`>> `clip` | `MOUSE5` | der Server Magazine erlaubt (<<cvar.vg_fun_drop>> Bit 4)
+| Waffe abwerfen | <<cmd.vg_drop,`vg_drop`>> `weapon` | `KP_DEL` | <<cvar.vg_fun_drop>> Bit 1
+| Granate abwerfen | <<cmd.vg_drop,`vg_drop`>> `nade` | `KP_PGUP` | <<cvar.vg_fun_drop>> Bit 2
+| Adrenalin geben | <<cmd.vg_adrenother,`vg_adrenother`>> | `KP_STAR` | <<cvar.vg_fun_adrenshare>> Bit 2, als Sanitäter
+| Messer werfen | <<cmd.vg_throwknife,`vg_throwknife`>> | `MOUSE4` | <<cvar.vg_fun_throwknives>>
+| Tot stellen | <<cmd.vg_playdead,`vg_playdead`>> | `KP_SLASH` | <<cvar.vg_fun_playdead>>
+| Stolperdraht-Mine | <<cmd.vg_tripmine,`vg_tripmine`>> | - | <<cvar.vg_fun_tripmines>> (nur Pioniere; auch die Landminen-Taste `7` wechselt zu ihr)
+| Benutze (Aktiviere) | `+activate` (normal) | normal `F` | immer
+| Aktive Spaßfunktionen | <<cmd.vg_funinfo,`vg_funinfo`>> | `F5` | immer
+| Hundemarken | <<cmd.vg_dogtags,`vg_dogtags`>> | `F6` | <<cvar.vg_fun_dogtags>>
+| Killerkamera an/aus | <<cmd.vg_killercam,`vg_killercam`>> | - | dein eigener Schalter
+| Geschosskamera an/aus | <<cmd.vg_missilecam,`vg_missilecam`>> | - | dein eigener Schalter
+| Admin-Menü | <<cmd.vg_adminmenu,`vg_adminmenu`>> | `F8` | nur Admins
+| Admin-FUN-Panel | <<cmd.vg_adminmenu,`vg_adminmenu`>> `fun` | - | nur Admins
+| Admin-Ergebnisse | <<cmd.vg_adminpanel,`vg_adminpanel`>> | - | nur Admins
+| Admin-Chat | <<cmd.vg_adminpanel,`vg_adminpanel`>> `chat` | - | nur Admins
+| Admin-Banner | <<cmd.vg_adminmenu,`vg_adminmenu`>> `banners` | - | nur Admins (seit Mod v0.16.0)
+| Admin-Level | <<cmd.vg_adminmenu,`vg_adminmenu`>> `levels` | - | nur Admins (seit Mod v0.16.0)
+|===
+
+* *Munition abwerfen* ist `vg_drop clip`: Es wirft Ersatzmagazine der
+  Waffe in deiner Hand als Aufsammel-Gegenstand für Mitspieler ab (siehe
+  <<cmd.vg_drop>>).
+* Die Fun-Mode-Tasten lassen sich überall belegen. Auf einem Server, der
+  die Funktion aus hat, antwortet der Server mit einer Zeile "... ist auf
+  diesem Server aus" in deiner Sprache, statt nichts zu tun.
+* Schubsen, Granaten wegkicken, Körper ziehen und Uniformen stehlen haben
+  keinen eigenen Befehl: Sie nutzen die normale Benutzen-Taste, die die
+  Seite zur Bequemlichkeit noch einmal zeigt.
+* Die Admin-Zeilen öffnen die Menüs nur für Spieler mit Admin-Level; bei
+  allen anderen öffnet sich nichts.
+* Von Hand in der Konsole geht es weiterhin, zum Beispiel
+  `/bind MOUSE5 "vg_drop clip"`; die Seite zeigt auch solche Belegungen.
+
+[[_quick_install]]
+== Schnellinstallation
+
+Fünf Schritte von „Ich habe gerade {etl-name} heruntergeladen“ bis „Mein Server
+läuft mit {vg-name}“.
+
+. **Hol dir den {etl-name}-Server.** Lade das Dedicated-Server-Paket
+  für deine Plattform von {etl-website} herunter und entpacke es in ein
+  Verzeichnis deiner Wahl. Das Ergebnis sieht etwa so aus:
++
+[source,console]
+----
+$ ls ~/etlserver
+etlded            # the dedicated server binary (Linux)
+etmain/           # stock ET assets (pak0/1/2.pk3)
+legacy/           # the ETLegacy mod folder
+----
+
+. **Entpacke das {vg-name}-Serverarchiv** im Serververzeichnis, neben
+  `etmain/`. Das Archiv `vanguard-vX.Y.Z-server.zip` findest du auf der
+  Download-Seite der Website, {vg-website}/de/downloads#mod, und es hängt an
+  jedem GitHub-Release unter {vg-repo}/releases:
++
+[source,console]
+----
+$ cd ~/etlserver
+$ unzip ~/vanguard-vX.Y.Z-server.zip
+$ ls vanguard/
+description.txt  omni-bot/  qagame.mp.x86_64.so  tvgame.mp.x86_64.so
+vanguard_v000.016.000.pk3  ...   # plus the modules of the other six platforms
+----
++
+// Since v0.8.0 the PK3 has only cgame/ui; a server needs the loose
+// qagame/tvgame from the server ZIP, so "copy the PK3" is not enough.
+Für einen Server reicht die PK3 allein nicht: Sie enthält nur die Client-Module.
+Der Server lädt das einzelne `qagame`/`tvgame`-Modul für seine
+Plattform (siehe <<platform-matrix>>). Statt von Hand zu entpacken, kannst du
+die Mod auch mit `vanguard-update` installieren und später aktualisieren lassen
+(<<vanguard-update>>).
+
+. **Leg deine `server.cfg` an.** Das ist die wichtigste Datei, die du
+  schreiben wirst. Nimm eine der drei kommentierten Vorlagen aus
+  <<config-walkthrough>>, kopiere sie, ändere den Hostnamen und die beiden
+  Passwörter und speichere sie als `~/etlserver/vanguard/server.cfg`. Der
+  Config-Builder (<<config-builder>>) kann dir denselben Ausgangspunkt
+  auch erzeugen.
+
+. **Starte den Server.** Übergib dem Dedicated-Server-Binary deine neue
+  Config:
++
+[source,console]
+----
+$ ~/etlserver/etlded \
+    +set dedicated 2          # 2 = public dedicated, 1 = LAN dedicated
+    +set fs_game vanguard     # this is *the* switch that loads the mod
+    +exec server.cfg          # your annotated server.cfg from step 3
+    +map oasis                # any stock ET map; oasis ships with the engine
+----
++
+Der Name des Binarys hängt vom {etl-name}-Paket für deine Plattform ab
+(zum Beispiel `etlded.x86_64`, `etlded.aarch64` oder `etlded.exe` unter
+Windows); die Optionen sind überall gleich.
++
+Achte in der Konsole auf das Boot-Banner von {vg-name}: einen eingerahmten Block, der
+mit `VANGUARDMOD` und der Versionsangabe beginnt (der genaue Text steht
+in <<verifying-the-installation>>).
+
+. **Prüfe die Installation.** Verbinde einen Client mit deinem Server, öffne die
+  Konsole im Spiel (Standardtaste: kbd:[\]) und führe aus:
++
+[source,console]
+----
+] /rconPassword YOUR-RCON-PASSWORD
+] /rcon vg_status
+----
++
+Ein `VG_FUN STATE`-Block in der Antwort bestätigt, dass rcon funktioniert und
+das Spielmodul von {vg-name} geladen ist. Die vollständige Checkliste zur Prüfung
+findest du in <<verifying-the-installation>>.
+
+// Added for the Pterodactyl egg (vanguardmod/vanguard-egg). Keep the variable
+// names and file roles in sync with that repository's README.
+[[pterodactyl]]
+== Hosting mit Pterodactyl
+
+Wenn du ein https://pterodactyl.io[Pterodactyl]-Panel betreibst, brauchst du
+die Schritte oben nicht: das {vg-name}-Egg installiert {etl-name}, die
+originalen ET-Dateien, den Mod und ein offizielles Serverprofil (die
+Konfiguration der projekteigenen Server) für dich,
+und eine Neuinstallation aktualisiert alles. Egg, Docker-Image
+`ghcr.io/vanguardmod/gameserver` (x86_64 und ARM64) und die vollständige
+Dokumentation liegen im Repository https://github.com/vanguardmod/vanguard-egg;
+die Egg-Datei selbst ist `egg-vanguardmod.json` auf der Release-Seite,
+https://github.com/vanguardmod/vanguard-egg/releases/latest.
+
+Standardmäßig installiert das Egg das *neueste* {etl-name}- und das
+*neueste* {vg-name}-Release. Die CI des Repositorys installiert genau diese
+Kombination jede Woche und startet jedes Profil; ein neues
+{etl-name}-Release, das den Mod bricht, fällt dort zuerst auf. Beide
+Versionen lassen sich festlegen.
+
+[[pterodactyl-servers]]
+=== Cup-, Fun- und Insanity-Server anlegen
+
+. **Egg importieren:** im Panel *Admin → Nests → Import Egg*,
+  `egg-vanguardmod.json` wählen.
+. **Pro Profil einen Server anlegen**, jeweils mit einem UDP-Port (ET nutzt
+  nur UDP). Die Variable `SERVER_PROFILE` wählt das offizielle Profil:
++
+[cols="1,3,2",options="header"]
+|===
+| Profil | Was es ist | Empfohlene Limits
+| `cup` | Kompetitiv 6v6 Stopwatch, Cup-Cvar-Regeln, kein Fun-Modus, keine Bots | 100 % CPU, 512 MB RAM, 2 GB Speicher
+| `fun` | Fun-Modus mit Omni-Bots | 150 % CPU, 768 MB RAM, 2 GB Speicher
+| `insanity` | Fun-Modus aufgedreht, auf jeder Map ein anderer Weapon War, Bots | 150 % CPU, 768 MB RAM, 2 GB Speicher
+| `custom` | Deine eigenen Configs; der Installer fasst sie nie an | nach Bedarf
+|===
+. **Variablen setzen** im Tab *Startup* des Servers: `RCON_PASSWORD`
+  (Pflicht, mindestens 8 Zeichen) und `SERVER_NAME`; bei `cup` auch
+  `REFEREE_PASSWORD` und `PRIVATE_PASSWORD` (das Profil reserviert zwei
+  private Slots). `ETL_VERSION` und
+  `VG_VERSION` auf `latest` lassen, außer du willst sie festlegen. Bitte
+  nenne deinen Server nicht "Official"; der Name ist den eigenen Servern
+  des Projekts vorbehalten.
+. **Server starten.** Das Panel zeigt ihn als laufend, sobald die Konsole
+  `Opening IP socket` ausgibt. Danach wie in <<verifying-the-installation>>
+  prüfen.
+
+Deine eigenen Einstellungen gehören in `vanguard/local.cfg`. Sie läuft nach
+dem Profil und den Panel-Werten, gewinnt also gegen beide, und keine
+Neuinstallation überschreibt sie. Die Passwörter aus dem Panel landen bei
+jedem Start in `vanguard/secrets.cfg` und erscheinen nie in der Konsole.
+
+[[pterodactyl-update]]
+=== Aktualisieren und Versionen festlegen
+
+*Settings → Reinstall Server* bringt {etl-name}, den Mod und die
+Profildateien auf die Versionen aus `ETL_VERSION` und `VG_VERSION`
+(`latest` oder eine feste Nummer wie `2.86.2` und `0.13.1`).
+`vanguard/local.cfg`, die Admin-Datenbank, die {wg-name}-Dateien und die
+Logs bleiben erhalten. Zum Profilwechsel `SERVER_PROFILE` ändern und neu
+installieren. Variablen, Dateizuständigkeiten und Fehlersuche beschreibt das
+README des Repositorys.
+
+// AUTO_UPDATE: Egg v1.1.0 (vanguardmod/vanguard-egg, README "Aktualisieren").
+[[pterodactyl-auto-update]]
+==== Automatische Updates beim Neustart
+
+Seit Egg v1.1.0 braucht ein neues {vg-name}-Release keine Neuinstallation
+mehr. Mit `AUTO_UPDATE=1` (Standard) und `VG_VERSION=latest` fragt jeder
+Start des Servers zuerst GitHub nach dem neuesten Release:
+
+* Ein neueres Release wird heruntergeladen, gegen die SHA-256-Prüfsumme
+  geprüft, die GitHub für die Release-Datei veröffentlicht, und
+  eingetauscht (Mod-pk3, Spielmodule, Omni-bot-Laufzeit). Die Konsole
+  meldet `auto-update: update v0.13.1 -> v0.14.0` oder `... is up to date`.
+* Die ersetzten Dateien wandern nach `.vg-previous/` im Serverordner, eine
+  Version tief, für ein Zurückrollen von Hand. Sie verlassen `vanguard/`
+  absichtlich: ein altes pk3 dort bliebe im Suchpfad des Pure-Servers.
+* Die offiziellen Profildateien (`cup`, `fun`, `insanity`, nie `custom`)
+  werden aufgefrischt, wenn das Profil-Repository einen neuen Commit hat.
+* `local.cfg`, die Passwörter, die Admin-Datenbank und die
+  Omni-bot-Einstellungen werden nie angefasst. Jeder Fehler (GitHub nicht
+  erreichbar, falsche Prüfsumme, Platte voll) erzeugt nur eine Warnung,
+  und der Server startet mit der installierten Version; die Prüfung gibt
+  nach wenigen Sekunden auf.
+* Ein festgelegtes `VG_VERSION` aktualisiert nie. `AUTO_UPDATE=0` stellt
+  das alte Verhalten wieder her (Updates nur bei Neuinstallation). Die
+  {etl-name}-Engine selbst wird weiterhin nur durch eine Neuinstallation
+  aktualisiert.
+
+Ein täglicher Neustart über die *Schedules* des Panels hält einen Server
+aktuell. Mit FastDL (<<fastdl>>) bleiben die vorherigen Mod-Versionen eine
+Weile auf dem Webspace, damit Spieler auf einem noch nicht neu gestarteten
+Server weiterhin dessen Version bekommen.
+
+[[fastdl]]
+== FastDL: schnelle Downloads von einem Webspace
+
+Ein Spieler, dem eine PK3 fehlt (eine neue {vg-name}-Version, eine eigene
+Map), lädt sie vom Gameserver selbst, über den UDP-Kanal des Spiels mit
+ein paar hundert KB/s; eine 20 MB große Mod-PK3 dauert Minuten. Mit
+*FastDL* leitet der Server den Client stattdessen zu einem Webspace um,
+und der Client holt die Datei über HTTP oder HTTPS mit voller
+Geschwindigkeit. Jedes Hosting für statische Dateien genügt (eine
+Subdomain eines normalen Webpakets, Apache, nginx, Object Storage); PHP
+oder ein {etl-name}-fähiges Backend sind nicht nötig.
+
+[[fastdl-how]]
+=== So funktioniert es
+
+Fragt ein Client nach einer fehlenden Datei, zum Beispiel
+`etmain/mymap.pk3`, antwortet der Server mit der URL
+`<sv_wwwBaseURL>/etmain/mymap.pk3` und der Größe seiner eigenen Kopie.
+Der Client lädt diese URL mit libcurl (TLS 1.2 oder neuer, bis zu fünf
+Weiterleitungen), verbindet sich neu, und der Pure-Check vergleicht die
+Prüfsummen. Daraus folgen zwei Regeln:
+
+* Die Datei muss auf dem Webspace unter *genau* dem Namen und Ordner
+  liegen, die sie auf dem Gameserver hat. Webserver und {etl-name} unter
+  Linux unterscheiden Groß-/Kleinschreibung: `MyMap.pk3` und `mymap.pk3`
+  sind verschiedene Dateien.
+* Der Gameserver braucht die *identische* Datei ebenfalls. Eine Map, die
+  nur auf dem Webspace liegt, wird nie angeboten; eine andere Version auf
+  dem Webspace lässt den Client am Prüfsummen-Check scheitern.
+
+Die Original-Paks (`pak0.pk3` bis `pak2.pk3`) werden nie heruntergeladen,
+mit oder ohne FastDL; Spieler müssen sie besitzen.
+
+[[fastdl-layout]]
+=== Aufbau des Webspace
+
+Spiegle die Ordner des Servers unter einer Basis-URL:
+
+[source]
+----
+https://dl.example.org/vanguard/vanguard_v000.016.000.pk3   the mod PK3 (and zzz_vanguard_modules_v000.016.000.pk3 if the release has it)
+https://dl.example.org/etmain/mymap.pk3               custom maps
+https://dl.example.org/etmain/maps.txt                optional: manifest for the Pterodactyl map sync
+----
+
+Behalte die Mod-PK3s der vorigen Releases eine Weile: Ein Server, den du
+noch nicht aktualisiert hast, bietet weiter die alte Version an, und
+seine Spieler müssen sie noch laden können. Releases bis v0.15.0 behalten
+ihre alten Dateinamen (`vanguard_v0.15.0.pk3`); ab v0.16.0 ist der Name
+mit Nullen aufgefüllt (<<upgrading-to-0.16.0>>). Die Datei auf dem
+Webspace muss genau so heißen wie die auf dem Gameserver. HTTPS ist empfohlen; eine
+HTTP-zu-HTTPS-Weiterleitung auf dem Webspace schadet nicht, weil der
+Client Weiterleitungen folgt.
+
+[[fastdl-cvars]]
+=== Server-Einstellungen
+
+[source]
+----
+set sv_allowDownload     "1"                        // required, see below
+set sv_wwwDownload       "1"                        // redirect downloads to the web space
+set sv_wwwBaseURL        "https://dl.example.org"   // no trailing slash
+set sv_wwwDlDisconnected "1"                        // disconnect while downloading (see below)
+----
+
+* <<cvar.sv_allowDownload>> `1` ist Pflicht: Ohne lehnt der Server jeden
+  Download ab, bevor er überhaupt auf <<cvar.sv_wwwDownload>> schaut.
+* <<cvar.sv_wwwBaseURL>> ohne abschließendes `/`; die Engine setzt den
+  Schrägstrich selbst, und ein doppelter Schrägstrich im Pfad stört
+  manche Webserver.
+// Changed from "0" in mod v0.16.0 / Pterodactyl egg v1.3.0: with 0 players
+// were dropped after long pk3 downloads (vanguard RELEASE_NOTES, PR #116).
+* <<cvar.sv_wwwDlDisconnected>> `1` ist empfohlen: Der Client trennt die
+  Verbindung, lädt die Dateien und verbindet sich danach von selbst neu.
+  Mit `0` bleibt der herunterladende Spieler verbunden, und der Server
+  sammelt jeden zuverlässigen Befehl (Broadcasts, Spieler-Updates) für
+  ihn, während er keine Pakete bekommt. Beim Download der über 20 MB
+  großen Mod-PK3 auf einem vollen Server stauen sich mehr als die 256
+  Befehle, die die Engine puffert, und der Spieler fliegt mit
+  "CL_GetServerCommand: a reliable command was cycled out", "Server
+  command overflow" oder "Server connection timed out" raus. Das
+  Pterodactyl-Egg (ab v1.3.0) und die offiziellen Server-Configs setzen
+  `1`. Der Preis: Der Slot ist während des Downloads frei.
+* `sv_wwwFallbackURL` leer lassen. Ist es gesetzt, wird ein Client, dessen
+  HTTP-Download scheitert, auf diese Webseite geschickt, und sein Spiel
+  wird beendet; ohne fällt der Client auf den normalen UDP-Download vom
+  Server zurück.
+* `sv_wwwCheckPath` aus alten ET-Anleitungen gibt es in {etl-name} nicht;
+  es hat keine Wirkung.
+
+Auf Client-Seite ist nichts nötig: `cl_wwwDownload` steht standardmäßig
+auf `1`. Spieler, die den Auto-Download abgeschaltet haben
+(`cl_allowDownload 0`), laden gar nichts.
+
+[[fastdl-maps]]
+=== Eigene Maps
+
+Für jede eigene Map:
+
+. Die PK3 nach `etmain/` auf dem Webspace hochladen (Dateimanager, SFTP).
+. Dieselbe Datei nach `etmain/` auf jeden Gameserver legen, der sie spielt.
+. Die Map in die Rotation eintragen (`mapcycle.cfg`, bei den offiziellen
+  Profilen `local.cfg`) und neu starten oder die Map wechseln.
+
+Bei mehreren Gameservern geht Schritt 2 leicht schief. Das
+{vg-name}-Pterodactyl-Egg (ab v1.1.0, <<pterodactyl>>) automatisiert ihn:
+setz die Variable `FASTDL_URL` auf die Basis-URL, und der Server schreibt
+bei jedem Start die vier Einstellungen oben, liest
+`<FASTDL_URL>/etmain/maps.txt` und kopiert jede gelistete Map, die fehlt
+oder sich geändert hat, in sein `etmain/`. Jede Datei wird gegen ihren
+SHA-256 geprüft, bevor sie etwas ersetzt; unsichere Dateinamen (Pfade,
+alles außer `.pk3`), die Original-Paks und die PK3s der Mod selbst werden
+abgelehnt. Probleme erzeugen nur `WARNING: FastDL: ...` in der Konsole;
+der Server startet immer.
+
+`maps.txt` ist schlichte `sha256sum`-Ausgabe, eine Zeile pro Map:
+
+[source]
+----
+3f2c...e91a  mymap.pk3
+----
+
+Nach jedem Map-Upload neu erzeugen, in einer Shell auf dem Webspace:
+
+[source,bash]
+----
+cd ~/dl.example.org/etmain && sha256sum -- *.pk3 > maps.txt.tmp && mv maps.txt.tmp maps.txt
+----
+
+oder mit `tools/fastdl-manifest.sh` aus dem pterodactyl-Repository, das
+auch Namen weglässt, die die Gameserver ablehnen würden. Die offiziellen
+Server des Projekts erzeugen sie automatisch mit einem zeitgesteuerten
+Workflow.
+
+[[fastdl-troubleshooting]]
+=== Fehlersuche
+
+[cols="2,3",options="header"]
+|===
+| Symptom | Ursache und Lösung
+| Downloads sind weiter langsam
+| Die Datei fehlt auf dem Webspace unter genau diesem Namen und Ordner
+  (Groß-/Kleinschreibung prüfen), deshalb ist der Client auf UDP
+  zurückgefallen. Die URL `<sv_wwwBaseURL>/vanguard/<pk3>` im Browser öffnen.
+| "Could not download ... because autodownloading is disabled"
+| `sv_allowDownload` ist `0`. Auf `1` setzen.
+| Prüfsummen- oder „pure“-Fehler nach dem Download
+| Der Webspace hat eine andere Version der Datei als der Gameserver.
+  Die Datei des Servers erneut hochladen.
+| `WARNING: FastDL: could not fetch .../etmain/maps.txt` (Egg)
+| Webspace nicht erreichbar, falsche `FASTDL_URL` oder keine `maps.txt`.
+  Der Server startet mit den Maps, die er hat.
+| `WARNING: FastDL: ... checksum mismatch` (Egg)
+| `maps.txt` ist älter als die Map-Datei; neu erzeugen und neu starten.
+|===
+
+// Source: vanguard v0.15.0 (PR #100): src/game/g_db.c (own database,
+// vg_progressdb, schema 1), src/game/g_xp_saver.c (g_xpSaver bits,
+// g_xpSaverMaxAge 0 = forever, prune per map start), src/game/g_main.c
+// (cvars set to 0 without a database), src/game/g_cvars.c,
+// src/game/g_lua.c (no native Lua modules, luasql preload),
+// cmake/VanguardBundledLibs.cmake (SQLite 3.54.1, Lua 5.4.9, static).
+// Rig-tested by the mod's XP-save/Lua work before the release.
+[[progress]]
+== XP-Save, Prestige und Skill-Rating
+
+Seit v0.15.0 enthalten die Release-Builds drei Features von
+{etl-name}, die frühere {vg-name}-Versionen weggelassen haben:
+*XP-Save* (Spieler behalten ihre XP über Reconnects und, wenn du willst,
+über Maps hinweg), *Prestige* und *Skill-Rating*. Das Spielmodul bringt
+dafür sein eigenes SQLite (3.54.1) mit, statisch gelinkt; du musst nichts
+zusätzlich installieren.
+
+[IMPORTANT]
+====
+<<etl-cvar.g_prestige>> (Standard `1`) und <<etl-cvar.g_skillRating>>
+(Standard `2`) behalten ihre {etl-name}-Standardwerte. Nach dem Update
+auf v0.15.0 sind beide auf jedem Server *an*, der sie nicht setzt. Setze
+sie in deiner Config auf `0`, wenn du sie nicht willst. XP-Save
+(<<etl-cvar.g_xpSaver>>, Standard `0`) bleibt aus, bis du es
+einschaltest.
+====
+
+[[progress-db]]
+=== Die Datenbankdatei
+
+Alle drei Features speichern ihre Daten in einer Datei, deren Namen
+<<cvar.vg_progressdb>> festlegt (Standard `vg_progress.db`), im
+Mod-Ordner des Home-Pfads: `fs_homepath/<fs_game>/vg_progress.db`, auf
+Pterodactyl `/home/container/vanguard/vg_progress.db`. Fehlt die Datei,
+legt der Server sie samt Tabellen an (`xpsave_users`, `prestige_users`,
+`rating_users`, `rating_match`, `rating_maps`; `PRAGMA user_version` 1).
+Geöffnet wird sie nur, wenn mindestens eines der drei Features an ist,
+und jeder Mapstart schreibt ins Log, wo sie liegt:
+
+[source]
+----
+VanguardMod database: /home/container/vanguard/vg_progress.db (SQLite 3.54.1, schema 1)
+----
+
+Ein leerer oder ungültiger Wert in <<cvar.vg_progressdb>> (alles außer
+einem reinen Dateinamen mit der Endung `.db`) bedeutet: keine Datenbank.
+Die drei Features werden dann mit einer Warnung abgeschaltet
+(<<progress-troubleshooting>>). Zwei Server dürfen sich die Datei nicht
+teilen: Gib jedem seinen eigenen `fs_homepath` oder seine eigene
+<<cvar.vg_progressdb>>.
+
+[[progress-engine-db]]
+=== Warum nicht die `etl.db` der Engine
+
+Das Spielmodul von {etl-name} legt diese Daten in der Datenbank der
+Engine ab (`etl.db`, eingestellt mit <<etl-cvar.db_mode>> und
+<<etl-cvar.db_uri>>). {vg-name} tut das aus drei Gründen nicht:
+
+* Engine und Spielmodul bringen jeweils ihre eigene SQLite-Kopie mit.
+  Schreiben zwei Kopien in einem Prozess in dieselbe Datei, kann sie
+  kaputtgehen, weil die Dateisperren der einen Kopie für die andere
+  unsichtbar sind (SQLite, "How To Corrupt An SQLite Database File",
+  Abschnitt 2.2.1).
+* `db_mode 1` (Datenbank im Speicher) kann über zwei Kopien hinweg gar
+  nicht funktionieren.
+* Das Engine-Schema von {etl-name} 2.86 (Version 4) entfernt die Tabelle
+  `prestige_users`; auf neueren Servern ginge das Prestige verloren.
+
+<<etl-cvar.db_mode>> und <<etl-cvar.db_uri>> steuern deshalb nur die
+eigene `etl.db` der Engine und haben auf XP-Save, Prestige und Rating
+von {vg-name} keine Wirkung. Eine vorhandene `etl.db` eines
+{etl-name}-Servers wird nicht übernommen.
+
+[[progress-xpsave]]
+=== XP-Save
+
+<<etl-cvar.g_xpSaver>> ist eine Bitmaske; addiere die Werte, die du
+willst:
+
+[cols="1,6",options="header"]
+|===
+| Bit | Bedeutung
+| `1` | XP eines Spielers beim Disconnect speichern und beim Connect wiederherstellen, über die GUID. Voraussetzung für alles andere.
+| `2` | XP über `map_restart` behalten.
+| `4` | Die gespeicherten XP nie zurücksetzen (siehe unten).
+| `8` | Doppelte GUID: Verbindet sich ein zweiter Client mit der GUID eines Spielers, der schon auf dem Server ist, fliegt der alte Client.
+| `16` | Im Stopwatch nicht speichern.
+| `32` | Alte `xpsave/<GUID>.xp`-Dateien aus dem Mod-Ordner bei jedem Mapstart importieren. Für einen einmaligen Import gedacht: Nimm das Bit danach wieder heraus.
+|===
+
+Ohne Bit `4` werden die gespeicherten XP bei jeder neuen Map gelöscht
+(Objective, Stopwatch, Mapvote) und bei jeder neuen Kampagne
+(Campaign-Modus). Bit `1` allein überbrückt also nur einen Reconnect
+innerhalb einer Map; für XP, die über einen Abend oder länger wachsen,
+nimm `1 + 4` (und nach Bedarf `2` und `8`). Im Warmup wird nichts
+gespeichert, und Bots sowie Clients ohne GUID werden nie gespeichert.
+
+<<etl-cvar.g_xpSaver>> ist nicht latched, aber die Datenbank wird beim
+Mapstart geöffnet: Schaltest du XP-Save ein, wirkt es ab der nächsten
+Map.
+
+<<etl-cvar.g_xpSaverMaxAge>> (Standard `86400` Sekunden, ein Tag) löscht
+einmal pro Mapstart Speicherstände, die länger nicht aktualisiert
+wurden; gerechnet wird in UTC. `0` behält sie für immer. Das weicht von
+{etl-name} ab, wo `0` alle Speicherstände auf einmal verfallen ließ.
+
+[[progress-prestige-rating]]
+=== Prestige und Skill-Rating
+
+*Prestige* (<<etl-cvar.g_prestige>>, latched): Hat ein Spieler alle
+Skills ausgereizt, bietet der Intermission-Bildschirm einen Button, um
+einen Prestige-Punkt einzusammeln (Client-Befehl `imcollectpr`); die
+Skills beginnen dann von vorn. In Campaign, Stopwatch und Last Man
+Standing lässt sich kein Prestige einsammeln.
+
+*Skill-Rating* (<<etl-cvar.g_skillRating>>, latched): `1` bewertet
+Spieler nach den Match-Ergebnissen, `2` (Standard) berücksichtigt
+zusätzlich, welche Seite auf der Map im Vorteil ist. In Stopwatch und
+Last Man Standing wird nicht gewertet.
+
+Spieler sehen beides im Scoreboard: Ein schnelles Doppel-TAB wechselt
+zwischen der normalen Ansicht, der Ansicht *Skill Rating* (Spalte `SR`,
+die Siegchance jedes Teams in Prozent und der Map-Vorteil seiner Seite)
+und der Ansicht *Prestige* (Prestige-Punkte je Spieler). Wer einen
+Prestige-Punkt einsammelt, verliert auch die XP, die XP speichern für
+ihn aufhebt (seit Mod v0.15.0; vorher gab die nächste Map die alten XP
+zurück).
+
+// Stills from https://github.com/vanguardmod/vanguard-media (progress/progress-skill-rating-de.png,
+// progress/progress-prestige-de.png, media PR #33), taken with the mod v0.15.0 release build
+// and the German client. The hint line at the bottom of the scoreboard is untranslated in ETLegacy.
+.Scoreboard, Ansicht Skill Rating: `SR` je Spieler, Siegchance und Map-Vorteil je Team
+image::progress-skill-rating-de.png[Scoreboard mit der Spalte SR,pdfwidth=90%]
+
+.Scoreboard, Ansicht Prestige: VGTester nach dem ersten eingesammelten Prestige-Punkt
+image::progress-prestige-de.png[Scoreboard mit der Prestige-Spalte,pdfwidth=90%]
+
+[[progress-config]]
+=== Beispiel-Config
+
+[source]
+----
+// XP grows over many maps and survives reconnects, kept for a week
+set g_xpSaver        "15"              // 1 save + 2 map_restart + 4 never reset + 8 drop duplicate GUID
+set g_xpSaverMaxAge  "604800"          // 7 days; 0 = forever
+set g_prestige       "1"               // latched
+set g_skillRating    "2"               // latched; 0 to switch off
+set vg_progressdb    "vg_progress.db"  // latched; the default
+----
+
+Der offizielle Fun-Server des Projekts läuft mit `g_xpSaver 15` und
+`g_xpSaverMaxAge 0`. Ein Cup-Server setzt meist alle drei auf `0`.
+
+[[progress-backup]]
+=== Sichern und zurücksetzen
+
+* *Sichern*: Kopiere `vg_progress.db`, während der Server gestoppt ist.
+  Eine Kopie im laufenden Betrieb kann inkonsistent sein.
+* *Zurücksetzen* (XP, Prestige und Rating aller Spieler): Server stoppen
+  und die Datei löschen; der nächste Mapstart legt eine leere an.
+* *Wiederherstellen*: Server stoppen und die Kopie unter demselben Namen
+  zurücklegen.
+
+[[progress-troubleshooting]]
+=== Fehlersuche
+
+[cols="2,3",options="header"]
+|===
+| Logzeile | Ursache und Lösung
+| `VanguardMod database: <path> (SQLite 3.54.1, schema 1)`
+| Normal: Die Datenbank ist offen. Fehlt die Zeile, ist keines der drei
+  Features an.
+| `WARNING: vg_progressdb is empty - XP save, prestige and skill rating are disabled`
+| <<cvar.vg_progressdb>> ist leer. Setze einen Dateinamen und wechsle die
+  Map.
+| `WARNING: vg_progressdb '...' must be a plain file name ending in .db ...`
+| Der Name enthält einen Ordner, beginnt mit einem Punkt oder hat eine
+  andere Endung. Nimm z. B. `vg_progress.db`.
+| `WARNING: g_xpSaver changed to 0` (ebenso `g_prestige`, `g_skillRating`)
+| Die Datenbank ließ sich nicht öffnen; die Zeile darüber sagt, warum
+  (Name, Rechte, volle Platte, kaputte Datei). Behebe das und setze die
+  Cvars wieder.
+| `G_DB_Init: cannot open ...` oder `cannot create the tables in ...`
+| Der Server darf nicht in seinen Mod-Ordner im Home-Pfad schreiben, oder
+  die Datei ist keine SQLite-Datenbank. Prüfe die Rechte; spiel eine
+  Sicherung zurück oder lösche die Datei.
+| `XP save: removed N save(s) older than g_xpSaverMaxAge ...`
+| Normal: <<etl-cvar.g_xpSaverMaxAge>> hat beim Mapstart alte
+  Speicherstände gelöscht.
+| XP sind nach einem Mapwechsel weg
+| In <<etl-cvar.g_xpSaver>> fehlt Bit `4` (siehe <<progress-xpsave>>).
+|===
+
+[[lua-scripts]]
+== Lua-Skripte
+
+Seit v0.15.0 führen die Release-Builds auch wieder Lua-Skripte von
+{etl-name} aus, mit einem statisch gelinkten Lua 5.4.9. Standardmäßig
+lädt kein Skript: <<etl-cvar.lua_modules>> und
+<<etl-cvar.g_luaModuleList>> sind leer, und jeder Mapstart schreibt
+`Lua 5.4 API: no Lua files set` ins Log.
+
+[source]
+----
+set lua_modules        "lua/myscript.lua lua/other.lua"   // space-separated, relative to fs_game
+set lua_allowedModules ""                                 // optional SHA-1 allow-list
+----
+
+* Dateinamen sind relativ zum Mod-Ordner (`fs_game`, also `vanguard/`).
+  Statt <<etl-cvar.lua_modules>> kannst du in
+  <<etl-cvar.g_luaModuleList>> eine Textdatei nennen, die die Skripte
+  auflistet; ist sie gesetzt, wird <<etl-cvar.lua_modules>> ignoriert.
+  Höchstens 64 Skripte werden geladen.
+* <<etl-cvar.lua_allowedModules>> ist eine optionale Positivliste von
+  SHA-1-Prüfsummen; ist sie gesetzt, wird ein Skript mit einer nicht
+  gelisteten Prüfsumme abgelehnt (`Lua module [...] disallowed by ACL`).
+* `require` findet reine Lua-Module in `<fs_game>/` und
+  `<fs_game>/lualibs/` (Home- und Basis-Pfad). Native Lua-Module
+  (C-Bibliotheken, `.so`/`.dll`) sind auf allen Plattformen abgeschaltet:
+  `package.loadlib` ist `nil`, und die beiden C-Sucher sind entfernt.
+  `luasql.sqlite3` ist eingebaut und braucht keine Datei.
+* Ein geladenes Skript meldet `Lua 5.4 API: file '...' loaded into Lua VM`;
+  `lua_status` listet die laufenden Skripte.
+* Das ETTV-Modul (tvgame) führt Lua genauso aus.
+
+Die Skript-API ist die von {etl-name}, dokumentiert unter
+https://etlegacy-lua-docs.readthedocs.io.
+
+[WARNING]
+====
+Skripte bekommen die vollständigen Lua-Bibliotheken `io` und `os`: Sie
+können mit den Rechten des Serverprozesses Dateien lesen und schreiben
+und Programme starten. Lade nur Skripte, die du gelesen hast oder deren
+Quelle du vertraust.
+====
+
+Das Admin-System von {vg-name} braucht kein Lua (<<server-admin>>).
+Admin-Suiten wie WolfAdmin sind nicht mit {vg-name} getestet und doppeln
+die eingebauten `!`-Befehle.
+
+[[config-walkthrough]]
+== Kommentierte `server.cfg` Schritt für Schritt
+
+Dieser Abschnitt ist das Herzstück des Kapitels. Unten findest du drei vollständige
+`server.cfg`-Profile, in denen jede Cvar direkt in der Zeile kommentiert ist, damit
+auch jemand, der noch nie einen {et-name-abbr}-Server betrieben hat, die Datei von
+oben nach unten lesen und verstehen kann, was jede Zeile tut. Nimm das Profil,
+das zu deinem Vorhaben passt, kopiere es, ändere mindestens den Hostnamen
+und die beiden Passwörter und speichere es als `vanguard/server.cfg`.
+
+[CAUTION]
+====
+Übernimm die Beispielpasswörter **niemals** in den Produktivbetrieb. Ersetze
+`CHANGEME-rcon` und `CHANGEME-private` durch starke, eindeutige Secrets,
+*bevor* der Server aus dem öffentlichen Internet erreichbar ist. Committe
+deine aktive `server.cfg` nicht in ein öffentliches Git-Repository, wenn sie
+echte Passwörter enthält.
+====
+
+[NOTE]
+====
+Die unten verwendeten Cvars stammen aus einer von drei Quellen:
+
+* **Engine** ({etl-name}-Server) — `sv_*`, `com_*`, `net_*`, `fs_*`
+* **Spiel** (Spielmodul von {etl-name}) — `g_*`, `match_*`, `vote_allow_*`
+* **{vg-name}** — `vg_*`, `vanguard_*`
+
+Jede Cvar hat ihre eigene Referenzseite in <<cvars>>. Wo eine Cvar eine
+Seite hat, ist sie bei ihrem ersten Auftreten verlinkt.
+====
+
+[[_profile_1_public_newbie_cfg]]
+=== Profil 1 — `public-newbie.cfg`
+
+Ein freundlicher Public-Server für Einsteiger. Der Fun-Mode (<<cvar.vg_fun>>) ist an,
+der Warmup ist großzügig, Friendly Fire ist aus. Gut für einen Community-Server
+zum spontanen Reinschauen, auf dem viele neue Spieler kommen und gehen.
+
+[source,subs="attributes+"]
+----
+// =============================================================
+// public-newbie.cfg — {vg-name}, friendly public profile
+// =============================================================
+// Audience:  drop-in public server, mixed skill, mostly newbies
+// Mode:      Fun Mode (vg_fun 1)
+// Stats:     fun-leaderboard
+// Assumes:   running under fs_game vanguard
+// =============================================================
+
+// --- SERVER IDENTITY ---------------------------------------------
+set sv_hostname  "{vg-name-colored} ^7Public Server"   // shows in browser
+set g_motd       "Welcome to a {vg-name} server"
+
+// --- CAPACITY & ACCESS -------------------------------------------
+set sv_maxclients       24                  // total slots incl. spectators
+set sv_privateClients   4                   // 4 of those are reserved
+set sv_privatePassword  "CHANGEME-private"  // password for reserved slots
+set rconPassword        "CHANGEME-rcon"     // remote-admin password
+set g_password          ""                  // empty = no join password
+
+// --- NETWORKING --------------------------------------------------
+set sv_fps              20                  // server tick rate (Hz)
+set sv_maxRate          25000               // per-client uplink cap (bytes/s)
+set sv_minRate          5000                // per-client uplink floor
+set sv_pure             1                   // require matching client paks
+set sv_allowDownload    1                   // allow UDP auto-download
+set sv_wwwDownload      1                   // prefer HTTP redirect
+set sv_wwwBaseURL       "http://example.org/etpaks"  // your HTTP mirror
+set sv_wwwDlDisconnected 1                  // client downloads disconnected
+
+// --- SECURITY & FLOOD --------------------------------------------
+set sv_floodProtect     1                   // engine-side packet flood guard
+set g_floodProtection   1                   // mod-side chat flood guard
+set g_floodLimit        5                   // max messages in window
+set g_floodWait         1000                // window length (ms)
+set g_inactivity        180                 // kick AFK after N seconds (0 = off)
+
+// --- GAMETYPE & MATCH --------------------------------------------
+set g_gametype          4                   // 4 = Campaign (newbie-friendly)
+set g_warmup            30                  // warmup length (s)
+set g_doWarmup          1                   // run a warmup before match
+set g_friendlyFire      0                   // off — no team-kill grief
+set g_teamForceBalance  1                   // auto-shuffle uneven teams
+
+// --- VOTES (mod-side game cvars; defaults are usually fine) ------
+set vote_allow_kick     1
+set vote_allow_map      1
+set vote_allow_nextmap  1
+
+// --- MAPS & ROTATION ---------------------------------------------
+// Map rotation is driven by chaining 'map' / 'set nextmap' calls in
+// a separate map_rotation.cfg — see <<map-rotation>> below.
+exec map_rotation.cfg
+
+// --- LOGGING -----------------------------------------------------
+set g_log               "vanguard-public.log"
+set g_logSync           1                   // flush every line (safer)
+
+// --- VANGUARDMOD MASTER SWITCH -----------------------------------
+set vg_fun              1                   // 1 = Fun Mode, 0 = Cup Mode
+set vanguard_hitbox_strict 1                // multi-region capsules, no AABB fallback
+
+// =============================================================
+// END public-newbie.cfg
+// =============================================================
+----
+
+Die oben verwendeten Cvars haben jeweils eine eigene Seite:
+<<cvar.sv_hostname>>, <<cvar.g_motd>>, <<cvar.sv_maxclients>>,
+<<cvar.sv_privateClients>>, <<cvar.sv_privatePassword>>,
+<<cvar.rconPassword>>, <<cvar.g_password>>, <<cvar.sv_fps>>,
+<<cvar.sv_maxRate>>, <<cvar.sv_minRate>>, <<cvar.sv_pure>>,
+<<cvar.sv_allowDownload>>, <<cvar.sv_wwwDownload>>,
+<<cvar.sv_wwwBaseURL>>, <<cvar.sv_wwwDlDisconnected>>,
+<<cvar.sv_floodProtect>>, <<cvar.g_floodProtection>>,
+<<cvar.g_floodLimit>>, <<cvar.g_floodWait>>, <<cvar.g_inactivity>>,
+<<cvar.g_gametype>>, <<cvar.g_warmup>>, <<cvar.g_doWarmup>>,
+<<cvar.g_friendlyFire>>, <<cvar.g_teamForceBalance>>,
+<<cvar.g_log>>, <<cvar.g_logSync>>, <<cvar.vg_fun>>,
+<<cvar.vanguard_hitbox_strict>>.
+
+[[_profile_2_cup_eslruleset_cfg]]
+=== Profil 2 — `cup-eslruleset.cfg`
+
+Ein Match-Server nach orthodoxem Cup-Regelwerk. Der Cup-Mode (<<cvar.vg_fun>> = `0`)
+sperrt die `vg_fun_*`-Familie auf ihre Cup-Standardwerte. Friendly Fire ist an, der
+Warmup ist kurz, der Server läuft mit hoher Tickrate, und die Multi-Region-Hitbox ist
+standardmäßig strikt.
+
+[source,subs="attributes+"]
+----
+// =============================================================
+// cup-eslruleset.cfg — {vg-name}, cup-ruleset profile
+// =============================================================
+// Audience:  ESL / league cup matches, paired teams
+// Mode:      Cup Mode (vg_fun 0) — sub-cvars locked to cup-defaults
+// Stats:     cup-leaderboard
+// Assumes:   running under fs_game vanguard; WolfGuard agent once available
+// =============================================================
+
+// --- SERVER IDENTITY ---------------------------------------------
+set sv_hostname  "{vg-name-colored} ^7Cup Server #1"
+set g_motd       "Cup match server"
+
+// --- CAPACITY & ACCESS -------------------------------------------
+set sv_maxclients       14                  // 6v6 + 2 ref/spec slots
+set sv_privateClients   2                   // both spec slots private
+set sv_privatePassword  "CHANGEME-private"  // distributed to refs only
+set rconPassword        "CHANGEME-rcon"     // strong; rotate per cup
+set g_password          ""                  // teams join via private slots
+
+// --- NETWORKING --------------------------------------------------
+// The cup netcode profile sets sv_fps 40 + g_antilag/g_antiwarp 1 at every
+// map start and (v0.8.1+) applies the cup client cvar rules. Setting
+// sv_fps 40 by hand instead would skip those rules.
+set vanguard_netcode_profile "cup"         // sv_fps 40 + client cvar rules
+set vanguard_cup_cvarrules  1               // default; 0 = no client cvar rules
+set sv_maxRate          45000               // higher per-client uplink
+set sv_minRate          15000               // higher floor for cup play
+set sv_pure             1                   // strict pak match
+set sv_allowDownload    0                   // cup clients ship paks themselves
+set sv_wwwDownload      0
+set sv_minPing          0                   // no min-ping kicks during cup
+set sv_maxPing          150                 // hard ping cap
+
+// --- SECURITY & FLOOD --------------------------------------------
+set sv_floodProtect     1
+set g_floodProtection   1
+set g_floodLimit        4
+set g_floodWait         1000
+set g_inactivity        0                   // never kick AFK during cup
+
+// --- GAMETYPE & MATCH --------------------------------------------
+set g_gametype          2                   // 2 = WolfMP (Stopwatch)
+set g_warmup            10                  // short warmup
+set g_doWarmup          1
+set g_friendlyFire      1                   // ON — orthodox cup setting
+set match_minplayers    6                   // both teams full before match
+set match_readypercent  100                 // every player must /ready
+set match_warmupDamage  1                   // damage on during warmup
+set match_timeoutcount  3                   // tactical timeouts per side
+set g_complaintlimit    6                   // complaint kicks at 6 incidents
+
+// --- VOTES (locked down for cup) ---------------------------------
+set vote_allow_kick     0                   // refs handle removals
+set vote_allow_map      0                   // map order set by org
+set vote_allow_gametype 0
+set vote_allow_friendlyfire 0               // FF lock — cup-orthodox
+
+// --- MAPS & ROTATION ---------------------------------------------
+exec map_rotation.cfg
+
+// --- LOGGING -----------------------------------------------------
+set g_log               "vanguard-cup.log"
+set g_logSync           1                   // flush every line — required for cup audit
+
+// --- VANGUARDMOD MASTER SWITCH -----------------------------------
+set vg_fun              0                   // 0 = Cup Mode, locks vg_fun_* family
+set vanguard_hitbox_strict 1                // strict; no AABB fallback (cup-required)
+
+// =============================================================
+// END cup-eslruleset.cfg
+// =============================================================
+----
+
+Cvars, die hier neu sind und in Profil 1 nicht vorkamen:
+<<cvar.vanguard_netcode_profile>>, <<cvar.vanguard_cup_cvarrules>>,
+<<cvar.sv_minPing>>, <<cvar.sv_maxPing>>, <<cvar.match_minplayers>>,
+<<cvar.match_readypercent>>, <<cvar.match_warmupDamage>>,
+<<cvar.match_timeoutcount>>, <<cvar.g_complaintlimit>>.
+
+[[_profile_3_practice_cfg]]
+=== Profil 3 — `practice.cfg`
+
+Ein Trainingsserver für Einzelspieler oder ein einzelnes Team: kurzer Warmup, wenige
+Slots, Friendly Fire aus, Fun-Mode an, damit einzelne `vg_fun_*`-Spielereien
+ohne großen Aufwand umgeschaltet werden können.
+
+[source,subs="attributes+"]
+----
+// =============================================================
+// practice.cfg — {vg-name}, practice profile
+// =============================================================
+// Audience:  one team running drills; or a solo player rehearsing routes
+// Mode:      Fun Mode (vg_fun 1) — toys unlocked
+// Stats:     fun-leaderboard
+// Assumes:   private LAN or invite-only public; not cup-eligible by definition
+// =============================================================
+
+// --- SERVER IDENTITY ---------------------------------------------
+set sv_hostname  "{vg-name-colored} ^7Practice"
+set g_motd       "Practice server. Type /callvote map MAPNAME to switch."
+
+// --- CAPACITY & ACCESS -------------------------------------------
+set sv_maxclients       10
+set sv_privateClients   0
+set rconPassword        "CHANGEME-rcon"
+set g_password          "CHANGEME-join"     // join password keeps strangers out
+
+// --- NETWORKING --------------------------------------------------
+set sv_fps              40                  // high tick rate even for practice
+set sv_pure             1
+set sv_allowDownload    1
+set sv_wwwDownload      0                   // no HTTP mirror needed for invite-only
+
+// --- SECURITY & FLOOD --------------------------------------------
+set sv_floodProtect     1
+set g_floodProtection   1
+set g_inactivity        0                   // never kick AFK in practice
+
+// --- GAMETYPE & MATCH --------------------------------------------
+set g_gametype          2                   // Stopwatch — same as cup
+set g_warmup            5                   // very short — practice runs back-to-back
+set g_doWarmup          1
+set g_friendlyFire      0                   // off so drills don't end in TKs
+set match_minplayers    1                   // 1 player can run a session
+set match_warmupDamage  0                   // no damage during warmup
+
+// --- VOTES (open — single team / solo) ---------------------------
+set vote_allow_kick     1
+set vote_allow_map      1
+set vote_allow_nextmap  1
+set vote_allow_gametype 1
+
+// --- MAPS & ROTATION ---------------------------------------------
+// No rotation — stay on whatever map was loaded with +map.
+
+// --- LOGGING -----------------------------------------------------
+set g_log               "vanguard-practice.log"
+
+// --- VANGUARDMOD MASTER SWITCH -----------------------------------
+set vg_fun              1                   // 1 = Fun Mode, toys unlocked
+set vanguard_hitbox_strict 1                // strict — practice the cup hit model
+
+// =============================================================
+// END practice.cfg
+// =============================================================
+----
+
+[[map-rotation]]
+=== Map-Rotation
+
+Alle drei Profile oben verweisen auf eine externe Datei `map_rotation.cfg`.
+{etl-name} hat keine einzelne Cvar `g_mapcycle`; eine Rotation ist stattdessen
+einfach ein Skript, das `map`- und `set nextmap`-Aufrufe aneinanderreiht.
+
+Eine typische `vanguard/map_rotation.cfg`:
+
+[source]
+----
+// loop oasis -> radar -> goldrush -> battery -> back to oasis
+set m1 "map oasis ; set nextmap vstr m2"
+set m2 "map radar ; set nextmap vstr m3"
+set m3 "map goldrush ; set nextmap vstr m4"
+set m4 "map battery ; set nextmap vstr m1"
+vstr m1
+----
+
+Das abschließende `vstr m1` stößt die Kette an; danach wertet die Engine
+`nextmap` am Ende jeder Map neu aus und läuft so die Schleife ab.
+
+[[_where_the_canonical_example_lives]]
+=== Wo das maßgebliche Beispiel liegt
+
+Die drei Profile in diesem Kapitel sind bewusst als Listings direkt im Text
+wiedergegeben – sie sind die *Lehr*-Version, in der jede Zeile erklärt ist. Eine
+*minimale*, direkt kopierbare `examples/server.cfg.example` liegt neben dem
+Quellcode der Mod unter {vg-repo} und ist die einzige verbindliche Quelle für den
+Bestand an Cvars von {vg-name}. Die `config-builder`-GUI von {vg-name}
+unter {vg-tools-repo} verwendet dieselbe Beispieldatei.
+
+Wenn dir Abweichungen zwischen diesem Kapitel und der Beispieldatei im Haupt-Repo
+auffallen, gilt die Beispieldatei – melde dann ein Issue bei {vg-docs-repo}, damit
+die Listings hier wieder angeglichen werden können.
+
+[[verifying-the-installation]]
+== Installation prüfen
+
+Vier Schnelltests, in dieser Reihenfolge. Wenn alle vier bestanden sind, hast du einen
+funktionierenden {vg-name}-Server.
+
+. **Boot-Banner.** Beobachte die Serverkonsole beim Start. Das Spielmodul
+  gibt bei jedem Laden einer Map ein eingerahmtes Banner aus, aus `G_InitGame`. Auf
+  einem v0.9.0-Server mit Standardkonfiguration lautet es:
++
+// Banner text as printed by vanguard (G_InitGame; colour codes removed).
+[source]
+----
+========================================================
+  VANGUARDMOD v0.9.0
+--------------------------------------------------------
+  Info:         https://vanguardmod.com
+  Mode:         cup-orthodox
+  Build mode:   community
+========================================================
+----
++
+Seit v0.10.0 endet das Banner mit einer weiteren Zeile,
+`Ban list:`, zum Beispiel `Ban list:     serial 1042 (311 entries)`: die
+signierte globale {wg-name}-Bannliste, die jeder Server durchsetzt
+(<<global-banlist>>). Beim allerersten Start steht dort `not loaded`, bis
+eine signierte Listendatei geladen ist.
++
+Die Version nach `VANGUARDMOD` ist die Build-Version aus dem Git-Tag
+(`v0.9.0` oben ist ein Beispiel). `Mode:` zeigt `cup-orthodox`, wenn
+<<cvar.vg_fun>> `0` ist, und `fun-public`, wenn sie `1` ist. Das Banner wird
+mit {et-name-abbr}-Farbcodes ausgegeben; ein reines Text-Log zeigt sie als
+rohe `^`-Sequenzen (zum Beispiel `^8VANGUARD^7MOD`).
++
+Direkt nach dem Banner bestätigt jedes Subsystem von {vg-name} seinen
+Startzustand (Werte für eine Standardkonfiguration):
++
+[source]
+----
+VG_Hitbox: initialized (mode=1, strict=1)
+VG_Netcode: profile=public
+VG_Fun: mode=cup (vg_fun=0, cup-orthodox — sub-cvars locked to cup-defaults)
+----
++
+Ein Cup-Server sollte `sv_pure 1`, `sv_cheats 0`, `g_antiwarp 1` und
+`sv_wh_active 1` alle gesetzt haben, bevor das erste Match beginnt.
+
+. **`serverinfo` meldet den richtigen `gamename`.** Von einem verbundenen
+  Client aus:
++
+[source,console]
+----
+] /rcon serverinfo
+----
++
+Achte auf `gamename "vanguard"` (passend zum Wert von
+<<cvar.fs_game>>). Steht bei `gamename` `etmain` oder `legacy`, hat dein
+`+set fs_game vanguard` nicht gegriffen.
+
+. **`vg_status` antwortet.** Mit gesetztem rcon-Passwort:
++
+[source,console]
+----
+] /rconPassword YOUR-RCON-PASSWORD
+] /rcon vg_status
+----
++
+Die Antwort ist der in <<cmd.vg_status>> beschriebene `VG_FUN STATE`-Block. Er
+bestätigt, dass rcon funktioniert, und zeigt, ob der Server im Cup-Mode
+oder im Fun-Mode läuft.
+
+. **Die Multi-Region-Hitbox ist aktiv.** Schalte den Diagnose-Stream ein
+  (<<cvar.vanguard_hitbox_debug>>), triff einen anderen Spieler (ein Bot reicht)
+  mit einer Schusswaffe und beobachte die Serverkonsole:
++
+[source,console]
+----
+] /rcon vanguard_hitbox_debug 1
+----
++
+Eine Zeile `VG_DIAG: mdx_hit_test -> ...` pro Treffer mit Schaden bestätigt, dass
+das Subsystem der Multi-Region-Kapseln aktiv ist (das Format steht in
+<<multiregion-diagnostics>>). Die `VG_DIAG`-Zeilen sind Konsolenausgabe, keine
+Ausgabe in <<cvar.g_log>>: Du liest sie in der Standardausgabe des Servers oder in
+`etconsole.log`, wenn die Engine-Cvar `logfile` gesetzt ist. Stell die Cvar
+nach dem Test wieder auf `0` – der Stream pro Treffer ist sehr ausführlich.
+
+[[upgrading]]
+== Upgrade von einer früheren Version
+
+Die Versionen von {vg-name} folgen dem Schema `vMAJOR.MINOR.PATCH[.HOTFIX]`
+(siehe <<intro,Einleitung>>). Was sich in jedem Release geändert hat, steht
+auf der News-Seite der Website, {vg-website}/de/news, zusammen mit den
+Release Notes dieses Handbuchs und des Config-Builders; hänge `?source=mod`
+an, um nur die Releases der Mod zu sehen ({vg-website}/de/news?source=mod). Dieselben
+Notes stehen an jedem GitHub-Release unter {vg-repo}/releases.
+
+* **Patch- und Hotfix-Releases** (`vX.Y.Z` → `vX.Y.Z+1` oder `vX.Y.Z` →
+  `vX.Y.Z.HOTFIX`) sind direkt austauschbar. Änderungen an der `server.cfg` sind
+  nicht nötig. Ersetze die Dateien der Mod und starte neu.
+
+* **Minor-Releases** (`vX.Y` → `vX.Y+1`) können neue Cvars und Befehle hinzufügen,
+  machen in der Alpha-Reihe aber bestehende Configs nicht kaputt. Lies die Release Notes
+  wegen neuer Einstellungen, die du eventuell setzen möchtest.
+
+* **Major-Releases** (`v0.x` → `v1.0`) werden den **Beta**-Meilenstein mit
+  einem stabilen Cvar-Vertrag markieren. Bis dahin (die Alpha-Reihe v0.x.x) musst du
+  gelegentlich mit umbenannten Cvars oder geänderten Standardwerten rechnen; die Release
+  Notes weisen bei jedem Release darauf hin.
+
+Am einfachsten aktualisierst du mit dem Updater `vanguard-update`
+(<<vanguard-update>>): Server stoppen, `vanguard-update` im
+Serververzeichnis ausführen, Server starten. Er lädt das neue Serverarchiv
+herunter und prüft es, sichert jede Datei, die er ersetzt, entfernt die Dateien,
+die das neue Release nicht mehr mitbringt, und fasst deine `server.cfg` nie an.
+
+Der manuelle Ablauf:
+
+. Stoppe den Server.
+. Sichere deine eigenen Dateien in `vanguard/` (`server.cfg`, andere `.cfg`-Dateien,
+  deine eigenen Zusatz-PK3s).
+. Entferne die alten {vg-name}-Dateien aus `vanguard/`: die alte
+  `+vanguard_v*.pk3+` und die alten Module (`+qagame*+`, `+tvgame*+` und bei
+  v0.7.x auch `+cgame*+` und `+ui*+`). Die PK3 trägt die Version im Dateinamen
+  (`vanguard_v0.15.0.pk3`, ab v0.16.0 `vanguard_v000.016.000.pk3`, siehe
+  <<upgrading-to-0.16.0>>); eine liegen gebliebene alte wird Clients
+  weiterhin angeboten. Behalte genau eine Mod-PK3 in `vanguard/`.
+. Entpacke das neue `vanguard-vX.Y.Z-server.zip` im Serververzeichnis
+  (es entpackt sich nach `vanguard/`).
+. Starte neu. Clients laden die neue PK3 bei ihrer nächsten Verbindung herunter.
+
+// RELEASE_NOTES v0.8.0 "Upgrade notes" and INSTALL_SERVER.md "Upgrading".
+[[upgrading-to-0.8.0]]
+=== Upgrade von v0.7.x auf v0.8.0
+
+v0.8.0 hat den Aufbau der Archive geändert (siehe <<platform-matrix>>):
+
+* Die PK3 enthält nur die Client-Module (`cgame`, `ui`) für alle sieben
+  Plattformen; sie enthält kein `qagame`/`tvgame` mehr, das die Engine
+  von dort ohnehin nie geladen hat.
+* Das Server-ZIP enthält die einzelnen `qagame`/`tvgame` für alle sieben Plattformen
+  und bringt keine einzelnen `cgame`/`ui`-Dateien mehr mit.
+
+Wenn du v0.8.0 über eine v0.7.x-Installation entpackst, lösche
+`+vanguard/vanguard_v0.7.*.pk3+` und die einzelnen `+cgame*+`- und `+ui*+`-Dateien,
+die v0.7.x in `vanguard/` abgelegt hat. Sie gehören nicht mehr zum Release,
+und die alte PK3 würde Clients weiterhin angeboten. `vanguard-update`
+erledigt das für dich (es verschiebt sie in sein Backup).
+
+Server-Configs brauchen keine Änderung.
+
+// RELEASE_NOTES v0.8.1. A patch release: no layout change, no config
+// change required; the one behaviour change is for cup-profile servers.
+[[upgrading-to-0.8.1]]
+=== Upgrade von v0.8.0 auf v0.8.1
+
+v0.8.1 ist ein direkt austauschbares Patch-Release: Ersetze die Dateien wie oben beschrieben
+(entferne `vanguard/vanguard_v0.8.0.pk3`) und starte neu. Zwei Dinge ändern sich:
+
+* Server mit `vanguard_netcode_profile cup` wenden jetzt auf jeder Map die Client-Cvar-Regeln
+  aus <<cup-cvar-rules>> an. Spieler auf so einem Server
+  bemerken einige erzwungene Einstellungen (Sichtfeld, `rate`, `snaps`,
+  `com_maxfps` und andere). Um das Verhalten von v0.8.0 beizubehalten, setze
+  `vanguard_cup_cvarrules 0` (<<cvar.vanguard_cup_cvarrules>>). Public-
+  und Custom-Profile bleiben unverändert.
+
+// RELEASE_NOTES v0.9.0 "Upgrade notes (v0.8.x -> v0.9.0)" and "Fixed
+// since rc1". Same archive layout as v0.8.x, no config change needed.
+[[upgrading-to-0.9.0]]
+=== Upgrade von v0.8.x auf v0.9.0
+
+v0.9.0 hat denselben Archivaufbau wie v0.8.x: Ersetze die Dateien wie
+oben beschrieben (entferne die alte `+vanguard_v0.8.*.pk3+`) und starte neu.
+**Eine Änderung der Config ist nicht nötig.** Cup-Server behalten ihre
+Client-Cvar-Regeln. Was dir auffallen kann:
+
+* **Neue Cvars:** die Wurfmesser-Cvars des Fun-Mode
+  (<<cvar.vg_fun_throwknives>>).
+* **Neue Befehle:** <<cmd.vg_throwknife>>.
+
+[CAUTION]
+====
+Bearbeite niemals eine Release-PK3. Wenn du serverspezifische Anpassungen ausliefern
+musst (z.{nbsp}B. eine eigene Willkommensnachricht), nutze ein separates Zusatz-Pak im
+Ordner `vanguard/`, keine von Hand bearbeitete Kopie der Release-PK3.
+====
+
+// RELEASE_NOTES v0.16.0 "Newest pk3 always wins" (vanguard PR #116,
+// scripts/ci/pk3-name.sh). Explains the file name change once; the other
+// sections link here instead of repeating it.
+[[upgrading-to-0.16.0]]
+=== Update auf v0.16.0: der neue PK3-Dateiname
+
+Ab v0.16.0 sind die Zahlen im Dateinamen der Mod-PK3 auf drei Stellen
+mit Nullen aufgefüllt: v0.16.0 heißt `vanguard_v000.016.000.pk3` (bis
+v0.15.0 hieß sie `vanguard_v0.15.0.pk3`), die optionale macOS-Nachliefer-PK3
+`zzz_vanguard_modules_v000.016.000.pk3`. Die im Spiel und beim Release
+angezeigte Version bleibt `v0.16.0`, ebenso die Archivnamen
+(`vanguard-v0.16.0-server.zip`).
+
+Warum: {etl-name} lädt alle PK3s des Ordners `vanguard/` nach Namen
+sortiert, und die zuletzt einsortierte gewinnt bei allen Dateien, die
+mehrere enthalten (Menüs, Client-Module). Spieler behalten jede PK3, die
+sie je heruntergeladen haben, und mit einfachen Zahlen sortiert
+`vanguard_v0.8.0.pk3` hinter `vanguard_v0.15.0.pk3`. Außerhalb eines
+Pure-Servers -- im Hauptmenü -- ersetzte so ein alter Download die
+aktuellen Menüs und zeigte etwa "v0.8.0" in der Ecke. Der aufgefüllte
+Name sortiert hinter jedem alten Namen und ab jetzt in Versionsreihenfolge.
+
+* **Server:** Ersetze die Dateien wie oben beschrieben und behalte nur
+  eine Mod-PK3 in `vanguard/` (`vanguard-update` erledigt das für dich).
+  Pterodactyl-Server brauchen **Egg v1.3.0** (importieren und den Server
+  einmal neu installieren): Ältere Startskripte suchen den alten
+  Dateinamen, warnen und behalten das alte Release. Lade die neue PK3 auf
+  einen FastDL-Webspace genau unter dem neuen Namen hoch; behalte die
+  alten für Server, die noch nicht aktualisiert sind.
+* **Spieler:** Auf einem Pure-Server ist nichts zu tun. Zeigt das
+  Hauptmenü noch eine alte Version, lösche die alten
+  `+vanguard_v0.*.pk3+`-Dateien aus dem Ordner `vanguard/` deines
+  {etl-name}-Homepaths; der Client lädt die aktuelle PK3 bei der nächsten
+  Verbindung neu herunter.
+
+[[stats-endpoints]]
+== Stats-Endpoints
+
+{vg-name}-Server können Spielereignisse (Kills, Eroberungen, Rundenergebnisse)
+an eine oder mehrere entfernte Stats-APIs weiterleiten. Ziel der Roadmap ist ein
+Dispatcher für mehrere Endpoints, gesteuert über eine Datei `stats_endpoints.cfg`, die
+benannte Endpoints in Abschnitten `[endpoint:NAME]` definiert. Jeder Endpoint
+gibt seine `url`, einen Authentifizierungs-`key`, die Modi, die er annimmt
+(`cup`, `fun` oder `both`), und an, ob er `enabled` ist. Der Dispatcher
+bündelt Ereignisse asynchron und wendet pro Endpoint Timeout- und Retry-Regeln
+an; ein Datenschutzmodus anonymisiert Spieler-IDs vor dem Versand,
+wo das nötig ist.
+
+[IMPORTANT]
+====
+**Noch nicht implementiert.** Stand Mod v0.7.4 enthält das Spielmodul von {vg-name}
+keinen Stats-Dispatcher: Es gibt keinen Parser für `stats_endpoints.cfg`,
+keine Endpoint-Cvar und keinen HTTP-Client für Stats, weder die
+Vorstufe mit einem einzelnen Endpoint noch das Design mit mehreren Endpoints.
+Alles unterhalb der Linie ist eine Designnotiz, keine Konfigurationsreferenz.
+
+Was heute schon enthalten ist, ist die Kennzeichnung des Modus im Spiel-Log (<<cvar.g_log>>),
+eingeführt in v0.7.0, damit ein späterer Endpoint Ereignisse nach Modus trennen kann. Fünf
+Log-Zeilen tragen am Ende `mode=cup` oder `mode=fun` (nach dem üblichen
+Zeitstempel des Logs, der hier weggelassen ist):
+
+[source]
+----
+InitGame: <serverinfo> mode=cup
+ClientConnect: <slot> mode=cup
+ClientDisconnect: <slot> mode=cup
+Kill: <killer> <victim> <mod>: ^7<killer name>^7 killed <victim name>^7 by <MOD_NAME> mode=cup
+WeaponStats: <stats> mode=cup
+----
+
+**TODO** (Owner) — das Release, das den Dispatcher ausliefern wird, sowie seine
+endgültigen Cvar-Namen und sein Dateiformat. Diesen Hinweis ersetzen, sobald der Code
+fertig ist.
+====
+
+Eine typische Form der `stats_endpoints.cfg`:
+
+[source]
+----
+[endpoint:vanguardmod]
+url      = https://vanguardmod.com/api/stats
+key      = SERVERKEY
+modes    = both
+enabled  = 1
+
+[endpoint:third-party]
+url      = https://stats.example.org/v1/ingest
+key      = OTHERKEY
+modes    = fun
+enabled  = 0
+----
+
+Der eigene Endpoint unter {vg-website} ist das maßgebliche Ziel für Cup-Stats.
+Serveradmins, die reine Fun-Mode-Server betreiben, können zusätzlich
+beliebig viele Endpoints von Drittanbietern ansteuern.
+
+// Source: vanguard feat/dogtag-stats (mod v0.15.0), src/game/g_vg_fun_dogtags.c:
+// the block is written with G_LogPrintf at the start of the intermission,
+// so it is plain games.log output that works today, independent of the
+// stats dispatcher designed above. It sits here because this section is
+// where the manual documents log lines meant for stats tools.
+// German counterpart of the English subsection; keep the id equal.
+[[stats-endpoints-dogtag-log]]
+=== Hundemarken-Statistik im Game-Log
+
+Auf einem Fun-Server mit eingeschalteter <<cvar.vg_fun_dogtags>> (ab
+Mod v0.15.0) bekommt das Game-Log (<<cvar.g_log>>) am Ende jedes
+Matches, zu Beginn der Intermission, einen Hundemarken-Block: eine Zeile
+pro Spieler bei Achse oder Alliierten, danach eine Abschlusszeile. Jede
+Zeile beginnt mit dem üblichen Zeitstempel des Logs, der hier
+weggelassen ist:
+
+[source]
+----
+VG_DogTag: stats client=<clientNum> team=<axis|allies> collected=<n> denied=<n> guid=<guid> mode=fun name=<player name>
+VG_DogTag: stats end players=<number of stats lines>
+----
+
+* `collected` und `denied` zählen nur diese Map: Ein Map-Wechsel oder
+  `map_restart` setzt sie zurück, und beide werden auf `0` – `9999`
+  begrenzt. Ein Spieler, der vor dem Ende gegangen ist, fehlt;
+  Zuschauer fehlen ebenfalls.
+* `guid` ist der 64-stellige Hex-Wert `guid_sha256`, derselbe Schlüssel,
+  den {wg-name} und <<cmd.vg_link,`/vg_link`>> verwenden; `bot` für Bots,
+  `-` für einen Spieler ohne gültige `cl_guid`.
+* `name` ist das letzte Feld und reicht bis zum Zeilenende, ein Name mit
+  Leerzeichen braucht also keine Anführungszeichen.
+* `players` in der Abschlusszeile ist die Zahl der Statistikzeilen davor;
+  so erkennt ein Parser einen vollständigen Block und ein abgeschnittenes
+  Log.
+
+Die Zeilen gibt es nur, solange <<cvar.vg_fun>> und
+<<cvar.vg_fun_dogtags>> `1` sind. Die Zeilen `VG_DogTag:
+confirm|deny|ranking ...` (<<cmd.vg_dogtags>>) bleiben unverändert. Die
+Fun-Rangliste auf der Website kann Hundemarken aus diesen Zeilen
+anzeigen. Im Spiel erreichen die Zählungen die Clients über ein
+zusätzliches Server-Kommando und einen optionalen Configstring-Schlüssel,
+ebenfalls nur bei eingeschalteter Funktion; ältere Client-Module
+ignorieren beides (<<fun-mode-pack-dogtags-stats>>).

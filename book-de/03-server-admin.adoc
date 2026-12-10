@@ -1,0 +1,1345 @@
+// Source: vanguard v0.10.0: src/game/g_vg_admin.c,
+// g_vg_admin_cmds.c, g_vg_admin_core.{c,h}, docs/ADMIN.md. Phase 2
+// (vanguard PR #54, v0.11.0): bg_vg_admin_proto.{c,h},
+// src/cgame/cg_vg_admin.c, src/ui/ui_vg_admin.c, etmain/ui/vg_admin.menu. Owner
+// decision 2026-12-05: own implementation in the game module, no Lua
+// suite (release builds had FEATURE_LUA=OFF until v0.15.0).
+[[server-admin]]
+= Serveradmin
+
+{vg-name} hat ein eigenes Admin-System, direkt im Spielmodul: nummerierte
+**Levels** mit **Rechten**, vertraute `!`-Befehle (`!kick`, `!ban`,
+`!mute`, `!put`, `!setlevel`, ...), **lokale Bans** für deinen Server und
+ein **Admin-Log**. Wer von {mod-jaymod}, {mod-noquarter}, {mod-silent}
+oder {mod-etpub} kommt, erkennt die Befehlsnamen und die Idee der
+Rechte-Buchstaben wieder; Dateien, Buchstaben und Details sind aber
+{vg-name}-eigen und nicht mit diesen Mods kompatibel (siehe
+<<migration>>).
+
+[NOTE]
+====
+Das Admin-System ist Teil von v0.10.0. Entschieden am 2026-12-05:
+{vg-name} bekommt eine
+eigene Implementierung statt einer Lua-Suite -- Release-Builds wurden
+damals ohne Lua gebaut, und ein Admin-System ist zu zentral, um von einer
+optionalen Skriptschicht abzuhängen. Seit v0.15.0 laufen Lua-Skripte
+wieder (<<lua-scripts>>), das Admin-System braucht sie aber nicht. Unter
+v0.9.0 und älter gibt es nur rcon und die Referees von {etl-name}.
+====
+
+Was du bekommst:
+
+* Spieler haben ein **Level** (0 = alle, höher = mehr Vertrauen). Jedes
+  Level hat einen Namen, eine optionale Begrüßung und eine Menge Rechte.
+* Admins tippen `!befehle` in den Chat oder `/!befehle` in die Konsole.
+  Serverkonsole und rcon führen dieselben Befehle mit **unbegrenzten**
+  Rechten aus.
+* Ein Admin kann nur auf Spieler mit **niedrigerem** Level wirken.
+* Alles liegt in zwei einfachen Textdateien im Mod-Ordner des
+  Home-Verzeichnisses -- der **Level-Datei** und der **Admin-Datenbank** --
+  dazu das Admin-Log.
+* Seit v0.11.0 (Phase 2): ein **Admin-Menü im Spiel**
+  (<<admin-menu>>), ein **Namensverlauf** mit `!finger` und `!seen`
+  (<<admin-name-history>>), **Admin-Chat**, `!report` für Spieler,
+  **Offline-Bans** per ID und Tab-Vervollständigung für `/!`-Befehle.
+* Seit Mod v0.16.0: **Server-Banner**, wechselnde Meldungen, die der
+  Server von selbst zeigt (<<admin-banners>>), und ein **Level-Editor**,
+  der die Level-Datei im Spiel ändert (<<admin-level-editor>>).
+
+[[admin-identity]]
+== Identität
+
+Admins und gebannte Spieler werden an ihrer `guid_sha256` erkannt: einem
+SHA-256-Hash der `cl_guid` (etkey) des Spielers. Es ist derselbe Wert,
+den {wg-name} und die Kontoverknüpfung (<<cmd.vg_link>>) verwenden. Die
+rohe `cl_guid` schreibt das Admin-System nie in eine Datei oder ein Log.
+
+* Die Listen im Spiel zeigen eine **Kurz-ID**: die ersten 8 Hex-Zeichen
+  des Hashes (`1a2b3c4d`). Das reicht, um Spieler zu unterscheiden und
+  einen gezielt anzusprechen (`#1a2b3c4d`).
+* Spieler ohne gültige `cl_guid` (alte oder veränderte Clients) und
+  **Bots** haben keine Identität: Sie sind immer Level 0, können kein
+  Level bekommen und nicht lokal gebannt werden. `!kick`, `!put`, `!mute`
+  und `!warn` wirken bei ihnen für die laufende Verbindung.
+* Namen dienen nie zur Erkennung eines Admins: Wer den Namen eines Admins
+  kopiert, gewinnt damit nichts.
+
+[[_synopsis]]
+== Überblick
+
+[cols="1,2,1",options="header",frame=all]
+|===
+| Quelle | So geht's | Rechte
+| Chat (global, Team, Fireteam) | `!kick 3 spamming` | dein Level
+| Say-Bind | `bind X "say !spec999"` | dein Level
+| Client-Konsole | `/!kick 3 spamming` | dein Level
+| Client-Konsole, Admin-Chat | `/ac text` (wie `/!ac text`) | dein Level
+| Admin-Menü im Spiel (<<admin-menu>>) | Knöpfe senden `/!kick 3 ...` | dein Level
+| Serverkonsole, rcon | `!kick 3 spamming` oder `vg_adm kick 3 spamming` (<<cmd.vg_adm>>) | unbegrenzt
+| Serverkonsole, rcon | `vg_admin_setlevel 3 5` (<<cmd.vg_admin_setlevel>>) | unbegrenzt
+|===
+
+* Eine Chatzeile, deren erstes Wort ein **bekannter** Admin-Befehl ist,
+  sehen die anderen Spieler nicht -- dein `!ban` kündigt sich nicht an,
+  bevor er passiert. Die Antwort geht an dich; sichtbare Folgen (ein
+  Kick, ein Mute, ein Teamwechsel) verkündet der Befehl selbst. Ein
+  `!wort`, das kein Befehl ist (`!!!`, `!gg`), bleibt normaler Chat.
+* Ein Befehl, den du nicht benutzen darfst, antwortet mit „you do not have
+  permission“; der Versuch wird geloggt.
+* Gemutete Admins können Admin-Befehle weiter benutzen.
+* `!help` listet nur die Befehle, die du benutzen darfst; `!help BEFEHL`
+  zeigt die Syntax und das nötige Recht.
+* Höchstens 5 Befehle pro 10 Sekunden und Spieler (die Konsole hat kein
+  Limit).
+
+[source,console]
+----
+] say !help
+] say !help ban
+] /rcon !listplayers
+----
+
+[[admin-targeting]]
+=== Spieler auswählen
+
+Wo ein Befehl `<player>` erwartet, kannst du angeben:
+
+. eine **Slot-Nummer** -- `!kick 3` (exakt; die Slots stehen in
+  `!listplayers`),
+. eine **Kurz-ID** -- `#` und mindestens 4 Hex-Zeichen, `!ban #1a2b3c4d 1d`,
+. einen **Namen** oder einen Teil davon -- Farbcodes und Groß-/Kleinschreibung
+  spielen keine Rolle; ein exakter Name gewinnt gegen einen Teiltreffer.
+
+Passen mehrere Spieler, passiert nichts: Der Befehl listet die passenden
+Spieler mit Slot und Kurz-ID, und du wiederholst ihn mit dem Slot. Wer
+den Namen eines anderen kopiert, kann einen Befehl also nie auf die
+falsche Person umlenken.
+
+**Spieler, die nicht verbunden sind** (Phase 2): `!ban`, `!finger` und
+`!seen` nehmen auch die Kurz-ID eines Spielers, der schon weg ist. Eine
+`#id`, die auf niemanden auf dem Server passt, wird in der
+Admin-Datenbank gesucht (Namensverlauf, Admins, Bans, Mutes,
+Verwarnungen). Offline braucht sie mindestens die 8 Hex-Zeichen der
+Kurz-ID und muss genau einen gespeicherten Spieler treffen; eine volle
+ID mit 64 Zeichen nimmt `!ban` auch dann, wenn der Server diesen Spieler
+nie gesehen hat (zum Beispiel aus dem Log eines anderen Servers). Ein
+verbundener Spieler gewinnt immer gegen einen gespeicherten.
+
+[[admin-durations]]
+=== Zeitangaben
+
+`!ban` und `!mute` nehmen eine optionale Dauer: eine Zahl mit Einheit --
+`30s`, `10m`, `2h`, `7d`, `1w` -- auch kombiniert (`1h30m`), oder `perm`.
+Eine Zahl ohne Einheit (`!ban foo 7`) wird abgelehnt, weil nicht klar ist,
+ob 7 Minuten oder 7 Tage gemeint waren. Die längste Dauer ist 10 Jahre;
+für länger nimm `perm`.
+
+[[_operation]]
+== Bedienung
+
+Das Admin-System wird über sieben Cvars gesteuert (alle archiviert):
+
+[cols="1h,1,3",options="header",frame=all]
+|===
+| Cvar | Standardwert | Bedeutung
+| <<cvar.vg_admin>> | `1` | Hauptschalter. `0` = keine Admin-Befehle **und keine Prüfung lokaler Bans**. Wird beim Mapstart gelesen: Nach dem Umschalten die Map wechseln.
+| <<cvar.vg_adminlevels>> | `vg_adminlevels.cfg` | Die Level-Datei.
+| <<cvar.vg_admindb>> | `vg_admin.db` | Die Admin-Datenbank.
+| <<cvar.vg_adminlog>> | `vg_admin.log` | Das Admin-Log; leer = aus.
+| <<cvar.vg_admin_warnexpire>> | `1d` | Wie lange eine Verwarnung zählt.
+| <<cvar.vg_admin_warnlimit>> | `0` | Verwarnungen bis zum automatischen Kick; `0` = nie.
+| <<cvar.vg_admin_historyexpire>> | `90d` | Wie lange der Namensverlauf eines Spielers nach dem letzten Besuch aufbewahrt wird (<<admin-name-history>>).
+|===
+
+Die Dateien liegen im Mod-Ordner des Home-Pfads des Servers, zum Beispiel
+`~/.etlegacy/vanguard/` (der Ordner, auf den `fs_homepath` zeigt, plus
+`vanguard/`). Der Server liest beide bei jedem Mapstart und wenn ein Admin
+`!readconfig` ausführt, und schreibt einen kurzen Bericht in die Konsole:
+
+[source]
+----
+vg_admin: 6 levels, 3 admins, 2 bans, 0 mutes, 1 warnings, 120 known players (vg_adminlevels.cfg, vg_admin.db)
+----
+
+[[admin-files]]
+=== Level-Datei und Datenbank
+
+**Level-Datei** (<<cvar.vg_adminlevels>>) -- deine Konfiguration. Der
+Server schreibt sie nur einmal, mit den Standard-Levels, wenn es sie noch
+nicht gibt. Bearbeite sie nach Belieben und führe danach `!readconfig`
+aus oder wechsle die Map. Seit Mod v0.16.0 schreibt der Server sie auch,
+wenn ein Admin mit `leveledit` im Spiel ein Level ändert
+(<<admin-level-editor>>); dabei sichert er jedes Mal die alte Datei.
+
+[source,ini]
+----
+# vg_adminlevels 1
+[level]
+level    = 2
+name     = Moderator
+greeting = ^3Moderator ^7[n] ^3has connected
+letters  =
+flags    = help admintest time listplayers kick mute warn put spec999 showbans
+----
+
+`[n]` in einer Begrüßung wird durch den Spielernamen ersetzt, `[l]` durch
+den Level-Namen. Die Begrüßung erscheint im Chat, wenn ein Spieler dieses
+Levels verbindet (nicht nach Mapwechseln). Die Rechte-Schlüssel `letters`
+und `flags` erklärt <<privileges>>.
+
+**Admin-Datenbank** (<<cvar.vg_admindb>>) -- Admins, lokale Bans, Mutes,
+Verwarnungen und der Namensverlauf. Der Server schreibt sie bei jeder
+Änderung neu (den Namensverlauf höchstens einmal pro Minute, siehe
+<<admin-name-history>>). Von Hand
+bearbeitest du sie nur bei gestopptem Server, oder du führst direkt nach
+dem Speichern `!readconfig` aus.
+
+[source,ini]
+----
+# vg_admindb 1
+[admin]
+id      = 1a2b3c4d...   (64 Hex-Zeichen: guid_sha256)
+name    = SomeAdmin
+level   = 5
+by      = console
+created = 1764933000
+
+[ban]
+num     = 1
+id      = 9f8e7d6c...
+name    = Cheater
+reason  = wallhack
+by      = SomeAdmin
+created = 1764933000
+expires = 1765537800
+
+[player]
+id      = 9f8e7d6c...
+first   = 1764930000
+last    = 1764933000
+alias   = Cheater
+alias   = OldName
+----
+
+Zeiten sind Unix-Sekunden (UTC); `expires = 0` heißt dauerhaft. Einträge
+`[mute]` und `[warn]` sehen aus wie `[ban]`, nur ohne `num` (Verwarnungen
+auch ohne `expires`). Abgelaufene Bans, Mutes und Verwarnungen werden
+automatisch entfernt.
+
+Warum Textdateien: Sie sind leicht zu sichern (eine Datei kopieren), zu
+vergleichen (`diff`) und zu erzeugen (der Config-Builder bearbeitet die
+Level-Datei seit v0.7.0, <<config-builder-admin-levels>>); eine beschädigte Zeile kostet nur diesen Eintrag,
+der Rest wird geladen. Unbekannte Schlüssel und Abschnitte werden
+übersprungen, neuere Versionen können also Felder ergänzen, ohne ältere
+Dateien zu brechen.
+
+Schutzmaßnahmen:
+
+* Die Datenbank wird in eine temporäre Datei geschrieben, die dann über
+  die alte umbenannt wird; ein Absturz oder eine volle Platte lässt die
+  alte Datei heil.
+* Bei jedem Mapstart wird die geladene Datenbank nach `vg_admin.db.bak`
+  kopiert.
+* Hat die Datenbank Fehler und keinen einzigen gültigen Eintrag (etwa weil
+  <<cvar.vg_admindb>> auf eine falsche Datei zeigt), überschreibt der
+  Server sie **nicht**; repariere sie und führe `!readconfig` aus.
+* Ein Dateinamen-Cvar mit unsicherem Wert (absoluter Pfad, `..`, ein Name
+  auf `.pk3`, `.so`, `.dll`, ...) wird mit einer Warnung in der Konsole
+  abgelehnt, und der Standardname gilt.
+* Zwei Server dürfen sich keine Datenbank teilen: Gib jedem Server seinen
+  eigenen `fs_homepath` oder seine eigene <<cvar.vg_admindb>>.
+
+[[quickstart-checklist]]
+== Checkliste für den Schnellstart
+
+. **Setze ein rcon-Passwort** in `server.cfg` und starte den Server neu:
++
+[source,console]
+----
+set rconpassword "CHANGEME"
+----
+
+. **Prüfe, ob das Admin-System läuft.** Die Serverkonsole zeigt beim
+  Mapstart die Berichtszeile `vg_admin:`. In der Konsole (oder per rcon):
++
+[source,console]
+----
+] /rconPassword CHANGEME
+] /rcon !levlist
+----
++
+Bei einer frischen Installation hat der Server die Standard-Level-Datei
+`vg_adminlevels.cfg` geschrieben; `!levlist` zeigt die Levels 0 bis 5.
+
+. **Mach dich selbst zum Admin.** Nach der Installation hat niemand ein
+  Level, und es gibt kein Passwort im Spiel, um eins zu beanspruchen.
+  Verbinde dich mit dem Server, such deinen Slot und befördere dich per
+  rcon oder Serverkonsole:
++
+[source,console]
+----
+] /rcon !listplayers
+] /rcon vg_admin_setlevel 2 5
+----
++
+Level 5 („Server Owner“) hat alle Rechte und ist immun. Du brauchst eine
+gültige `cl_guid` (jeder normale {etl-name}-Client hat eine).
+
+. **Teste es im Spiel:** `say !admintest` verkündet dein Level, `say !help`
+  listet deine Befehle.
+
+. **Passe die Levels** in `vg_adminlevels.cfg` an, falls die Standards
+  nicht passen (siehe <<privileges>> und <<managing-acls>>), dann
+  `!readconfig`.
+
+. **Befördere dein Team** im Spiel: `!setlevel <player> 2` (du kannst nur
+  Levels unterhalb deines eigenen vergeben).
+
+. **Kontrolle:** Jede Admin-Aktion steht in `vg_admin.log` (siehe
+  <<admin-logging>>).
+
+[[privileges]]
+== Rechte
+
+Jeder Befehl hat ein gleichnamiges Recht; die einzige Ausnahme ist
+`!level`, das `leveledit` braucht (seit Mod v0.16.0). Zwei Rechte sind
+keine Befehle: `permban` und `immune`. Jedes Recht hat außerdem einen
+Buchstaben als Kürzel.
+
+[cols="1,1,3",options="header",frame=all]
+|===
+| Recht | Buchstabe | Erlaubt
+| `help` | `h` | `!help`
+| `admintest` | `a` | `!admintest`
+| `time` | `t` | `!time`
+| `listplayers` | `i` | `!listplayers`
+| `kick` | `k` | `!kick`
+| `ban` | `b` | `!ban` mit Dauer
+| `permban` | `P` | `!ban` ohne Dauer (dauerhaft)
+| `unban` | `u` | `!unban`
+| `showbans` | `B` | `!showbans`
+| `mute` | `m` | `!mute`, `!unmute`
+| `warn` | `w` | `!warn`
+| `put` | `p` | `!put`
+| `spec999` | `S` | `!spec999`
+| `setlevel` | `s` | `!setlevel`
+| `levlist` | `l` | `!levlist`, `!levinfo`
+| `readconfig` | `G` | `!readconfig`
+| `lock` | `K` | `!lock`, `!unlock`
+| `shuffle` | `f` | `!shuffle`
+| `swap` | `W` | `!swap`
+| `restart` | `r` | `!restart`
+| `map` | `M` | `!map`
+| `nextmap` | `n` | `!nextmap`
+| `cancelvote` | `c` | `!cancelvote`
+| `passvote` | `V` | `!passvote`
+| `rename` | `R` | `!rename`
+| `finger` | `F` | `!finger`
+| `seen` | `E` | `!seen`
+| `adminchat` | `A` | `!ac` und `/ac`; **empfängt** außerdem Admin-Chat und Meldungen von Spielern
+| `report` | `T` | `!report` (für alle gedacht)
+| `slap` | `x` | `!slap` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `fling` | `y` | `!fling` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `launch` | `L` | `!launch` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `throw` | `o` | `!throw` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `pip` | `j` | `!pip` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `pop` | `O` | `!pop` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `burn` | `U` | `!burn` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `lol` | `D` | `!lol` (nur Fun-Mode, <<fun-mode-admin-commands>>)
+| `war` | `X` | `!war` (seit v0.14.0, nur Fun-Mode, <<fun-mode-war-insanity>>)
+| `insanity` | `N` | `!insanity` (seit v0.14.0, nur Fun-Mode, <<fun-mode-war-insanity>>); `!hns` (seit v0.16.0, <<fun-mode-hns-admin>>)
+| `bot` | `I` | `!bot`, die Omni-bot-Steuerung (<<admin-bot-control>>; seit Mod v0.14.0)
+| `banner` | `d` | `!banner` und die Seite BANNER des Admin-Menüs (<<admin-banners>>; seit Mod v0.16.0)
+| `leveledit` | `C` | `!level` und das Bearbeiten auf der Seite LEVEL des Admin-Menüs (<<admin-level-editor>>; seit Mod v0.16.0). **Nicht** Teil von `*`
+| `immune` | `!` | kann von niemandem außer der Konsole ausgewählt werden
+|===
+
+[[admin-protection]]
+=== Schutz
+
+* Du kannst nur auf einen Spieler wirken, wenn dein Level **höher** ist
+  als seins (gleich reicht nicht) und er nicht `immune` ist.
+* `!setlevel` kann nur Levels **unterhalb** deines eigenen setzen; so kann
+  niemand Gleichgestellte oder Vorgesetzte erschaffen.
+* `!kick`, `!ban`, `!mute`, `!warn` wirken nicht auf dich selbst; `!put`
+  und `!rename` schon.
+* Serverkonsole und rcon stehen über jedem Level und ignorieren `immune`.
+
+[[admin-default-levels]]
+=== Standard-Levels
+
+[cols="1,2,4",options="header",frame=all]
+|===
+| Level | Name | Rechte
+| 0 | Guest | `help admintest time report`
+| 1 | Regular | wie 0, dazu `listplayers seen`
+| 2 | Moderator | wie 1, dazu `kick mute warn put spec999 showbans finger adminchat`
+| 3 | Admin | wie 2, dazu `ban unban lock shuffle swap restart map nextmap cancelvote passvote rename levlist`
+| 4 | Senior Admin | `*` (alles außer `immune` und `leveledit`)
+| 5 | Server Owner | `* immune leveledit`
+|===
+
+Level 3 kann nur befristet bannen; dauerhafte Bans brauchen `permban`
+(Levels 4 und 5).
+
+[IMPORTANT]
+.Update auf Phase 2
+====
+Der Server schreibt die Standard-Levels nur, wenn es die Level-Datei
+noch nicht gibt; eine vorhandene `vg_adminlevels.cfg` behält also ihre
+Rechte. Levels mit `*` bekommen die neuen Rechte `finger`, `seen`,
+`adminchat` und `report` automatisch. Bei den anderen Levels trägst du
+sie selbst ein und führst `!readconfig` aus -- mindestens `report` für
+Level 0, damit Spieler einen Admin rufen können.
+====
+
+[IMPORTANT]
+.Update auf Mod v0.14.0
+====
+Das neue Recht `bot` (`!bot`, Buchstabe `I`) gibt es nur über `*`; nach
+dem Update können also nur die Levels 4 und 5 der Standard-Datei die
+Bots ändern. Sollen Admins auf einem niedrigeren Level Bots verwalten,
+trag `bot` in die `flags` dieses Levels ein und führ `!readconfig` aus.
+Einem `*`-Level nimmst du es mit `letters = *-I` oder `flags = * -bot`
+wieder weg.
+====
+
+[IMPORTANT]
+.Update auf Mod v0.16.0
+====
+Das neue Recht `banner` (Buchstabe `d`) ist Teil von `*`; die Levels 4
+und 5 einer vorhandenen Level-Datei können die Server-Banner also gleich
+nach dem Update bearbeiten. Das neue Recht `leveledit` (Buchstabe `C`)
+ist **nicht** Teil von `*`: Deine vorhandene `vg_adminlevels.cfg`
+funktioniert weiter, aber niemand kann im Spiel Levels bearbeiten, bis
+du `leveledit` von Hand in dein eigenes Level einträgst
+(`flags = * immune leveledit`) und `!readconfig` ausführst. Ein neuer
+Server bekommt es aus der Standard-Datei auf Level 5.
+====
+
+[[managing-acls]]
+== Levels und Rechte bearbeiten
+
+Die Rechte eines Levels setzt du mit zwei Schlüsseln in der Level-Datei;
+beide sind optional und addieren sich.
+
+`letters`::
+  Ein Zeichen pro Recht (`letters = ahtik`). `*` gibt alles außer
+  `immune` und `leveledit`; nach einem `-` werden die folgenden
+  Buchstaben entfernt (`letters = *-sG`).
+
+`flags`::
+  Rechte-**Namen**, durch Leerzeichen getrennt, von links nach rechts nach
+  `letters` gelesen: Ein Name gibt das Recht, `*` gibt alles außer
+  `immune` und `leveledit`, `-name` nimmt eins weg
+  (`flags = * -setlevel`).
+
+Buchstaben haben absichtlich einen eigenen Schlüssel: Stünden sie mit in
+`flags`, bestünde ein vertippter Name wie `kik` aus gültigen Buchstaben
+(`k`, `i`) und gäbe stillschweigend die falschen Rechte. `immune` ist nie
+Teil von `*`; ein Level ist nur immun, wenn du `immune` (oder `!`)
+schreibst. Dasselbe gilt für `leveledit` (seit Mod v0.16.0): Wer die
+Levels umschreiben darf, entscheidet der Besitzer, deshalb muss es per
+Name (oder Buchstabe `C`) vergeben werden.
+
+Unbekannte Namen oder Buchstaben werden beim Laden gemeldet
+(Konsolenzeile `vg_admin: vg_adminlevels.cfg: N problem(s), first: ...`)
+und ignoriert; die bekannten gelten trotzdem. `!levinfo LEVEL` zeigt, was
+ein Level tatsächlich bekommen hat.
+
+Gut zu wissen:
+
+* Levels sind unabhängig: Level 3 erbt nicht die Rechte von Level 2.
+  Schreib jedes Recht hin, das ein Level haben soll.
+* Ein Admin, dessen Level in der Level-Datei nicht definiert ist, behält
+  die Nummer (der Schutz greift weiter), hat aber keine Rechte; das Laden
+  meldet es.
+* Definiert die Level-Datei gar kein Level, gelten die eingebauten
+  Standards.
+* Änderungen wirken mit `!readconfig` oder der nächsten Map. Änderungen
+  mit dem Level-Editor (<<admin-level-editor>>) wirken sofort.
+
+// Source: vanguard feat/admin-banners-levels (mod v0.16.0):
+// src/game/g_vg_admin_levels.c (!level, backup, safe write, reload),
+// g_vg_admin_core.c (vg_AdminLvl_* rules, unit-tested); docs/ADMIN.md
+// "Level editor (v0.16.0)". leveledit is deliberately outside `*`.
+[[admin-level-editor]]
+== Level-Editor (`!level`)
+
+Seit Mod v0.16.0 kannst du die Level-Datei im Spiel ändern: mit
+`!level` im Chat oder in der Konsole oder auf der Seite LEVEL des
+Admin-Menüs (<<admin-levels-page>>). Beides macht dasselbe und wird auf
+dem Server gleich geprüft.
+
+* **Ansehen** der Levels braucht `levlist` (oder `leveledit`).
+* **Bearbeiten** braucht `leveledit`. Es ist nicht Teil von `*`:
+  standardmäßig hat es nur Level 5 (Server Owner)
+  (<<admin-default-levels>>).
+* **Die Admins eines Levels** (Seite LEVEL) brauchen `setlevel` (oder
+  `leveledit`).
+
+[cols="2,3,4",options="header",frame=all]
+|===
+| Befehl | Argumente | Was er tut
+| `!level list` | | Die Levels mit Zahl der Admins, Buchstaben und Name.
+| `!level add` | `<level> <name>` | Ein neues Level ohne Rechte.
+| `!level del` | `<level>` | Löscht ein Level (siehe die Regeln unten).
+| `!level name` | `<level> <name>` | Benennt ein Level um.
+| `!level greeting` | `<level> <text\|->` | Setzt die Begrüßung (`[n]` = Spielername, `[l]` = Level-Name); `-` entfernt sie.
+| `!level perms` | `<level> <letters\|->` | Setzt alle Rechte auf einmal als Buchstaben (<<privileges>>); `-` = keine Rechte. Das sendet die Seite LEVEL.
+| `!level grant`, `!level revoke` | `<level> <names...>` | Gibt oder nimmt Rechte per Name (`!level grant 2 ban unban`).
+|===
+
+[[admin-level-editor-rules]]
+=== Sicherheitsregeln
+
+Der Server setzt diese Regeln für getippte Befehle und die Seite LEVEL
+gleichermaßen durch:
+
+. **Rang:** Du kannst nur Levels **unter** deinem eigenen bearbeiten.
+  Konsole und rcon können jedes Level bearbeiten.
+. **Vergeben:** Du kannst kein Recht vergeben, das dein eigenes Level
+  nicht hat. Wegnehmen geht, und ein Level darf ein Recht behalten, das
+  dir fehlt.
+. **Höchstes Level:** Das höchste Level kann nicht gelöscht werden und
+  kein Recht verlieren, solange ein Admin es hat -- nicht einmal von der
+  Konsole aus, damit ein Tippfehler den Besitzer nicht aussperrt. Willst
+  du es ändern, bearbeite die Datei von Hand. Ein leeres höchstes Level
+  (zum Beispiel versehentlich über deinem angelegt) ist nicht geschützt
+  und lässt sich wieder entfernen.
+. **Level 0** (das Standard-Level aller Spieler) kann nicht gelöscht
+  werden.
+. **In Benutzung:** Ein Level, das gespeicherte Admins haben, kann nicht
+  gelöscht werden; gib ihnen zuerst ein anderes Level (`!setlevel`).
+
+Jede Änderung und jeder abgelehnte Versuch landet im Admin-Log
+(<<admin-logging>>) mit wer was getan hat, zum Beispiel
+`level ok ... args="perms 3: +permban -kick"` oder
+`level denied ... args="del 0: zero"`.
+
+[[admin-level-editor-saving]]
+=== Speichern, Sicherungen und schreibgeschützte Datei
+
+Jede Änderung wird sofort in die Level-Datei geschrieben:
+
+* Vor dem Schreiben wird die alte Datei nach
+  `vg_adminlevels.cfg.YYYYMMDD-HHMM.bak` daneben kopiert (höchstens eine
+  Sicherung pro Minute). Das Spiel kann keine Dateien löschen; alte
+  Sicherungen bleiben, bis du sie entfernst.
+* Der neue Inhalt geht in eine temporäre Datei, die dann über die alte
+  umbenannt wird; ein Absturz oder eine volle Platte lässt die alte
+  Datei also heil.
+* Danach werden die Levels wie mit `!readconfig` neu geladen: Jeder
+  Spieler bekommt sofort seine neue Befehlsliste.
+* Ist die Datei schreibgeschützt, lautet die Antwort „NICHT gespeichert,
+  nichts geändert: ...“, und die Levels im Speicher gehen auf den Stand
+  vor der Änderung zurück.
+
+Die Levels werden als Rechte-Namen (`flags`) gespeichert, in der
+kürzeren Form: als einfache Liste oder als `* -fehlende extra`. Die
+Datei wird mit einem kurzen Kopf neu geschrieben, deine eigenen
+Kommentare darin bleiben also nicht erhalten; die Sicherung hat sie
+noch.
+
+[[admin-commands]]
+== Befehle
+
+`<player>`: siehe <<admin-targeting>>. `<duration>`: siehe
+<<admin-durations>>.
+
+[cols="2,3,4",options="header",frame=all]
+|===
+| Befehl | Argumente | Was er tut
+| `!help` | `[command]` | Listet die Befehle, die du benutzen darfst, oder zeigt einen.
+| `!admintest` | | Zeigt allen dein Level.
+| `!time` | | Serverzeit, lokal und UTC.
+| `!listplayers` | | Slot, Level, Kurz-ID, Team (`R`/`B`/`S`, `C` = verbindet), Markierungen (`M` gemutet, `W2` zwei Verwarnungen, `B` Bot) und Name jedes Spielers.
+| `!kick` | `<player> [reason]` | Wirft den Spieler raus. Kein Ban: Er kann sofort wieder verbinden.
+| `!ban` | `<player\|#id> [duration] [reason]` | Lokaler Ban (<<admin-local-bans>>). Ohne Dauer ist der Ban dauerhaft und braucht `permban`. Der Spieler wird entfernt. Mit `#id` auch für einen Spieler, der nicht verbunden ist (<<admin-targeting>>); der Ban greift beim nächsten Verbinden und wird nur dir bestätigt.
+| `!unban` | `<ban number>` | Hebt einen lokalen Ban auf (Nummern in `!showbans`).
+| `!showbans` | `[page]` | Listet die lokalen Bans: Nummer, Kurz-ID, Restzeit, Name, von wem, Grund; 10 pro Seite.
+| `!mute` | `<player> [duration] [reason]` | Schaltet Chat und Voice-Chat stumm. Ohne Dauer bis `!unmute`. Bleibt bestehen, wenn der Spieler neu verbindet.
+| `!unmute` | `<player>` | Hebt ein Mute auf.
+| `!warn` | `<player> <reason>` | Verwarnt den Spieler (Einblendung in der Bildschirmmitte) und zeigt die Zahl der Verwarnungen; mit <<cvar.vg_admin_warnlimit>> fliegt er beim Limit raus.
+| `!put` | `<player> <r\|b\|s>` | Schiebt den Spieler zu Axis, Allies oder den Zuschauern. Bots nur zu Axis oder Allies: `!put <bot> s` (und ZU ZUSCHAUERN bei einem Bot) wird abgelehnt, weil Omni-bot einen Bot nicht bei den Zuschauern halten kann (es würde den Bot entfernen und einen anderen hinzufügen). Für weniger Bots senkst du `bot maxbots`.
+| `!spec999` | | Schiebt alle Spieler mit Ping 999 zu den Zuschauern.
+| `!setlevel` | `<player\|#id> <level>` | Setzt das Level eines Spielers (`0` entfernt den Admin-Eintrag). Seit Mod v0.16.0 auch mit `#id` für einen gespeicherten Admin, der nicht verbunden ist; diese Änderung wird geloggt und dir bestätigt, aber nicht angesagt.
+| `!levlist` | | Die definierten Levels und wie viele Admins jedes hat.
+| `!levinfo` | `<level>` | Name, Begrüßung, Buchstaben und Rechte eines Levels.
+| `!readconfig` | | Lädt Level-Datei und Datenbank neu.
+| `!lock`, `!unlock` | | Sperrt/entsperrt beide Teams (ein leeres Team wird nicht gesperrt).
+| `!shuffle` | | Mischt die Teams nach XP und startet die Map neu.
+| `!swap` | | Tauscht die Teams.
+| `!restart` | | Startet die Map neu.
+| `!map` | `<mapname>` | Wechselt die Map. Nur Buchstaben, Ziffern, `_` und `-`; die Map muss installiert sein.
+| `!nextmap` | | Nächste Map der Rotation (`vstr nextmap`).
+| `!cancelvote`, `!passvote` | | Bricht die laufende Abstimmung ab / lässt sie durchgehen.
+| `!rename` | `<player> <new name>` | Ändert den Namen eines Spielers (bis er ihn selbst wieder ändert).
+| `!finger` | `<player\|#id>` | Level, Kurz-ID, Slot oder „offline“, erster und letzter Besuch, Namen (<<admin-name-history>>), aktive Verwarnungen, Mute und lokaler Ban. Wirkt auf jedes Level, auch auf dich selbst.
+| `!seen` | `<name\|#id>` | Wann ein Spieler zuletzt da war: durchsucht alle gespeicherten Namen (auch alte), neuester Besuch zuerst, höchstens 5 Treffer.
+| `!ac` | `<message>` | Admin-Chat: geht an jeden Spieler, dessen Level `adminchat` hat, und an die Serverkonsole. Auch als `/ac <message>`.
+| `!report` | `<player> <reason>` | Meldet einen Spieler an die anwesenden Admins (alle mit `adminchat`) und ins Admin-Log. Geht auch gegen Admins; nicht gegen dich selbst; eine Meldung pro 30 Sekunden.
+| `!slap`, `!fling`, `!throw`, `!launch`, `!pip`, `!pop`, `!burn`, `!lol` | `<player\|all>` | Spaßbefehle für den Fun-Mode, nur mit <<cvar.vg_fun_tyranny>> `1`; siehe <<fun-mode-admin-commands>>.
+| `!war` | `[mode\|off]` | Zeigt oder setzt den Waffenkrieg (seit v0.14.0, nur Fun-Mode); siehe <<fun-mode-war-insanity>>.
+| `!insanity` | `[name] [0\|1]` | Listet, zeigt oder schaltet die Insanity-Einstellungen (seit v0.14.0, nur Fun-Mode); siehe <<fun-mode-war-insanity>>.
+| `!hns` | `[on\|off\|restart]` | Zeigt den Zustand von Verstecken, schaltet es oder startet die Runde neu (seit v0.16.0, nur Fun-Mode); siehe <<fun-mode-hns-admin>>.
+| `!bot` | `[Unterbefehl] ...` | Steuert die Omni-bots: Status, dazuholen, kicken, minbots, maxbots, Schwierigkeit und mehr; siehe <<admin-bot-control>>. Seit Mod v0.14.0.
+| `!banner` | `[Unterbefehl] ...` | Listet, ergänzt, bearbeitet, löscht, verschiebt und testet die Server-Banner; schaltet die Rotation; siehe <<admin-banners-commands>>. Seit Mod v0.16.0.
+| `!level` | `<Unterbefehl> <level> ...` | Listet, ergänzt, löscht und benennt Levels um und ändert ihre Begrüßung und Rechte; siehe <<admin-level-editor>>. Braucht `leveledit` (`!level list`: `levlist`). Seit Mod v0.16.0.
+|===
+
+Hinweise:
+
+* Mutes werden gespeichert; Rausgehen und neu Verbinden hebt sie nicht
+  auf. Der {etl-name}-Konsolenbefehl `unmute` hebt ein Mute nur bis zum
+  nächsten Verbinden auf; nimm `!unmute`.
+* Verwarnungen zählen <<cvar.vg_admin_warnexpire>> lang (Standard: ein
+  Tag). Spieler ohne Identität (Bots) bekommen nur einen Zähler für die
+  laufende Verbindung.
+* Spaßbefehle (`!slap`, `!lol`, ...) gibt es nur für Fun-Server, und sie
+  sind standardmäßig aus: <<fun-mode-admin-commands>>.
+* `!report` sagt dem Spieler, wie viele Admins die Meldung bekommen
+  haben, oder dass kein Admin da ist und die Meldung für später geloggt
+  wurde.
+
+// Source: vanguard feat/admin-bot-control (mod v0.14.0):
+// src/game/g_vg_admin_bot.c, src/game/g_vg_admin_core.c
+// (vg_Admin_BotParse); docs/ADMIN.md "Bot control (v0.14.0)".
+[[admin-bot-control]]
+=== Bot-Steuerung (`!bot`)
+
+Seit Mod v0.14.0 können Admins die Omni-bots ohne rcon verwalten.
+`!bot` braucht das Recht `bot`; standardmäßig haben es nur die Levels 4
+und 5. Es funktioniert gleich, ob im Chat getippt, an der Konsole
+(`vg_adm bot ...`) oder über das <<admin-bots-panel>> des Admin-Menüs.
+
+[cols="2,3,4",options="header",frame=all]
+|===
+| Befehl | Argumente | Was er tut
+| `!bot` | (keine) oder `status` | Bots pro Team, menschliche Spieler, Slots; minbots, maxbots, Schwierigkeit, Bewegungsgeschick; Team-Ausgleich und Menschen gegen Bots.
+| `!bot add` | `[auto\|axis\|allies] [Klasse]` | Ein Bot mehr. Die Klasse ist `any`, `soldier`, `medic`, `engineer`, `fieldops` oder `covertops`; ohne Team und Klasse wählt Omni-bot.
+| `!bot kick` | `<Bot>` | Kickt einen Bot (Slot-Nummer oder Name). Menschen werden abgelehnt: Für Spieler gibt es `!kick`.
+| `!bot kickall` | | Schaltet minbots und maxbots aus und kickt alle Bots. Ohne das Ausschalten würde Omni-bot nach wenigen Sekunden wieder Bots holen.
+| `!bot minbots`, `!bot maxbots` | `<Zahl>` oder `-1` | Omni-bot hält mindestens *minbots* Bots und füllt den Server mit Bots bis zu *maxbots* Spielern auf (Menschen zählen mit). `-1` schaltet den Wert aus.
+| `!bot difficulty` | `-1` bis `6` | Zielen und Reaktion der Bots; `-1` gibt jedem Bot eine zufällige Schwierigkeit.
+| `!bot moveskill` | `0` bis `4` | Wie sich die Bots im Kampf bewegen; `4` ist zufällig.
+| `!bot balance` | `on\|off` | Omni-bot verschiebt Bots zwischen den Teams, damit sie gleich groß bleiben.
+| `!bot versus` | `axis\|allies [1-10]` oder `off` | Menschen gegen Bots: alle Bots in einem Team, die Menschen im anderen, mit der angegebenen Zahl Bots pro Mensch (Standard 3).
+|===
+
+Gut zu wissen:
+
+* Zahlen außerhalb des Bereichs werden korrigiert statt abgelehnt, und
+  die Antwort sagt es (`9 liegt außerhalb von -1..6, nehme 6`). Alles,
+  was keiner der Unterbefehle oben ist, wird mit dem Aufruf abgelehnt;
+  nichts, was du tippst, landet in der Server-Konsole.
+* Omni-bot koppelt minbots und maxbots: minbots kann nie über maxbots
+  liegen (ist maxbots aus, ist auch minbots aus), maxbots nie unter
+  minbots. `!bot` sagt dir, wenn das deinen Wert ändert.
+* Omni-bot hält die Bot-Anzahl: Nach `!bot kick` holt es eventuell einen
+  neuen Bot, und ein mit `!bot add` über maxbots hinaus geholter Bot
+  geht eventuell wieder. Für eine dauerhafte Änderung senk oder erhöh
+  maxbots. Omni-bot speichert die Einstellungen; sie gelten auch für die
+  nächsten Maps.
+* Für Menschen gegen Bots schalte <<cvar.g_teamForceBalance>> aus;
+  `!bot` erinnert dich daran, wenn es an ist.
+* Jede Änderung wird allen im Chat angesagt (`bot: maxbots von Name auf
+  6 gesetzt`) und im Admin-Log vermerkt. Der Status nicht.
+* Ohne Omni-bot (`omnibot_enable 0`) lautet die Antwort „Omni-bot läuft
+  auf diesem Server nicht.“
+* `!bot` funktioniert auch auf Cup-Servern: Wie `!map` ist es
+  Serververwaltung, kein Spaßbefehl. Wer es benutzen darf, legen die
+  Levels fest.
+
+// Source: vanguard feat/admin-banners-levels (mod v0.16.0):
+// src/game/g_vg_banner.c, g_vg_banner_core.{c,h}, src/cgame (vgcon,
+// bilingual vg_Tr segment); docs/ADMIN.md "Server banners (v0.16.0)".
+// Screenshots from https://github.com/vanguardmod/vanguard-media (banners/).
+[[admin-banners]]
+== Server-Banner (`!banner`)
+
+Seit Mod v0.16.0 kann der Server von selbst wechselnde Meldungen zeigen:
+eine Begrüßung, deine Website, einen Hinweis auf die Tastenbelegung,
+eine Notiz in der Aufwärmphase. Jedes Banner hat seine eigene Position
+und eigene Bedingungen. Alle <<cvar.vg_banners_interval>> Sekunden
+(Standard 90) zeigt die Rotation das nächste Banner, dessen Bedingungen
+passen, in der Reihenfolge der Liste oder zufällig
+(<<cvar.vg_banners_order>>; zufällig wiederholt nie das letzte Banner,
+solange ein anderes passt). Das erste Banner kommt ein Intervall nach
+dem Mapstart.
+
+Die Banner liegen in einer Textdatei (<<admin-banners-file>>). Ohne
+Datei wird nichts gezeigt, deshalb ist die Rotation (<<cvar.vg_banners>>)
+standardmäßig an; die Datei entsteht, wenn du das erste Banner anlegst.
+Du verwaltest die Banner mit `!banner` (Recht `banner`, Teil von `*`)
+oder auf der Seite BANNER des Admin-Menüs (<<admin-banners-page>>).
+Banner funktionieren im Cup- und im Fun-Mode gleich.
+
+[cols="1h,1,3",options="header",frame=all]
+|===
+| Cvar | Standard | Bedeutung
+| <<cvar.vg_banners>> | `1` | Rotation an (`1`) oder aus (`0`). `!banner test` geht auch, wenn sie aus ist.
+| <<cvar.vg_banners_interval>> | `90` | Sekunden zwischen zwei Bannern (10 bis 3600).
+| <<cvar.vg_banners_order>> | `0` | `0` in Listen-Reihenfolge, `1` zufällig.
+| <<cvar.vg_banners_file>> | `vg_banners.cfg` | Die Banner-Datei.
+|===
+
+[[admin-banners-fields]]
+=== Position und Bedingungen
+
+Jedes Banner hat diese Felder:
+
+[cols="1,2,4",options="header",frame=all]
+|===
+| Feld | Werte | Bedeutung
+| `position` | `chat`, `center`, `top`, `popup`, `console` | Wo es erscheint: als Chat-Zeile, als Mitteilung in der unteren Bildschirmmitte, als Banner-Zeile oben, bei den Popup-Meldungen links oder nur in der Konsole (nie in den Hinweiszeilen auf dem Bildschirm).
+| `text` | bis 200 Zeichen | Der englische Text, mit Farbcodes und Platzhaltern.
+| `text_de` | optional | Der deutsche Text: Spieler mit `cl_lang de` bekommen ihn stattdessen.
+| `enabled` | `0` / `1` | `0` lässt das Banner in der Liste, nimmt es aber aus der Rotation.
+| `phase` | `any`, `warmup`, `match`, `intermission` | Nur in dieser Spielphase.
+| `mode` | `any`, `cup`, `fun` | Nur auf einem Cup-Server (<<cvar.vg_fun>> `0`) oder nur im Fun-Mode (`vg_fun 1`).
+| `team` | `any`, `axis`, `allies`, `spectators` | Nur Spieler dieses Teams bekommen es.
+| `minplayers`, `maxplayers` | 0 bis 64, `0` = keine Grenze | Spieler bei Axis und Allies zusammen.
+|===
+
+.Vier Banner gleichzeitig: oben, Popup (links), Bildschirmmitte und Chat
+image::banners-positions-de.png[Banner-Positionen,pdfwidth=100%]
+
+.Ein Banner mit der Position `console`
+image::banners-console-de.png[Konsolen-Banner,pdfwidth=100%]
+
+[[admin-banners-placeholders]]
+=== Platzhalter und deutscher Text
+
+Diese Platzhalter füllt der Server aus, wenn er ein Banner zeigt:
+
+[cols="1,4",options="header",frame=all]
+|===
+| Platzhalter | Wird zu
+| `{hostname}` | der Servername
+| `{map}` | die aktuelle Map
+| `{nextmap}` | die nächste Map der Map-Rotation (über `vstr`-Ketten verfolgt, bis zu 8 Schritte); `-`, wenn sie nicht bekannt ist, zum Beispiel in einer Kampagne
+| `{players}` | Spieler bei Axis und Allies (Zuschauer zählen nicht)
+| `{maxplayers}` | `sv_maxclients` minus die privaten Slots
+| `{version}` | die {vg-name}-Version (`mod_version`)
+| `{time}` | die Serverzeit, `HH:MM`
+|===
+
+`{{` ergibt ein einfaches `{`; ein unbekannter Name bleibt stehen.
+Anführungszeichen und Steuerzeichen in den eingesetzten Werten werden
+entfernt.
+
+Der Server weiß nicht, welche Sprache ein Spieler benutzt. Ein Banner
+mit deutschem Text geht deshalb mit beiden Texten an jeden Spieler, und
+das Spiel des Spielers zeigt den, der zu seinem `cl_lang` passt. Ein
+Banner ohne `text_de` zeigt allen den englischen Text.
+
+[[admin-banners-commands]]
+=== Befehle
+
+Alle Unterbefehle brauchen das Recht `banner`. Jede Änderung wird sofort
+in der Banner-Datei gespeichert und ins Admin-Log geschrieben.
+
+[cols="2,3,4",options="header",frame=all]
+|===
+| Befehl | Argumente | Was er tut
+| `!banner`, `!banner list` | | Eine Statuszeile (Rotation, Intervall, Reihenfolge, Datei) und die nummerierte Liste.
+| `!banner add` | `<position> <text>` | Hängt ein Banner ans Ende der Liste.
+| `!banner edit` | `<n> <field> <value>` | Ändert ein Feld: `text`, `de`, `position`, `on`, `phase`, `mode`, `team`, `minplayers` oder `maxplayers`. `de -` entfernt den deutschen Text.
+| `!banner set` | `<n\|new> <on> <position> <phase> <mode> <team> <min> <max> <text> [<German text>]` | Das ganze Banner in einem Befehl. Das sendet die Seite BANNER.
+| `!banner del` | `<n>` | Löscht ein Banner.
+| `!banner move` | `<n> <up\|down\|new number>` | Verschiebt ein Banner in der Liste.
+| `!banner test` | `<n>` | Zeigt ein Banner sofort, egal welche Bedingungen es hat: nur dir, oder allen, wenn der Befehl von der Konsole kommt.
+| `!banner on`, `!banner off` | | Schaltet die Rotation (<<cvar.vg_banners>>).
+| `!banner interval` | `<seconds>` | Setzt <<cvar.vg_banners_interval>>.
+| `!banner order` | `seq\|random` | Setzt <<cvar.vg_banners_order>>.
+| `!banner reload` | | Liest die Banner-Datei neu, zum Beispiel nachdem du sie von Hand bearbeitet hast.
+|===
+
+`on`/`off`, `interval` und `order` ändern die Cvars, die gespeichert
+(archiviert) werden; setzt deine `server.cfg` sie, gilt beim nächsten
+Start der Wert dort.
+
+[[admin-banners-file]]
+=== Die Banner-Datei
+
+<<cvar.vg_banners_file>> (Standard `vg_banners.cfg`) liegt im
+Mod-Ordner im Home-Pfad des Servers, neben der Level-Datei. Sie hat
+denselben Aufbau wie die Level-Datei, einen `[banner]`-Block pro Banner,
+in der Reihenfolge der Rotation:
+
+[source,ini]
+----
+# vg_banners 1
+[banner]
+enabled = 1
+position = chat
+text = ^7Welcome to {hostname}^7! Map ^3{map}^7, next ^3{nextmap}
+text_de = ^7Willkommen auf {hostname}^7! Karte ^3{map}^7, danach ^3{nextmap}
+phase = any
+mode = any
+team = any
+minplayers = 0
+maxplayers = 0
+----
+
+Die Datei ist zugleich das Import- und Exportformat: Bearbeite sie von
+Hand (danach `!banner reload` oder Mapwechsel) oder kopiere sie auf
+einen anderen Server.
+
+* Unbekannte Schlüssel und fehlerhafte Zeilen werden in der Konsole
+  gemeldet und übersprungen; ein Banner ohne Text fällt weg; alles
+  andere wird geladen.
+* Höchstens 32 Banner.
+* Sie wird auf demselben sicheren Weg geschrieben wie die Level-Datei:
+  Sicherung `vg_banners.cfg.YYYYMMDD-HHMM.bak`, temporäre Datei,
+  Umbenennen (<<admin-level-editor-saving>>). Lässt sie sich nicht
+  schreiben (zum Beispiel weil sie schreibgeschützt ist), lautet die
+  Antwort „NICHT gespeichert“ mit dem Grund; die Änderung gilt dann nur
+  bis zur nächsten Map.
+* Gibt es die Datei, hat sie aber Fehler und kein einziges gültiges
+  Banner (zum Beispiel weil <<cvar.vg_banners_file>> auf eine falsche
+  Datei zeigt), überschreibt der Server sie **nicht**: Jede Änderung mit
+  `!banner` antwortet „NICHT gespeichert“, bis du die Datei reparierst
+  und `!banner reload` ausführst.
+
+[[admin-menu]]
+== Admin-Menü im Spiel
+
+Seit v0.11.0 haben Admins ein Menü im Spiel. Du öffnest
+es mit <<cmd.vg_adminmenu>>; leg es auf eine Taste:
+
+[source,console]
+----
+] /bind F9 vg_adminmenu
+----
+
+Seit Mod v0.12.0 hat auch das ESC-Menü unter EXIT einen Eintrag
+**ADMIN** für Spieler mit Admin-Level auf dem Server; er öffnet
+dasselbe Menü.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (menus/menus-esc-main-de.png).
+.Das ESC-Menü eines Admins: ADMIN unter EXIT
+image::menus-esc-admin-de.png[ESC-Menü mit ADMIN,pdfwidth=85%]
+
+Es öffnet sich nur für Spieler, die der Server mit einem Level über 0
+meldet; alle anderen bekommen „You have no admin level on this server“.
+
+* **Spielerliste:** Slot, Name, Team, Admin-Level und Markierungen (`M`
+  gemutet, `W2` zwei Verwarnungen, `B` Bot). Sie wird beim Öffnen, nach
+  jeder Aktion und mit REFRESH aktualisiert; die Level-Spalte braucht das
+  Recht `listplayers`.
+* **Felder:** Eingabeboxen für den Grund (Kick, Ban, Mute, Warn,
+  Meldung) und den neuen Namen fürs Umbenennen; die Dauer (10 Minuten,
+  30 Minuten, 1 Stunde, 1 Tag, 1 Woche, dauerhaft) ist eine Auswahl:
+  Klick für den nächsten Wert, Rechtsklick für den vorherigen.
+* **Spieler-Knöpfe** (mit `cl_lang de` deutsch beschriftet, englischer
+  Name in Klammern): FINGER, KICK, VERBANNEN (BAN), STUMMSCHALTEN (MUTE
+  CHAT), STUMM AUFHEBEN (UNMUTE CHAT), WARNEN (WARN), ZU AXIS (PUT
+  AXIS), ZU ALLIES (PUT ALLIES), ZU ZUSCHAUERN (PUT SPEC), UMBENENNEN
+  (RENAME), MELDEN (REPORT), INFO-PANEL (INFO PANEL, öffnet das
+  <<admin-panel>>), AKTUALISIEREN (REFRESH), SPIELER AUFLISTEN (LIST
+  PLAYERS), BANNS ZEIGEN (SHOW BANS) und seit Mod v0.13.0 SPASS ...
+  (FUN ..., öffnet das <<admin-fun-panel>>; nur auf Fun-Servern aktiv).
+* **Letzte Ergebnisse** (seit Mod v0.12.0): unter den Feldern die
+  neuesten Antworten des Servers auf deine Befehle, so siehst du das
+  Ergebnis eines Knopfs sofort. Seit Mod v0.13.1 geht eine lange
+  Antwort in der nächsten Zeile weiter, statt am rechten Rand
+  abgeschnitten zu werden.
+* **Spiel-Knöpfe:** MAP NEU STARTEN (RESTART THIS MAP), NÄCHSTE MAP
+  (LOAD NEXT MAP), TEAMS SPERREN (LOCK BOTH TEAMS), TEAMS ENTSPERREN
+  (UNLOCK BOTH TEAMS), TEAMS MISCHEN (SHUFFLE TEAMS), TEAMS TAUSCHEN
+  (SWAP SIDES), VOTE ABBRECHEN (CANCEL VOTE), VOTE ANNEHMEN (PASS VOTE),
+  SPEC 999, seit Mod v0.14.0 BOTS ... (öffnet das <<admin-bots-panel>>;
+  aktiv, wenn dein Level `bot` hat und der Server Omni-bot laufen lässt)
+  und die Liste MAPS (MAP LIST) der installierten Maps mit MAP
+  WECHSELN (CHANGE MAP).
+* **Untere Zeile** (seit Mod v0.16.0): BANNER ... (BANNERS ...) öffnet
+  die Seite BANNER (<<admin-banners-page>>), LEVEL ... (LEVELS ...) die
+  Seite LEVEL (<<admin-levels-page>>), daneben SCHLIESSEN (CLOSE).
+* **Dein Level entscheidet, was aktiv ist** (seit Mod v0.11.1): Knöpfe
+  für Befehle, die dein Level nicht hat, sind ausgegraut; zeigst du auf
+  einen, erscheint „Für dein Admin-Level nicht erlaubt“. Ohne das Recht
+  `map` steht statt der Map-Liste ein kurzer Hinweis. Ein Regular
+  (Level 1) kann MELDEN, AKTUALISIEREN und SPIELER AUFLISTEN.
+
+// Screenshots from https://github.com/vanguardmod/vanguard-media (menus/); see its INDEX.md for how they were taken.
+.Das Admin-Menü auf Level 5: alle Knöpfe aktiv
+image::menus-admin-de.png[Admin-Menü auf Level 5,pdfwidth=100%]
+
+.Dasselbe Menü auf Level 1: was dem Level fehlt, ist ausgegraut
+image::menus-admin-l1-de.png[Admin-Menü auf Level 1,pdfwidth=100%]
+
+Jeder Knopf sendet denselben Befehl, den du auch tippen könntest, immer
+mit der **Slot-Nummer** des ausgewählten Spielers (`!kick 3 reason`,
+`!ban 3 1d reason`, `!put 3 r`). Der Server prüft also Recht, Schutz und
+Rate-Limit genau wie bei getippten Befehlen und loggt die Aktion;
+Ergebnisse und Ablehnungen erscheinen unter LETZTE ERGEBNISSE, im
+<<admin-panel>> und wie bisher in der Konsole und im Chat. Die
+ausgegrauten Knöpfe sind nur eine Hilfe: Der Server prüft jeden Befehl
+noch einmal. Das Menü sendet nie den Namen eines Spielers.
+
+Das Menü bedienst du mit der Maus wie die anderen Menüs im Spiel. (In
+Mod v0.11.0 fehlte der Mauszeiger, wenn das Menü nach einem Quick-Chat-,
+Team- oder Klassenmenü geöffnet wurde; behoben in v0.11.1.)
+
+Die Beschriftungen folgen der Spielsprache (`cl_lang`), wie die übrigen
+{vg-name}-Menüs.
+
+// Source: vanguard PR #76 (mod v0.13.0): etmain/ui/vg_adminfun.menu,
+// src/ui/ui_vg_admin.c; docs/ADMIN.md "FUN panel". Screenshots from
+// https://github.com/vanguardmod/vanguard-media (menus/menus-adminfun*).
+[[admin-fun-panel]]
+=== Spaß-Panel
+
+Seit Mod v0.13.0 hat das Admin-Menü einen Knopf SPASS ... (FUN ...) für
+die <<fun-mode-admin-commands>>. Er öffnet anstelle des Admin-Menüs ein
+Panel mit einem Knopf pro Befehl: OHRFEIGE (SLAP), SCHLEUDERN (FLING),
+WERFEN (THROW), HOCHSCHIESSEN (LAUNCH), FUNKEN (PIP), HELM AB (POP),
+ANZÜNDEN (BURN) und GRANATENRING (LOL). ZURÜCK oder ESC führen zurück
+ins Admin-Menü; der ausgewählte Spieler bleibt ausgewählt.
+
+* **Ziel:** der im Admin-Menü ausgewählte Spieler. Die Knöpfe senden
+  `!slap 3` usw. mit der Slot-Nummer.
+* **Alle Spieler:** ein Kästchen, nur sichtbar, wenn der Server `all`
+  erlaubt (<<cvar.vg_fun_tyranny_all>>). Angehakt senden die Knöpfe
+  `!slap all`. Sonst steht dort „Befehle an alle Spieler sind auf diesem
+  Server aus.“
+* **Aktive Knöpfe:** Ein Knopf ist nur aktiv, wenn dein Level den Befehl
+  hat *und* der Server <<cvar.vg_fun>> und <<cvar.vg_fun_tyranny>>
+  eingeschaltet hat. Sonst ist er ausgegraut; drückst du ihn, steht da,
+  was fehlt. Der Knopf SPASS ... selbst ist auf Cup-Servern und für
+  Level ohne einen der acht Befehle ausgegraut.
+* **Letzte Ergebnisse:** Jeder Knopf schreibt den gesendeten Befehl
+  (`> !slap 2`). Ein erfolgreicher Befehl wird allen im Chat angesagt;
+  eine Ablehnung (Wartezeit, geschützter Spieler) steht direkt darunter.
+
+Das Menü fragt den Server bei jedem Öffnen neu, ein Umschalten von
+<<cvar.vg_fun_tyranny>> während des Spiels braucht also kein Reconnect.
+
+.Das Spaß-Panel auf Level 5, „Alle Spieler“ angehakt
+image::menus-adminfun-de.png[Spaß-Panel,pdfwidth=100%]
+
+.Ein Level nur mit `pip` und `pop`, `all` auf dem Server aus
+image::menus-adminfun-l3-de.png[Spaß-Panel mit zwei Befehlen,pdfwidth=100%]
+
+// Source: vanguard PR #92 (mod v0.14.0): etmain/ui/vg_adminfun.menu
+// (WEAPON WAR / INSANITY rows), src/ui/ui_vg_admin.c (vgadm_war state),
+// docs/ADMIN.md "FUN panel rows". Screenshot from
+// https://github.com/vanguardmod/vanguard-media (menus/menus-adminfun-war-*).
+// v0.15.0: TRIP MINES button in the free 7th slot of insanity row 2
+// (vg_adminfun.menu, `!insanity tripmines`); the screenshot predates it.
+[[admin-fun-panel-war]]
+==== Waffenkrieg- und Insanity-Zeilen (seit v0.14.0)
+
+Seit Mod v0.14.0 hat das Spaß-Panel zwei weitere Zeilen für
+<<fun-mode-war-insanity>>:
+
+* **WAFFENKRIEG (ab dem nächsten Spawn):** ein Knopf pro Kriegsmodus
+  (PANZER ... PISTOLE) und AUS. Ein Knopf sendet `!war <modus>`; der
+  laufende Modus ist grün umrahmt.
+* **INSANITY (Klick schaltet ein/aus):** ein Knopf pro Schalter
+  (SOFORT-SPAWN, MUNITION, OHNE LADEN, MÖRSERKAMERA, RAKETENKAMERA,
+  GELENKT, ZIELSUCHE, HUNDEMARKEN, GIFTSPRITZE, KILLER-HP, KICK,
+  KILLERKAMERA; seit v0.15.0 auch STOLPERMINEN). Ein Klick sendet je
+  nach Zustand
+  `!insanity <name> on` oder `off`; eingeschaltete Schalter sind grün
+  umrahmt.
+* **VERSTECK** (seit v0.16.0, letzter Knopf der Waffenkrieg-Zeile):
+  schaltet Verstecken (<<fun-mode-hns>>) ein und aus wie `!insanity hns`;
+  braucht das Recht `insanity` und ist grün umrahmt, solange der Modus
+  läuft.
+
+Die Zeilen brauchen das Recht `war` bzw. `insanity` (`X` / `N` in den
+Admin-Levels) und einen Server mit <<cvar.vg_fun>> 1; sonst sind ihre
+Knöpfe ausgegraut und sagen, was fehlt. Jede Änderung wird wie beim
+Chat-Befehl angesagt und protokolliert, die Rahmen folgen sofort.
+`/vg_adminmenu fun` öffnet das Panel direkt (bindbar, z. B.
+`bind F10 "vg_adminmenu fun"`).
+
+.Das Spaß-Panel mit dem Krieg (MP) und den eingeschalteten Insanity-Schaltern
+image::menus-adminfun-war-de.png[Spaß-Panel mit Krieg und Insanity,pdfwidth=90%]
+
+// Source: vanguard feat/admin-bot-control (mod v0.14.0):
+// etmain/ui/vg_adminbots.menu, src/ui/ui_vg_admin.c; docs/ADMIN.md
+// "BOTS panel". Screenshots from https://github.com/vanguardmod/vanguard-media
+// (menus/menus-adminbots*).
+[[admin-bots-panel]]
+=== BOTS-Panel
+
+Seit Mod v0.14.0 öffnet der Knopf BOTS ... des Admin-Menüs (Taste B)
+anstelle des Admin-Menüs ein Panel für die <<admin-bot-control>>.
+ZURÜCK oder ESC führen zurück ins Admin-Menü.
+
+* **Status:** Die ersten beiden Zeilen zeigen die Bots pro Team, die
+  menschlichen Spieler und die Slots, dann minbots, maxbots,
+  Schwierigkeit, Team-Ausgleich und Menschen gegen Bots. Sie
+  aktualisieren sich von selbst, solange das Panel offen ist.
+* **Bot dazuholen:** Team (automatisch, Achse, Alliierte) und Klasse
+  (beliebig oder eine der fünf) wählen, dann BOT HINZUFÜGEN (ADD BOT,
+  Taste H).
+* **Kicken:** GEWÄHLTEN BOT KICKEN (KICK SELECTED BOT, Taste G) kickt
+  den im Admin-Menü ausgewählten Spieler, wenn er ein Bot ist; ALLE BOTS
+  KICKEN (KICK ALL BOTS, Taste A) ist `!bot kickall`.
+* **Einstellungen:** Min. Bots, Max. Bots und Schwierigkeit sind
+  Auswahlfelder, beim Öffnen auf die Werte des Servers gesetzt;
+  ÜBERNEHMEN (APPLY) daneben sendet den Wert. Team-Ausgleich AN / AUS;
+  Menschen vs. Bots BOTS BEI ACHSE, BOTS BEI ALLIIERTEN oder AUS.
+* **Letzte Ergebnisse:** Jeder Knopf schreibt den gesendeten Befehl
+  (`> !bot maxbots 6`) und darunter die Hinweise des Servers; die
+  Änderung selbst wird allen im Chat angesagt.
+
+Der Knopf BOTS ... ist ausgegraut, wenn dein Level `bot` nicht hat oder
+der Server kein Omni-bot laufen lässt; drückst du ihn, steht da, was
+fehlt. Die Tasten sind die unterstrichenen Buchstaben; mit `cl_lang en`
+sind Beschriftungen und Tasten englisch.
+
+.Das BOTS-Panel nach dem Kicken von Bot #1 und einem neuen Bot
+image::menus-adminbots-de.png[BOTS-Panel,pdfwidth=100%]
+
+// Source: vanguard feat/admin-banners-levels (mod v0.16.0):
+// etmain/ui/vg_adminbanners.menu, etmain/ui/vg_adminlevels.menu,
+// src/ui/ui_vg_admin_pages.c; docs/ADMIN.md "Server banners", "Level
+// editor". Screenshots from https://github.com/vanguardmod/vanguard-media
+// (menus/menus-adminbanners-*, menus/menus-adminlevels-*).
+[[admin-banners-page]]
+=== Seite BANNER
+
+Seit Mod v0.16.0 öffnet der Knopf BANNER ... (BANNERS ...) unten im
+Admin-Menü die Seite für die Server-Banner (<<admin-banners>>);
+`/vg_adminmenu banners`
+öffnet sie direkt (belegbar als „Admin-Banner“, <<key-bindings>>).
+ZURÜCK oder ESC führen zurück ins Admin-Menü.
+
+* **Status und Liste:** Die erste Zeile zeigt die Rotation (an oder
+  aus), das Intervall, die Reihenfolge und die Zahl der Banner; ROTATION
+  AN/AUS (ROTATION ON/OFF) schaltet die Rotation. Die Liste zeigt
+  Nummer, Aktiv (an/aus), Wo (Position) und den Text in seinen Farben;
+  `[DE]` markiert ein Banner mit deutschem Text.
+* **Listen-Knöpfe:** NEU (NEW, Taste N) leert die Felder für ein neues
+  Banner, NACH OBEN (MOVE UP) und NACH UNTEN (MOVE DOWN) verschieben das
+  gewählte Banner, LÖSCHE (DELETE) entfernt es, TESTEN (TEST, Taste T)
+  zeigt es sofort, nur dir, an seiner Position.
+* **BEARBEITEN (EDIT):** Felder Text (EN) und Text (DE), jeweils mit
+  einer farbigen Vorschauzeile; Auswahlfelder für Wo (Position), Aktiv,
+  Wann (Phase), Modus, Team und die minimale und maximale Spielerzahl.
+  BANNER SPEICHERN (SAVE BANNER, Taste S) speichert die Felder als
+  gewähltes Banner, nach NEU als neues am Ende.
+* **Intervall und Folge:** Auswahlfelder mit je einem Knopf SETZEN
+  (SET).
+* **WO ES ERSCHEINT:** ein kleiner Bildschirm, der markiert, wo die
+  gewählte Position erscheint, und die Liste der Platzhalter.
+* **Letzte Ergebnisse:** die Antwort des Servers auf jeden Knopf.
+
+Jeder Knopf sendet einen `!banner`-Befehl; der Server prüft, begrenzt,
+speichert und loggt ihn also genau wie einen getippten Befehl. Mit
+`cl_lang en` sind die Beschriftungen englisch; die Tasten bleiben N, T
+und S.
+
+.Die Seite BANNER mit gewähltem Banner 1
+image::menus-adminbanners-de.png[Seite BANNER,pdfwidth=100%]
+
+[[admin-levels-page]]
+=== Seite LEVEL
+
+Der Knopf LEVEL ... (LEVELS ...) daneben (seit Mod v0.16.0) öffnet die
+Seite für den Level-Editor (<<admin-level-editor>>); `/vg_adminmenu
+levels` öffnet sie
+direkt (belegbar als „Admin-Level“). ZURÜCK oder ESC führen zurück ins
+Admin-Menü.
+
+* **Levels:** Die Liste links zeigt jedes Level mit Name und Zahl der
+  Admins. LEVEL LÖSCHEN (DELETE LEVEL) löscht das gewählte Level; unter
+  NEUES LEVEL (NEW LEVEL) tippst du Nummer und Name und drückst LEVEL
+  ANLEGEN (ADD LEVEL); das neue Level hat noch keine Rechte.
+* **Rechte:** Für das gewählte Level eine Liste aller Rechte mit
+  Buchstabe, Name und einer lesbaren Beschreibung: `[x]` erteilt, `[ ]`
+  nicht erteilt, `[-]` dein Level kann es nicht vergeben. UMSCHALTEN
+  (TOGGLE, Taste U, oder Doppelklick) schaltet die gewählte Zeile; RECHTE
+  SPEICHERN (SAVE PERMISSIONS, Taste S) sendet alle Rechte auf einmal als
+  einen `!level perms`-Befehl.
+* **Name und Begrüßung:** Felder mit UMBENENNEN (RENAME) und SETZEN
+  (SET).
+* **Admins dieses Levels:** die gespeicherten Admins des gewählten
+  Levels (Kurz-ID, Name, Slot oder „offline“; 10 pro Seite, mit ZURÜCK
+  und WEITER). Tipp unter „Neues Level“ eine Nummer und drück LEVEL
+  SETZEN (SET LEVEL), um dem gewählten Admin ein anderes Level zu geben;
+  das sendet `!setlevel #<id> <level>` und geht auch, wenn der Admin
+  offline ist.
+
+Ohne `leveledit` kannst du die Seite nur ansehen; oben steht dann ein
+Hinweis. Der Server prüft jede Änderung nach den Regeln in
+<<admin-level-editor-rules>>. Mit `cl_lang en` sind die Tasten T
+(Umschalten) und S (Speichern).
+
+.Die Seite LEVEL mit gewähltem Level 5
+image::menus-adminlevels-de.png[Seite LEVEL,pdfwidth=100%]
+
+[[admin-panel]]
+=== Admin-Panel
+
+Seit Mod v0.12.0 brauchst du für keine Admin-Aufgabe mehr die Konsole.
+Das Admin-Panel öffnest du mit INFO-PANEL im Admin-Menü oder mit
+<<cmd.vg_adminpanel>> (auf eine Taste legbar, auch direkt mit einem
+Tab: `/vg_adminpanel bans`). Es hat drei Tabs:
+
+* **ERGEBNISSE:** die Antwort des Servers auf jeden Admin-Befehl, den du
+  gibst, aus den Menüs oder getippt: Finger, Gesehen, Hilfe,
+  Level-Info, Bestätigungen von Kick, Bann, Mute und Verwarnung,
+  Ablehnungen. Jede Antwort steht unter einer Zeile `> !befehl`, die
+  neueste unten; LEEREN leert die Liste.
+* **BANNS:** die lokalen Banns dieses Servers, zehn pro Seite
+  (Bann-Nummer, kurze ID, Restzeit, Name, gebannt von, Grund), mit
+  VORIGE SEITE, NÄCHSTE SEITE, NEU LADEN und ENTBANNEN für die
+  ausgewählte Zeile. Braucht das Recht `showbans` (ENTBANNEN: `unban`).
+  {wg-name}-Banns stehen nicht darin: Die kann kein Admin aufheben
+  (<<admin-local-bans>>).
+* **ADMIN-CHAT:** Admin-Chat (`/ac`) und Spielermeldungen (`!report`)
+  mit der Uhrzeit, zu der sie ankamen, und ein Feld zum Antworten (AN
+  ADMINS SENDEN). Ein Zähler „neu:“ neben den Tabs zeigt Zeilen, die du
+  noch nicht gelesen hast.
+
+Über den Tabs: ein Suchfeld (Name, Teil eines Namens, Slot-Nummer oder
+`#id`) mit FINGER und GESEHEN (FINGER mit leerem Feld nimmt den im
+Admin-Menü ausgewählten Spieler) sowie SPIELERLISTE, LEVEL, LEVEL-INFO
+(das Level im Suchfeld, sonst dein eigenes), HILFE, ADMIN-TEST und
+ZEIT. Wie im Admin-Menü richtet sich jeder Knopf nach deinem Level.
+
+Konsole und Chat zeigen alles wie bisher; das Panel bekommt eine Kopie.
+Nur ein Spiel mit Mod v0.12.0 oder neuer erhält diese Kopie, ältere
+Clients auf demselben Server merken keinen Unterschied.
+
+// Screenshots from https://github.com/vanguardmod/vanguard-media (menus/); see its INDEX.md for how they were taken.
+.Admin-Panel, ERGEBNISSE: Antworten auf Finger, Admin-Test, Zeit und Meldung
+image::menus-adminpanel-results-de.png[Admin-Panel Ergebnisse,pdfwidth=100%]
+
+.Admin-Panel, BANNS: eine Seite lokaler Banns mit ENTBANNEN
+image::menus-adminpanel-bans-de.png[Admin-Panel Banns,pdfwidth=100%]
+
+.Admin-Panel, ADMIN-CHAT: Admin-Chat und eine Meldung
+image::menus-adminpanel-chat-de.png[Admin-Panel Admin-Chat,pdfwidth=100%]
+
+[[admin-tab-completion]]
+=== Tab-Vervollständigung
+
+Wenn du verbindest (und wenn sich dein Level ändert), sagt der Server
+deinem Spiel, welche Admin-Befehle du benutzen darfst. Tippe `/!` und
+drück kbd:[Tab], um sie zu sehen; `/!ki` kbd:[Tab] wird zu `/!kick`.
+Nach dem Befehl bietet kbd:[Tab] die Namen der verbundenen Spieler an.
+Namen mit Leerzeichen oder mit `;`, `"` oder `\` fehlen dabei (ein
+präparierter Name darf keinen Befehl in deiner Konsole ausführen
+können); nimm für sie die Slot-Nummer.
+
+[[admin-local-bans]]
+== Lokale Bans und {wg-name}-Bans
+
+Ein Server kann einen Spieler aus zwei verschiedenen Gründen abweisen. Sie
+bleiben streng getrennt:
+
+[cols="1,2,2",options="header",frame=all]
+|===
+| | Lokaler Ban | {wg-name}-Ban
+| Wer entscheidet | ein Admin **dieses** Servers (`!ban`) | {wg-name}: die signierte globale Bannliste (<<global-banlist>>)
+| Wo er gilt | auf diesem Server (seiner Admin-Datenbank) | auf jedem {vg-name}-Server
+| Gespeichert in | <<cvar.vg_admindb>> | der signierten globalen Bannliste (<<global-banlist>>)
+| Aufgehoben durch | `!unban` auf diesem Server | nur über einen Einspruch auf {vg-website}
+|===
+
+Beide werden im selben Moment geprüft, wenn der Spieler verbindet und
+bevor im Spiel irgendetwas von ihm sichtbar ist: zuerst der lokale Ban,
+dann {wg-name}. Der Ablehnungstext sagt, welcher greift, damit der
+Spieler weiß, an wen er sich wenden muss:
+
+[source]
+----
+You are banned from this server (local ban #12) until 2026-12-12 18:00 UTC. Reason: wallhack
+----
+
+Das Admin-System liest oder ändert nie Daten von {wg-name}, und
+{wg-name} fasst lokale Bans nie an. Mit <<cvar.vg_admin>> `0` werden
+lokale Bans nicht geprüft.
+
+Ein lokaler Ban hängt an der `guid_sha256` des Spielers. Ein
+entschlossener Cheater kann seine `cl_guid` ändern; dafür ist {wg-name}
+das stärkere Werkzeug. IP-Bans gibt es weiterhin über die
+{etl-name}-Befehle `addip` und `removeip`, absichtlich nicht automatisch
+(geteilte und wechselnde IPs).
+
+[[admin-logging]]
+== Logging und Datenschutz
+
+Jede Admin-Aktion -- auch abgelehnte (keine Berechtigung, geschütztes
+Ziel, Rate-Limit) -- wird an <<cvar.vg_adminlog>> angehängt:
+
+[source]
+----
+2026-12-05T14:03:11Z kick ok actor="SomeAdmin" actor_id=1a2b3c4d level=5 target="Cheater" target_id=9f8e7d6c args="spamming"
+----
+
+Befehle aus Konsole oder rcon stehen als `actor="console"` und
+`level=-1` drin. Dieselbe Zeile (ohne Zeitstempel) landet als
+`vg_admin: ...` im Server-Log (`games.log`), damit vorhandene Log-Tools
+Admin-Aktionen sehen.
+
+* Spieler erscheinen mit ihrer Kurz-ID; die volle `guid_sha256` steht in
+  der Datenbank. Keine rohen GUIDs, keine IP-Adressen.
+* Seit v0.15.0 steht in `games.log` außerdem pro Spieler eine Zeile mit
+  dem vollen Hash, `VG_Player: client=<n> guid=<hash> team=<team>`, bei
+  jedem Beitritt oder Teamwechsel und am Ende jeder Map. Statistik-Tools
+  wie der Stats-Shipper (<<stats-shipper>>) ordnen die Spieler damit der
+  Website zu. Es ist derselbe pseudonyme Hash, nie die rohe GUID.
+* Namen und Argumente werden vor dem Schreiben bereinigt, damit ein
+  präparierter Name keine Log-Zeilen fälschen kann.
+* Nachrichten von `!ac` und Gründe von `!report` stehen in `args`. Ein
+  Spieler, der nicht verbunden ist (Offline-`!ban`), wird wie ein
+  verbundener mit Name und Kurz-ID geloggt.
+* Die Datenbank entfernt abgelaufene Einträge selbst. Das Log wächst nur:
+  Rotiere es mit den Werkzeugen deines Systems (zum Beispiel `logrotate`)
+  und bewahre es so lange auf, wie du es für Streitfälle brauchst -- 30 bis
+  90 Tage sind ein vernünftiger Rahmen. Es enthält personenbezogene Daten
+  deiner Spieler.
+
+[[admin-name-history]]
+=== Namensverlauf
+
+Seit v0.11.0 merkt sich der Server für jeden Spieler mit
+Identität die Namen, die er auf diesem Server benutzt hat, und wann er
+zum ersten und zum letzten Mal da war. `!seen`, `!finger` und der
+Offline-`!ban #id` nutzen das.
+
+* **Gespeichert** werden die `guid_sha256`, der erste und der letzte
+  Besuch und bis zu 6 Namen (neueste zuerst). Keine IP-Adressen, keine
+  rohen GUIDs. Bots und Spieler ohne gültige `cl_guid` werden nicht
+  erfasst.
+* **Aktualisiert** wird beim Verbinden oder Mapstart, wenn der Spieler
+  während der Map seinen Namen ändert, und wenn er geht („zuletzt
+  gesehen“ ist also der Zeitpunkt, an dem er gegangen ist). Ein Name, der
+  sich nur in Farbcodes oder Groß-/Kleinschreibung unterscheidet, zählt
+  nicht als neuer Name.
+* **Gespeichert auf Platte** wird höchstens einmal pro Minute, solange
+  es Änderungen gibt, am Ende jeder Map und zusammen mit jeder anderen
+  Änderung der Datenbank.
+* **Aufbewahrt** wird <<cvar.vg_admin_historyexpire>> lang nach dem
+  letzten Besuch (Standard: 90 Tage); ältere Einträge fliegen beim
+  nächsten Mapstart raus. `perm` behält sie für immer, `off` erfasst
+  nichts und löscht den gespeicherten Verlauf beim nächsten Mapstart.
+  Höchstens 2048 Spieler werden behalten; ist die Liste voll, macht der
+  Spieler Platz, der am längsten nicht mehr da war.
+
+Der Namensverlauf enthält personenbezogene Daten deiner Spieler: Halte
+die Aufbewahrung so kurz, wie deine Moderation es braucht.
+
+[[admin-security]]
+== Sicherheit
+
+* **Keine Befehlsinjektion.** Befehle wirken über Spielfunktionen. Wo ein
+  vorhandener Konsolenbefehl genutzt wird (`forceteam`, `shuffle_teams`,
+  `swap_teams`, `map_restart`, `vstr nextmap`), ist der Text fest und
+  enthält höchstens eine Slot-Nummer; der einzige getippte Wert, der die
+  Konsole erreicht, ist der Mapname von `!map`, und der wird streng
+  geprüft. Gründe und Namen, die Spieler sehen, werden bereinigt
+  (Anführungszeichen, `;`, `\`, Steuerzeichen).
+* **Keine Identitätstäuschung.** Admins werden an der `guid_sha256`
+  erkannt, Ziele an Slot, Kurz-ID oder einem eindeutigen Namen
+  (<<admin-targeting>>).
+* **Der erste Admin nur über die Konsole.** <<cmd.vg_admin_setlevel>>
+  funktioniert nur in der Serverkonsole und per rcon; es gibt kein
+  Beanspruchungs-Passwort. Schütze dein rcon-Passwort: Es steht über jedem
+  Admin-Level.
+* **Rate-Limit** von 5 Befehlen pro 10 Sekunden und Spieler; eine
+  Meldung mit `!report` pro 30 Sekunden.
+* **Das Menü vertraut dem Server, nie umgekehrt.** Dein Level im Spiel
+  entscheidet nur, ob sich das Menü öffnet; der Server prüft jeden Befehl
+  erneut. Die Daten, die der Server für das Menü schickt, prüft das Spiel
+  streng, bevor es sie benutzt.
+
+[[admin-gui-plan]]
+== Geplant: Phase 3
+
+Erledigt in Phase 2 (v0.11.0): das Admin-Menü im Spiel,
+Tab-Vervollständigung, `!finger`, der Namensverlauf mit `!seen`,
+Admin-Chat, `!report` und Offline-Bans. Geplant:
+
+* **Fernverwaltung auf {vg-website}** (Admins und Bans über verknüpfte
+  Konten),
+* eine über die Website von mehreren Servern geteilte Datenbank,
+* Mutes für Spieler, die nicht verbunden sind (per ID).
+
+Inzwischen erledigt: Knöpfe, die deinem Level folgen (Mod v0.11.1), und
+das Level eines Admins setzen, der nicht verbunden ist, mit
+`!setlevel #id` (Mod v0.16.0).
+
+[[_examples]]
+== Beispiele
+
+.Ein Moderator-Level, das nicht kicken, nur muten und verwarnen darf
+[source,ini]
+----
+[level]
+level   = 2
+name    = Helper
+letters = hati
+flags   = mute warn put
+----
+
+.Alles außer Levels setzen und neu laden
+[source,ini]
+----
+[level]
+level = 4
+name  = Senior Admin
+flags = * -setlevel -readconfig
+----
+
+.Typische Moderation im Chat
+[source,console]
+----
+say !listplayers
+say !warn 7 stop spawn killing
+say !mute 7 10m insults
+say !ban #9f8e7d6c 3d wallhack, demo on the forum
+say !showbans
+say !unban 12
+----
+
+.Phase 2: einen Spieler finden, der schon weg ist, und ihn bannen
+[source,console]
+----
+say !seen cheat
+say !finger #9f8e7d6c
+say !ban #9f8e7d6c 7d wallhack, reported by two players
+----
+
+.Phase 2: Admin-Chat und eine Spielermeldung
+[source,console]
+----
+] /ac anyone watching slot 7?
+say !report 7 wallhack, look at his aim
+----
+
+.Server-Banner: eine Begrüßung im Chat und ein Hinweis in der Aufwärmphase
+[source,console]
+----
+say !banner add chat ^7Welcome to {hostname}^7! Next map: ^3{nextmap}
+say !banner edit 1 de ^7Willkommen auf {hostname}^7! Nächste Map: ^3{nextmap}
+say !banner add center Warmup: {players}/{maxplayers} players
+say !banner edit 2 phase warmup
+say !banner test 2
+say !banner interval 120
+----
+
+.Level-Editor: Moderatoren dürfen dauerhaft bannen, aber nicht mehr kicken
+[source,console]
+----
+say !level grant 2 ban permban
+say !level revoke 2 kick
+say !level greeting 2 ^3Moderator ^7[n] ^3is here
+----
+
+.Per rcon (unbegrenzte Rechte)
+[source,console]
+----
+] /rcon !put 4 s
+] /rcon vg_adm kick 4 afk
+] /rcon !map oasis
+----

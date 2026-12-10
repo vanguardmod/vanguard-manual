@@ -1,0 +1,2993 @@
+[[cup-vs-fun-mode]]
+= Cup Mode vs Fun Mode
+
+{vg-name} ships two distinct play profiles, gated by a single master cvar:
+
+* `vg_fun 0` *(default, **Cup Mode**)* — strict, ESL-orthodox.
+  Sub-cvars are locked to cup-defaults. No movement gimmicks, no class
+  restrictions outside what is canonical for competitive play, no map-affecting
+  fun toys.
+* `vg_fun 1` *(**Fun Mode**)* — public-server feature set unlocked.
+  All `vg_fun_*` toys become tunable.
+
+[IMPORTANT]
+====
+{wg-name} (the anti-cheat) is **active in both modes**. Fun Mode does not
+disable cheat detection.
+====
+
+[[_the_master_switch]]
+== The master switch
+
+See <<cvar.vg_fun>> for the full reference. In short:
+
+[cols="1,3",options="header",frame=all]
+|===
+| Mode             | What it changes
+
+| `vg_fun 0` (cup)
+| All `vg_fun_*` cvars are locked to cup-default and ignored if set.
+  Stats are tagged `mode=cup` and feed the **cup leaderboard** at
+  {vg-website}/en/leaderboard.
+
+| `vg_fun 1` (fun)
+| All `vg_fun_*` cvars become tunable. Stats are tagged `mode=fun` and feed
+  the **fun leaderboard** at {vg-website}/en/leaderboard?mode=fun, which is
+  also shown separately on player profiles.
+|===
+
+The mode is set server-side via <<cvar.vg_fun>> and cannot be changed
+by clients. `vg_fun` is latched: switching takes effect at the next
+`map_restart`, so a match can never change mode halfway through.
+
+[[_how_players_see_the_mode]]
+=== How players see the mode
+
+* `vg_fun` is a server-info cvar, so the mode is visible in the server
+  browser and via `serverstatus` *before* connecting.
+* The server console banner prints `Mode: cup-orthodox` or
+  `Mode: fun-public` at startup, and every map start logs
+  `VG_Fun: mode=cup|fun (...)`.
+* Admins can run `vg_status` on the server console for the mode and the
+  full list of sub-cvars with their cup defaults.
+
+* On a fun server every player gets one console line when joining that
+  lists the switched-on features (since the fun-mode feature pack in
+  v0.10.0), and can repeat it any time with
+  <<cmd.vg_funinfo,`/vg_funinfo`>>. See <<fun-mode-pack-info>>.
+
+// Player-facing summary of the v0.8.1 cup client cvar rules. Deliberately
+// short and phrased for players; the admin view with every rule and its
+// reason is <<cup-cvar-rules>> at the end of this chapter. The list
+// follows vanguard docs/RELEASE_NOTES.md v0.8.1 ("Noticeable for players").
+[[cup-cvar-rules-players]]
+=== Settings a cup server enforces
+
+From v0.8.1 a cup server (one with
+<<cvar.vanguard_netcode_profile,`vanguard_netcode_profile cup`>>) sets
+some of your client settings for you while you are connected. If your
+value is outside the allowed range, your game silently sets it back --
+you are not kicked. (Since v0.9.0 the server notes in its log when your
+`rate` or `snaps` stays outside the rules; see
+<<cup-cvar-rules-violations>>.) The ones you may notice:
+
+[cols="2,3",options="header",frame=all]
+|===
+| Setting | Allowed on a cup server
+
+| `cg_fov`
+| `75` to `130`
+
+| `cl_timenudge`
+| `0`
+
+| `com_maxfps`
+| `40` to `250` (`0`, unlimited, becomes `40`)
+
+| `snaps`
+| `40`
+
+| `rate`
+| `25000` to `45000`
+
+| `cl_maxpackets`
+| `100` to `125`
+
+| `cg_autoAction`
+| bit 1 (record a demo of every match) is always on; the other bits stay your choice
+
+| `m_pitch`
+| at least `0.015` in either direction (inverted mouse with a negative value is allowed)
+
+| `m_yaw`
+| between `-0.022` and `0.022`
+
+| `cl_yawspeed`, `cl_pitchspeed`, `cl_freelook`
+| `0`, `0` and `1`: no turning with the keyboard
+
+| `cg_shadows`, `r_mapOverBrightBits`
+| at most `1` and at most `2`
+|===
+
+When you disconnect, your own values come back (the console shows
+`Restoring CVARS forced by server`). `r_mapOverBrightBits` only changes
+after your next `vid_restart`. The full list and the reasons are in
+<<cup-cvar-rules>>.
+
+[[_stats_integrity]]
+== Stats integrity
+
+Cup integrity is protected by the leaderboard separation: a player's cup
+stats are never polluted by a frag-fest on a `vg_fun 1` server. Combined
+profile pages on {vg-website} render both leaderboards side-by-side, but the
+cup ranking is never mixed with fun-mode kills.
+
+The two boards also rank differently:
+
+* The **cup leaderboard** ({vg-website}/en/leaderboard, the default view)
+  ranks players by a single ELO rating. Only rated cup matches change it.
+* The **fun leaderboard** ({vg-website}/en/leaderboard?mode=fun) ranks by
+  total score. There is no rating in Fun Mode, so a long evening on a fun
+  server moves a player up this board but never touches the cup rating.
+
+Player profile pages live at `/<locale>/players/<number>`, where the number
+is the website's own player id, not the {et-name-abbr} GUID.
+
+A player with a ban that is on the public ban list (a running temp ban, or
+a global ban that is neither revoked nor expired; see <<global-banlist>>)
+is left out of *both* leaderboards for as long as the ban is listed. Their
+profile page stays reachable and shows a *Banned* note that links to the
+ban's entry.
+
+[[_locked_sub_cvars]]
+== Locked sub-cvars
+
+When `vg_fun 0` is active, every cvar in the `vg_fun_*` family is
+ignored: the game uses the cup default (the engine value) no matter what
+a config file or `rcon` sets. The cvar itself keeps the value you wrote,
+so admins can stage fun-mode tweaks in advance; they take effect once
+`vg_fun 1` is active after a `map_restart`.
+
+The table below is the contract: each row is one locked cvar, its
+cup default, and what it does when `vg_fun 1` unlocks it. The version in
+brackets is the first mod release that has the cvar. The Tier-2 fall-damage
+cvars (`vg_fun_falldmg_delta_*`, `vg_fun_falldmg_kb_*`) were developed as
+v0.7.3, but no v0.7.3 was released, so they first ship with v0.7.4
+(released 2026-12-04). The same release also makes the double-jump work
+in mid-air with client prediction: in v0.7.2 to v0.7.2.3 the second jump
+was effectively unreachable, so use v0.7.4 or later for double-jump too.
+
+[cols="2,1,3",options="header",frame=all]
+|===
+| Cvar               | Cup default | Fun mode
+
+| <<cvar.vg_fun_classmod_carry,`vg_fun_classmod_carry`>> | `0` | flak jacket, enemy recognition, MG cooldown for every class, bitmask (v0.13.0)
+| <<cvar.vg_fun_dynamite_chain,`vg_fun_dynamite_chain`>> | `0` | Dynamite chain reactions (since v0.13.0)
+| <<cvar.vg_fun_dynamite_chain_delay,`vg_fun_dynamite_chain_delay`>> | `300` | Dynamite chain: ms between the blast and the chained explosion (since v0.13.0)
+| <<cvar.vg_fun_dynamite_chain_radius,`vg_fun_dynamite_chain_radius`>> | `0` | Dynamite chain radius in units (0 = the blast's own splash radius) (since v0.13.0)
+| <<cvar.vg_fun_dynamite_chain_team,`vg_fun_dynamite_chain_team`>> | `0` | Dynamite chain: whose dynamite is set off (since v0.13.0)
+| <<cvar.vg_fun_dynamite_chain_unarmed,`vg_fun_dynamite_chain_unarmed`>> | `0` | Dynamite chain: unarmed dynamite chains too (since v0.13.0)
+| <<cvar.vg_fun_dynamite_time,`vg_fun_dynamite_time`>> | `0` | Dynamite fuse in seconds (0 = stock 30) (since v0.13.0)
+| <<cvar.vg_fun_kick,`vg_fun_kick`>> | `0` | Grenade kicking: what a player can kick away with +activate (since v0.13.0)
+| <<cvar.vg_fun_kick_angle,`vg_fun_kick_angle`>> | `30` | Kick: half-angle in degrees of the cone around the facing direction (since v0.13.0)
+| <<cvar.vg_fun_kick_classes,`vg_fun_kick_classes`>> | `0` | Kick: classes that may kick (0 = all classes) (since v0.13.0)
+| <<cvar.vg_fun_kick_cooldown,`vg_fun_kick_cooldown`>> | `1000` | Kick: ms between two kicks of one player (since v0.13.0)
+| <<cvar.vg_fun_kick_force,`vg_fun_kick_force`>> | `500` | Kick speed in units/s (since v0.13.0)
+| <<cvar.vg_fun_kick_lift,`vg_fun_kick_lift`>> | `200` | Extra upward speed of a kick in units/s (since v0.13.0)
+| <<cvar.vg_fun_kick_owner,`vg_fun_kick_owner`>> | `0` | Kick: who gets the kills of a kicked projectile (dynamite and satchels never change owner) (since v0.13.0)
+| <<cvar.vg_fun_kick_range,`vg_fun_kick_range`>> | `80` | Kick reach from the player's body in units (since v0.13.0)
+| <<cvar.vg_fun_kick_teams,`vg_fun_kick_teams`>> | `3` | Kick: whose projectiles can be kicked (since v0.13.0)
+| <<cvar.vg_fun_panzer_medpack_count,`vg_fun_panzer_medpack_count`>> | `1` | Medpack panzer: med packs per shot (since v0.13.0)
+| <<cvar.vg_fun_panzer_medpack_speed,`vg_fun_panzer_medpack_speed`>> | `900` | Medpack panzer: launch speed of the packs in units/s (since v0.13.0)
+| <<cvar.vg_fun_panzer_suicides,`vg_fun_panzer_suicides`>> | `0` | Medpack panzer: after this many panzer self-kills on a map the player's panzer fires med packs (0 = off) (since v0.13.0)
+| <<cvar.vg_fun_partypanzer,`vg_fun_partypanzer`>> | `0` | Party panzer: one panzerfaust/bazooka shot fires a pattern of rockets (since v0.13.0)
+| <<cvar.vg_fun_partypanzer_cooldown,`vg_fun_partypanzer_cooldown`>> | `0` | Party panzer: ms between two patterns of one player (0 = none) (since v0.13.0)
+| <<cvar.vg_fun_partypanzer_damage,`vg_fun_partypanzer_damage`>> | `1.0` | Party panzer: damage multiplier of each pattern rocket (0 = harmless fireworks) (since v0.13.0)
+| <<cvar.vg_fun_partypanzer_max,`vg_fun_partypanzer_max`>> | `9` | Party panzer: rockets per shot at most (since v0.13.0)
+| <<cvar.vg_fun_partypanzer_maxlive,`vg_fun_partypanzer_maxlive`>> | `60` | Party panzer: rockets alive on the whole map at most (since v0.13.0)
+| <<cvar.vg_fun_partypanzer_pattern,`vg_fun_partypanzer_pattern`>> | `10001/01010/00100/01010/10001` | Party panzer pattern: up to 5 rows of 1 (rocket) / 0 (empty), top row first, separated by / (since v0.13.0)
+| <<cvar.vg_fun_partypanzer_spread,`vg_fun_partypanzer_spread`>> | `3.0` | Party panzer: degrees between two neighbouring pattern cells (since v0.13.0)
+| <<cvar.vg_fun_partypanzer_teams,`vg_fun_partypanzer_teams`>> | `3` | Party panzer: which teams fire patterns (since v0.13.0)
+| <<cvar.vg_fun_rocket_gravity,`vg_fun_rocket_gravity`>> | `0` | Rocket gravity in units/s² (0 = straight line, 800 = player gravity) (since v0.13.0)
+| <<cvar.vg_fun_rocket_guided,`vg_fun_rocket_guided`>> | `0` | Guided or homing rockets (since v0.13.0)
+| <<cvar.vg_fun_rocket_guided_speed,`vg_fun_rocket_guided_speed`>> | `1200` | Speed of guided/homing rockets in units/s (0 = vg_fun_rocket_speed) (since v0.13.0)
+| <<cvar.vg_fun_rocket_homing_angle,`vg_fun_rocket_homing_angle`>> | `60` | Homing rockets: seeker cone half-angle in degrees (since v0.13.0)
+| <<cvar.vg_fun_rocket_homing_range,`vg_fun_rocket_homing_range`>> | `2000` | Homing rockets: seeker range in units (since v0.13.0)
+| <<cvar.vg_fun_rocket_homing_warn,`vg_fun_rocket_homing_warn`>> | `1` | Homing rockets: warn the target with a centre print (since v0.13.0)
+| <<cvar.vg_fun_rocket_maxsteered,`vg_fun_rocket_maxsteered`>> | `16` | Steered rockets on the map at most (more fly straight) (since v0.13.0)
+| <<cvar.vg_fun_rocket_speed,`vg_fun_rocket_speed`>> | `0` | Rocket speed in units/s (0 = stock 2500) (since v0.13.0)
+| <<cvar.vg_fun_rocket_steer_delay,`vg_fun_rocket_steer_delay`>> | `150` | ms of straight flight before a rocket starts steering (since v0.13.0)
+| <<cvar.vg_fun_rocket_turnrate,`vg_fun_rocket_turnrate`>> | `120` | Turn rate of steered rockets in degrees/s (since v0.13.0)
+| <<cvar.vg_fun_vulnerable,`vg_fun_vulnerable`>> | `0` | Shootable projectiles: what bullets and explosions can blow up (since v0.13.0)
+| <<cvar.vg_fun_vulnerable_credit,`vg_fun_vulnerable_credit`>> | `0` | Shootable projectiles: the player who destroyed a projectile gets the kills of its explosion (since v0.13.0)
+| <<cvar.vg_fun_vulnerable_delay,`vg_fun_vulnerable_delay`>> | `100` | Shootable projectiles: ms from destroyed to the explosion (since v0.13.0)
+| <<cvar.vg_fun_vulnerable_health,`vg_fun_vulnerable_health`>> | `20` | Shootable projectiles: hit points of a projectile (since v0.13.0)
+| <<cvar.vg_fun_vulnerable_size,`vg_fun_vulnerable_size`>> | `12` | Shootable projectiles: hit radius for bullets in units (since v0.13.0)
+| <<cvar.vg_fun_vulnerable_splash,`vg_fun_vulnerable_splash`>> | `1` | Shootable projectiles: explosions damage projectiles too (since v0.13.0)
+| <<cvar.vg_fun_vulnerable_team,`vg_fun_vulnerable_team`>> | `0` | Shootable projectiles: own team's projectiles can be hit too (since v0.13.0)
+| <<cvar.vg_fun_adrenshare,`vg_fun_adrenshare`>> | `0` | Sharing adrenaline: the ways a medic can give his adrenaline to the teammate he aims at (since v0.13.0)
+| <<cvar.vg_fun_adrenshare_duration,`vg_fun_adrenshare_duration`>> | `10000` | Sharing adrenaline: adrenaline time for the teammate in ms (a running dose is extended, never stacked) (since v0.13.0)
+| <<cvar.vg_fun_adrenshare_range,`vg_fun_adrenshare_range`>> | `96` | Sharing adrenaline: reach in units (since v0.13.0)
+| <<cvar.vg_fun_adrenshare_self,`vg_fun_adrenshare_self`>> | `0` | Sharing adrenaline: the medic also gets a dose (since v0.13.0)
+| <<cvar.vg_fun_adrenshare_xp,`vg_fun_adrenshare_xp`>> | `1` | Sharing adrenaline: first-aid XP per share (since v0.13.0)
+| <<cvar.vg_fun_classsteal,`vg_fun_classsteal`>> | `0` | Class take-over: hold `+activate` on a dead teammate's body to play his class (since v0.13.0)
+| <<cvar.vg_fun_classsteal_ammo,`vg_fun_classsteal_ammo`>> | `0` | Class take-over: the loadout after the take-over (since v0.13.0)
+| <<cvar.vg_fun_classsteal_charge,`vg_fun_classsteal_charge`>> | `0` | Class take-over: `1` keeps the player's charge bar; `0` the bar of the new class starts empty, so a take-over never skips a charge time (since v0.13.0)
+| <<cvar.vg_fun_classsteal_classes,`vg_fun_classsteal_classes`>> | `0` | Class take-over: classes that can be taken over (`0` = all classes) (since v0.13.0)
+| <<cvar.vg_fun_classsteal_keep,`vg_fun_classsteal_keep`>> | `1` | Class take-over: `1` the player respawns as the new class, `0` he goes back to his own class at the next spawn (since v0.13.0)
+| <<cvar.vg_fun_classsteal_limits,`vg_fun_classsteal_limits`>> | `1` | Class take-over: respect the class limits (`team_maxMedics` and the like) (since v0.13.0)
+| <<cvar.vg_fun_classsteal_ms,`vg_fun_classsteal_ms`>> | `2500` | Class take-over: hold time in ms (since v0.13.0)
+| <<cvar.vg_fun_drop,`vg_fun_drop`>> | `0` | Dropping items: what players may drop with `/vg_drop` (`7` = all) (since v0.13.0)
+| <<cvar.vg_fun_drop_clips,`vg_fun_drop_clips`>> | `1` | Dropping items: magazines per `/vg_drop clip`, taken from the dropper's reserve (since v0.13.0)
+| <<cvar.vg_fun_drop_cooldown,`vg_fun_drop_cooldown`>> | `1500` | Dropping items: ms between two drops of one player (since v0.13.0)
+| <<cvar.vg_fun_drop_lifetime,`vg_fun_drop_lifetime`>> | `30` | Dropping items: seconds a dropped grenade or clip stays on the ground (since v0.13.0)
+| <<cvar.vg_fun_drop_max,`vg_fun_drop_max`>> | `32` | Dropping items: dropped grenades and clips on the whole map at once (since v0.13.0)
+| <<cvar.vg_fun_drop_nades,`vg_fun_drop_nades`>> | `1` | Dropping items: grenades per `/vg_drop nade` (since v0.13.0)
+| <<cvar.vg_fun_drop_perplayer,`vg_fun_drop_perplayer`>> | `4` | Dropping items: dropped grenades and clips of one player at once (since v0.13.0)
+| <<cvar.vg_fun_drop_teamonly,`vg_fun_drop_teamonly`>> | `10` | Dropping items: seconds in which only the dropper's team may pick a drop up (`0` = everyone at once) (since v0.13.0)
+| <<cvar.vg_fun_drop_weapons,`vg_fun_drop_weapons`>> | `1` | Dropping items: which weapons `/vg_drop weapon` may drop (since v0.13.0)
+| <<cvar.vg_fun_livesteal,`vg_fun_livesteal`>> | `0` | Live uniform steal: a covert op steals a living enemy's uniform from behind; the victim stays alive (since v0.13.0)
+| <<cvar.vg_fun_livesteal_cone,`vg_fun_livesteal_cone`>> | `90` | Live uniform steal: width in degrees of the "behind" cone around the direction straight out of the victim's back (since v0.13.0)
+| <<cvar.vg_fun_livesteal_cooldown,`vg_fun_livesteal_cooldown`>> | `10000` | Live uniform steal: ms before the same covert op can steal again (since v0.13.0)
+| <<cvar.vg_fun_livesteal_ms,`vg_fun_livesteal_ms`>> | `3000` | Live uniform steal: hold time in ms (since v0.13.0)
+| <<cvar.vg_fun_livesteal_notify,`vg_fun_livesteal_notify`>> | `1` | Live uniform steal: tell the victim ("Someone stole your uniform!", without the thief's name) (since v0.13.0)
+| <<cvar.vg_fun_livesteal_range,`vg_fun_livesteal_range`>> | `64` | Live uniform steal: reach in units (since v0.13.0)
+| <<cvar.vg_fun_livesteal_xp,`vg_fun_livesteal_xp`>> | `5` | Live uniform steal: covert-ops XP per steal (since v0.13.0)
+| <<cvar.vg_fun_packthrow,`vg_fun_packthrow`>> | `1.0` | Pack throwing: multiplier of the throw speed along the view (`1.0` = stock) (since v0.13.0)
+| <<cvar.vg_fun_packthrow_packs,`vg_fun_packthrow_packs`>> | `3` | Pack throwing: which packs fly further (since v0.13.0)
+| <<cvar.vg_fun_packthrow_pitch,`vg_fun_packthrow_pitch`>> | `30` | Pack throwing: steepest throw angle in degrees (`30` = stock; higher values allow lobs) (since v0.13.0)
+| <<cvar.vg_fun_packthrow_up,`vg_fun_packthrow_up`>> | `0` | Pack throwing: extra upward speed in units/s (since v0.13.0)
+| <<cvar.vg_fun_pickany,`vg_fun_pickany`>> | `0` | Any class picks up any primary weapon (within the allowed classes and weapon groups) (since v0.13.0)
+| <<cvar.vg_fun_pickany_classes,`vg_fun_pickany_classes`>> | `0` | Any weapon for any class: classes that may pick up other classes' weapons (`0` = all classes) (since v0.13.0)
+| <<cvar.vg_fun_pickany_weapons,`vg_fun_pickany_weapons`>> | `15` | Any weapon for any class: weapon groups that can be picked up (since v0.13.0)
+
+| <<cvar.vg_fun_crazygravity,`vg_fun_crazygravity`>> | `0` | `1` changes the players' gravity at random intervals (v0.13.0)
+
+| <<cvar.vg_fun_crazygravity_announce,`vg_fun_crazygravity_announce`>> | `1` | announce changes (v0.13.0)
+
+| <<cvar.vg_fun_crazygravity_interval,`vg_fun_crazygravity_interval`>> | `30` | seconds between changes (v0.13.0)
+
+| <<cvar.vg_fun_crazygravity_max,`vg_fun_crazygravity_max`>> | `1200` | highest crazy gravity (v0.13.0)
+
+| <<cvar.vg_fun_crazygravity_min,`vg_fun_crazygravity_min`>> | `200` | lowest crazy gravity (v0.13.0)
+
+| <<cvar.vg_fun_crazygravity_mindelta,`vg_fun_crazygravity_mindelta`>> | `200` | minimum change (v0.13.0)
+
+| <<cvar.vg_fun_crazygravity_warn,`vg_fun_crazygravity_warn`>> | `3` | countdown seconds (v0.13.0)
+
+| <<cvar.vg_fun_damagexp,`vg_fun_damagexp`>> | `0` | XP per 100 damage to enemies (v0.13.0)
+
+| <<cvar.vg_fun_doublejump,`vg_fun_doublejump`>> | `0` | `1` allows one extra jump in mid-air (v0.7.2; works reliably from v0.7.4)
+
+| <<cvar.vg_fun_doublejump_classes,`vg_fun_doublejump_classes`>> | `0` | `0` all classes, else bitmask: 1 soldier, 2 medic, 4 engineer, 8 field ops, 16 covert ops
+
+| <<cvar.vg_fun_doublejump_height,`vg_fun_doublejump_height`>> | `270` | vertical speed of the second jump
+
+| <<cvar.vg_fun_doublejump_stamina,`vg_fun_doublejump_stamina`>> | `0` | sprint-bar cost per second jump (units of 100)
+
+| <<cvar.vg_fun_dragbodies,`vg_fun_dragbodies`>> | `0` | `1` lets medics drag wounded teammates with `+activate` (since v0.10.0)
+
+| <<cvar.vg_fun_falldmg_delta_10,`vg_fun_falldmg_delta_10`>> | `38.75` | landing threshold for the DMG_10 band (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_delta_15,`vg_fun_falldmg_delta_15`>> | `48` | landing threshold for the DMG_15 band (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_delta_25,`vg_fun_falldmg_delta_25`>> | `58` | landing threshold for the DMG_25 band (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_delta_50,`vg_fun_falldmg_delta_50`>> | `67` | landing threshold for the DMG_50 band (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_delta_die,`vg_fun_falldmg_delta_die`>> | `77` | landing threshold for a lethal fall (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_delta_short,`vg_fun_falldmg_delta_short`>> | `7` | threshold for the landing sound (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_dmg_10,`vg_fun_falldmg_dmg_10`>> | `10` | damage, moderate fall (v0.7.1); public suggestion `8`
+
+| <<cvar.vg_fun_falldmg_dmg_15,`vg_fun_falldmg_dmg_15`>> | `15` | damage, high fall; public suggestion `12`
+
+| <<cvar.vg_fun_falldmg_dmg_25,`vg_fun_falldmg_dmg_25`>> | `25` | damage, severe fall; public suggestion `20`
+
+| <<cvar.vg_fun_falldmg_dmg_50,`vg_fun_falldmg_dmg_50`>> | `50` | damage, near-death fall; public suggestion `40`
+
+| <<cvar.vg_fun_falldmg_gib_health,`vg_fun_falldmg_gib_health`>> | `-175` | gib threshold on a lethal fall; `-300` = no gib
+
+| <<cvar.vg_fun_falldmg_kb_10,`vg_fun_falldmg_kb_10`>> | `1000` | stun in ms, DMG_10 band (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_kb_15,`vg_fun_falldmg_kb_15`>> | `1000` | stun in ms, DMG_15 band (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_kb_25,`vg_fun_falldmg_kb_25`>> | `250` | stun in ms, DMG_25 band (v0.7.4)
+
+| <<cvar.vg_fun_falldmg_kb_50,`vg_fun_falldmg_kb_50`>> | `1000` | stun in ms, DMG_50 band (v0.7.4)
+
+| <<cvar.vg_fun_fastreload_multiplier,`vg_fun_fastreload_multiplier`>> | `1.0` | reload time factor, `0.1`–`1.0` (v0.7.4)
+
+| <<cvar.vg_fun_fear,`vg_fun_fear`>> | `0` | `/kill` within N ms of enemy damage is a kill for the enemy (v0.13.0)
+
+| <<cvar.vg_fun_fear_announce,`vg_fun_fear_announce`>> | `1` | announce fear kills (v0.13.0)
+
+| <<cvar.vg_fun_fear_xp,`vg_fun_fear_xp`>> | `1` | kill XP for fear kills (v0.13.0)
+
+| <<cvar.vg_fun_goomba,`vg_fun_goomba`>> | `0` | `1` makes landing on an enemy's head hurt him (since v0.10.0)
+
+| <<cvar.vg_fun_goomba_damage,`vg_fun_goomba_damage`>> | `1.0` | goomba damage factor, `0.1`–`10` (since v0.10.0)
+
+| <<cvar.vg_fun_gravity,`vg_fun_gravity`>> | `0` | player gravity in units/s², `100`–`1600`, `0` = off (since v0.11.0)
+
+| <<cvar.vg_fun_headshotonly,`vg_fun_headshotonly`>> | `0` | `1` = only headshots hurt players (since v0.10.0)
+
+| <<cvar.vg_fun_hns,`vg_fun_hns`>> | `0` | Hide 'n Seek: `1` rounds of hiding and seeking (v0.16.0)
+
+| <<cvar.vg_fun_hns_blind,`vg_fun_hns_blind`>> | `1` | Hide 'n Seek: seekers see nothing while the hiders hide (v0.16.0)
+
+| <<cvar.vg_fun_hns_bots,`vg_fun_hns_bots`>> | `1` | Hide 'n Seek: Omni-bots `0` kicked, `1` seekers, `2` both (v0.16.0)
+
+| <<cvar.vg_fun_hns_endtime,`vg_fun_hns_endtime`>> | `8` | Hide 'n Seek: seconds between two rounds (v0.16.0)
+
+| <<cvar.vg_fun_hns_found_delay,`vg_fun_hns_found_delay`>> | `2000` | Hide 'n Seek: ms from a hider's death to "found" (v0.16.0)
+
+| <<cvar.vg_fun_hns_hider_speed,`vg_fun_hns_hider_speed`>> | `110` | Hide 'n Seek: hiders' speed in percent (v0.16.0)
+
+| <<cvar.vg_fun_hns_hider_tools,`vg_fun_hns_hider_tools`>> | `0` | Hide 'n Seek: hiders keep their class tools (v0.16.0)
+
+| <<cvar.vg_fun_hns_hider_weapon,`vg_fun_hns_hider_weapon`>> | `"knife"` | Hide 'n Seek: hiders' loadout (v0.16.0)
+
+| <<cvar.vg_fun_hns_hidetime,`vg_fun_hns_hidetime`>> | `60` | Hide 'n Seek: seconds of the hide phase (v0.16.0)
+
+| <<cvar.vg_fun_hns_infect,`vg_fun_hns_infect`>> | `1` | Hide 'n Seek: found hiders become seekers (v0.16.0)
+
+| <<cvar.vg_fun_hns_maxrounds,`vg_fun_hns_maxrounds`>> | `0` | Hide 'n Seek: end the map after N rounds, `0` = timelimit only (v0.16.0)
+
+| <<cvar.vg_fun_hns_minplayers,`vg_fun_hns_minplayers`>> | `2` | Hide 'n Seek: players needed for a round (v0.16.0)
+
+| <<cvar.vg_fun_hns_ping_time,`vg_fun_hns_ping_time`>> | `3000` | Hide 'n Seek: ms a radar ping stays visible (v0.16.0)
+
+| <<cvar.vg_fun_hns_seeker_respawn,`vg_fun_hns_seeker_respawn`>> | `3000` | Hide 'n Seek: ms a dead seeker waits (v0.16.0)
+
+| <<cvar.vg_fun_hns_seeker_speed,`vg_fun_hns_seeker_speed`>> | `100` | Hide 'n Seek: seekers' speed in percent (v0.16.0)
+
+| <<cvar.vg_fun_hns_seeker_weapon,`vg_fun_hns_seeker_weapon`>> | `"class"` | Hide 'n Seek: seekers' loadout (v0.16.0)
+
+| <<cvar.vg_fun_hns_seekers,`vg_fun_hns_seekers`>> | `2` | Hide 'n Seek: seekers per round (pick mode), `0` = team mode (v0.16.0)
+
+| <<cvar.vg_fun_hns_seekerteam,`vg_fun_hns_seekerteam`>> | `1` | Hide 'n Seek: team that seeks first (v0.16.0)
+
+| <<cvar.vg_fun_hns_seektime,`vg_fun_hns_seektime`>> | `300` | Hide 'n Seek: seconds of the seek phase (v0.16.0)
+
+| <<cvar.vg_fun_hns_survive_interval,`vg_fun_hns_survive_interval`>> | `30` | Hide 'n Seek: seconds per survive interval (v0.16.0)
+
+| <<cvar.vg_fun_hns_swap,`vg_fun_hns_swap`>> | `1` | Hide 'n Seek: the seeking team alternates every round (v0.16.0)
+
+| <<cvar.vg_fun_hns_taunt,`vg_fun_hns_taunt`>> | `1` | Hide 'n Seek: taunts, bit 1 sound, bit 2 radar ping (v0.16.0)
+
+| <<cvar.vg_fun_hns_taunt_interval,`vg_fun_hns_taunt_interval`>> | `30` | Hide 'n Seek: seconds between two taunts (v0.16.0)
+
+| <<cvar.vg_fun_hns_taunt_sound,`vg_fun_hns_taunt_sound`>> | `"sound/world/rooster.wav"` | Hide 'n Seek: taunt sound (v0.16.0)
+
+| <<cvar.vg_fun_hns_taunt_start,`vg_fun_hns_taunt_start`>> | `60` | Hide 'n Seek: seconds of seeking before the first taunt (v0.16.0)
+
+| <<cvar.vg_fun_hns_xp_find,`vg_fun_hns_xp_find`>> | `5` | Hide 'n Seek: XP per found hider (v0.16.0)
+
+| <<cvar.vg_fun_hns_xp_round,`vg_fun_hns_xp_round`>> | `10` | Hide 'n Seek: XP for every surviving hider of a won round (v0.16.0)
+
+| <<cvar.vg_fun_hns_xp_seekwin,`vg_fun_hns_xp_seekwin`>> | `2` | Hide 'n Seek: XP for every seeker when all are found (v0.16.0)
+
+| <<cvar.vg_fun_hns_xp_survive,`vg_fun_hns_xp_survive`>> | `1` | Hide 'n Seek: XP per survived interval (v0.16.0)
+
+| <<cvar.vg_fun_infiniteammo,`vg_fun_infiniteammo`>> | `0` | infinite reserve (`1`) and/or clip (`2`) (v0.13.0)
+
+| <<cvar.vg_fun_infiniteammo_explosives,`vg_fun_infiniteammo_explosives`>> | `0` | `1` includes grenades (v0.13.0)
+
+| <<cvar.vg_fun_infinitesprint,`vg_fun_infinitesprint`>> | `0` | `1` = sprint never drains stamina (since v0.10.0)
+
+| <<cvar.vg_fun_instagib,`vg_fun_instagib`>> | `0` | `1` = every damaging hit on an enemy kills (since v0.10.0)
+
+| <<cvar.vg_fun_instantspawn,`vg_fun_instantspawn`>> | `0` | `1` respawns players from limbo at once (v0.13.0)
+
+| <<cvar.vg_fun_instantspawn_delay,`vg_fun_instantspawn_delay`>> | `0` | ms in limbo before the instant spawn (v0.13.0)
+
+| <<cvar.vg_fun_instantspawn_teams,`vg_fun_instantspawn_teams`>> | `0` | both teams, Axis or Allies only (v0.13.0)
+
+| <<cvar.vg_fun_killercam,`vg_fun_killercam`>> | `0` | `1` = killer cam: after a death the view follows the killer (v0.14.0)
+
+| <<cvar.vg_fun_killercam_time,`vg_fun_killercam_time`>> | `3` | seconds of the killer cam, `1`–`10` (v0.14.0)
+
+| <<cvar.vg_fun_killerhp,`vg_fun_killerhp`>> | `0` | killer health and distance on death, bitmask (v0.13.0)
+
+| <<cvar.vg_fun_killerhp_unitspermetre,`vg_fun_killerhp_unitspermetre`>> | `40` | game units per metre for the distance (v0.13.0)
+
+| <<cvar.vg_fun_knockback,`vg_fun_knockback`>> | `1.0` | knockback factor, `0`–`10` (since v0.10.0)
+
+| <<cvar.vg_fun_lowgrav,`vg_fun_lowgrav`>> | `1.0` | player gravity factor, `0.1`–`1.0` (since v0.10.0)
+
+| <<cvar.vg_fun_missilecam,`vg_fun_missilecam`>> | `0` | missile cam behind the own rocket (`1`) and/or mortar shell (`2`) (v0.14.0)
+
+| <<cvar.vg_fun_nocharge,`vg_fun_nocharge`>> | `0` | `1` keeps the charge bar full (v0.13.0)
+
+| <<cvar.vg_fun_nocharge_classes,`vg_fun_nocharge_classes`>> | `0` | classes without charge cost, bitmask (v0.13.0)
+
+| <<cvar.vg_fun_nocharge_reserve,`vg_fun_nocharge_reserve`>> | `128` | free entity slots to keep (anti-crash) (v0.13.0)
+
+| <<cvar.vg_fun_regen_ammo,`vg_fun_regen_ammo`>> | `0` | seconds between free clips, `0` = off (since v0.10.0)
+
+| <<cvar.vg_fun_regen_health,`vg_fun_regen_health`>> | `0` | HP regenerated per second, `0` = off (since v0.10.0)
+
+| <<cvar.vg_fun_regen_health_delay,`vg_fun_regen_health_delay`>> | `5` | seconds after damage before health regeneration (since v0.10.0)
+
+| <<cvar.vg_fun_shove,`vg_fun_shove`>> | `0` | `1` = shove with `+activate`, also with `g_shove 0` (since v0.10.0)
+
+| <<cvar.vg_fun_shove_cooldown,`vg_fun_shove_cooldown`>> | `500` | ms between two shoves (since v0.10.0)
+
+| <<cvar.vg_fun_shove_strength,`vg_fun_shove_strength`>> | `300` | shove speed in units/s (since v0.10.0)
+
+| <<cvar.vg_fun_sprees,`vg_fun_sprees`>> | `0` | kill announcements, bitmask: sprees, multikills, first blood, revenge, spree ended, revive sprees (v0.13.0)
+
+| <<cvar.vg_fun_sprees_ended_min,`vg_fun_sprees_ended_min`>> | `5` | shortest spree whose end is announced (v0.13.0)
+
+| <<cvar.vg_fun_sprees_maxpersec,`vg_fun_sprees_maxpersec`>> | `4` | cap of announcements per second (v0.13.0)
+
+| <<cvar.vg_fun_sprees_multikill_ms,`vg_fun_sprees_multikill_ms`>> | `3000` | multikill window in ms (v0.13.0)
+
+| <<cvar.vg_fun_sprees_print,`vg_fun_sprees_print`>> | `0` | where announcements appear: popup, centre, chat (v0.13.0)
+
+| <<cvar.vg_fun_sprees_revive_step,`vg_fun_sprees_revive_step`>> | `5` | a revive-spree line every N revives (v0.13.0)
+
+| <<cvar.vg_fun_sprees_sound_ended,`vg_fun_sprees_sound_ended`>> | `""` | optional sound for this announcement (v0.13.0)
+
+| <<cvar.vg_fun_sprees_sound_firstblood,`vg_fun_sprees_sound_firstblood`>> | `""` | optional sound for this announcement (v0.13.0)
+
+| <<cvar.vg_fun_sprees_sound_multikill,`vg_fun_sprees_sound_multikill`>> | `""` | optional sound for this announcement (v0.13.0)
+
+| <<cvar.vg_fun_sprees_sound_revenge,`vg_fun_sprees_sound_revenge`>> | `""` | optional sound for this announcement (v0.13.0)
+
+| <<cvar.vg_fun_sprees_sound_revive,`vg_fun_sprees_sound_revive`>> | `""` | optional sound for this announcement (v0.13.0)
+
+| <<cvar.vg_fun_sprees_sound_spree,`vg_fun_sprees_sound_spree`>> | `""` | optional sound for this announcement (v0.13.0)
+
+| <<cvar.vg_fun_sprees_step,`vg_fun_sprees_step`>> | `5` | a killing-spree line every N kills (v0.13.0)
+
+| <<cvar.vg_fun_tripmines,`vg_fun_tripmines`>> | `0` | trip mines: `1` engineers (only engineers since v0.16.0) mount a mine on a wall, a wire spans the corridor, enemies set it off (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_arm,`vg_fun_tripmines_arm`>> | `2000` | trip mines: ms from placing to armed (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_charge,`vg_fun_tripmines_charge`>> | `50` | trip mines: percent of the class charge bar one mine costs (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_classes,`vg_fun_tripmines_classes`>> | `4` | deprecated since v0.16.0 and ignored (trip mines are engineer-only); was: classes that get one (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_damage,`vg_fun_tripmines_damage`>> | `250` | trip mines: blast damage (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_delay,`vg_fun_tripmines_delay`>> | `500` | trip mines: ms from the click to the blast (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_per_player,`vg_fun_tripmines_per_player`>> | `2` | trip mines: live mines per player (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_per_team,`vg_fun_tripmines_per_team`>> | `6` | trip mines: live mines per team (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_radius,`vg_fun_tripmines_radius`>> | `250` | trip mines: blast radius (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_wire,`vg_fun_tripmines_wire`>> | `512` | trip mines: longest wire in units (v0.15.0)
+
+| <<cvar.vg_fun_tripmines_wire_visible,`vg_fun_tripmines_wire_visible`>> | `1` | trip mines: `1` enemies see the wire (v0.15.0)
+
+| <<cvar.vg_fun_tyranny,`vg_fun_tyranny`>> | `0` | `1` allows the admin fun commands (v0.13.0)
+
+| <<cvar.vg_fun_tyranny_all,`vg_fun_tyranny_all`>> | `0` | allow `all` as target (v0.13.0)
+
+| <<cvar.vg_fun_tyranny_cooldown,`vg_fun_tyranny_cooldown`>> | `2000` | ms between two fun commands per admin (v0.13.0)
+
+| <<cvar.vg_fun_tyranny_fling_speed,`vg_fun_tyranny_fling_speed`>> | `1500` | speed of fling/throw/launch (v0.13.0)
+
+| <<cvar.vg_fun_tyranny_lol_count,`vg_fun_tyranny_lol_count`>> | `6` | grenades of `!lol` (v0.13.0)
+
+| <<cvar.vg_fun_tyranny_slap_damage,`vg_fun_tyranny_slap_damage`>> | `10` | damage of `!slap` (v0.13.0)
+
+| <<cvar.vg_fun_tyranny_slap_force,`vg_fun_tyranny_slap_force`>> | `400` | push of `!slap` (v0.13.0)
+
+| <<cvar.vg_fun_tyranny_slap_kill,`vg_fun_tyranny_slap_kill`>> | `0` | `!slap` may kill (v0.13.0)
+
+| <<cvar.vg_fun_venom,`vg_fun_venom`>> | `0` | Venom rotary gun: `0` off, `1` soldiers' mobile MG becomes the Venom, `2` everyone gets it; available once the weapon assets are installed (v0.14.0)
+
+| <<cvar.vg_fun_venom_ammo,`vg_fun_venom_ammo`>> | `300` | Venom: reserve rounds at spawn and most carried (v0.14.0)
+
+| <<cvar.vg_fun_venom_clip,`vg_fun_venom_clip`>> | `150` | Venom: rounds per belt (v0.14.0)
+
+| <<cvar.vg_fun_venom_cooldown,`vg_fun_venom_cooldown`>> | `800` | Venom: heat ms cooled per second (v0.14.0)
+
+| <<cvar.vg_fun_venom_damage,`vg_fun_venom_damage`>> | `14` | Venom: damage per bullet (v0.14.0)
+
+| <<cvar.vg_fun_venom_firerate,`vg_fun_venom_firerate`>> | `40` | Venom: ms between shots at full barrel speed (v0.14.0)
+
+| <<cvar.vg_fun_venom_heat,`vg_fun_venom_heat`>> | `1` | Venom: `1` the gun can overheat (v0.14.0)
+
+| <<cvar.vg_fun_venom_heat_recovery,`vg_fun_venom_heat_recovery`>> | `2500` | Venom: ms the overheated gun stays locked (v0.14.0)
+
+| <<cvar.vg_fun_venom_heat_time,`vg_fun_venom_heat_time`>> | `4000` | Venom: ms of continuous fire until it overheats (v0.14.0)
+
+| <<cvar.vg_fun_venom_spindown,`vg_fun_venom_spindown`>> | `1000` | Venom: ms from full barrel speed to still (v0.14.0)
+
+| <<cvar.vg_fun_venom_spinup,`vg_fun_venom_spinup`>> | `600` | Venom: ms from still to full barrel speed, `0` = fires at once (v0.14.0)
+
+| <<cvar.vg_fun_venom_spread,`vg_fun_venom_spread`>> | `900` | Venom: spread (v0.14.0)
+
+| <<cvar.vg_fun_weaponwar,`vg_fun_weaponwar`>> | empty | `panzer`, `sniper`, `rifle` or `knife` = weapon war (since v0.10.0); `off` = none (since v0.11.0); eleven more modes such as `smoke` or `pliers` (since v0.14.0); `venom` = Venom war, available once the weapon assets are installed (since v0.14.0)
+
+| <<cvar.vg_fun_weaponwar_ammo_regen,`vg_fun_weaponwar_ammo_regen`>> | `0` | seconds between free war-weapon clips (since v0.10.0); `0` = the mode's default, `-1` = never (since v0.14.0)
+
+| <<cvar.vg_fun_weaponwar_charge,`vg_fun_weaponwar_charge`>> | `0` | charge-time factor of the class bar during a war, `0` = the mode's default (v0.14.0)
+
+| <<cvar.vg_fun_weaponwar_damage,`vg_fun_weaponwar_damage`>> | `1.0` | war-weapon damage factor (since v0.10.0)
+
+| <<cvar.vg_fun_weaponwar_pliers_damage,`vg_fun_weaponwar_pliers_damage`>> | `25` | pliers war: damage of one pliers hit (v0.14.0)
+
+| <<cvar.vg_fun_weaponwar_pliers_rate,`vg_fun_weaponwar_pliers_rate`>> | `500` | pliers war: ms between two pliers hits (v0.14.0)
+
+| <<cvar.vg_fun_weaponwar_reload,`vg_fun_weaponwar_reload`>> | `1.0` | war-weapon reload time factor, `0.1`–`3.0` (since v0.10.0)
+
+| <<cvar.vg_fun_weaponwar_smoke_damage,`vg_fun_weaponwar_smoke_damage`>> | `5` | smoke war: HP per second inside an enemy smoke cloud (v0.14.0)
+
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-fall-damage.gif); how it was
+// recorded is in gifs/INDEX.md (mod v0.11.1 release, oasis, Omni-bots).
+// Only the still is embedded; the GIF (~1.3 MB) is linked to keep the
+// embedded GIF weight per edition small.
+.Fall damage: the same drop with `vg_fun_falldmg_dmg_50` `50` (stock) and `10` https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-fall-damage.gif[Animation]
+image::fun-modes-fall-damage-still.png[Fall damage,pdfwidth=100%]
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-fast-reload.gif); how it was
+// recorded is in gifs/INDEX.md (mod v0.11.1 release, oasis, Omni-bots).
+// The PDF cannot animate, so it shows the still frame (fun-modes-fast-reload-still.png).
+ifdef::backend-pdf[]
+.Fast reload: with `vg_fun_fastreload_multiplier 0.3` the Thompson fires again much sooner Animation in the HTML/online version.
+image::fun-modes-fast-reload-still.png[Fast reload,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Fast reload: with `vg_fun_fastreload_multiplier 0.3` the Thompson fires again much sooner
+image::fun-modes-fast-reload.gif[Fast reload]
+endif::[]
+
+New rows go in alphabetical order on the cvar name. The `public` profile
+of the {vg-name} config-builder ({vg-tools-repo}) applies the public
+fall-damage suggestions above.
+
+// Source: vanguard fun-mode feature pack (v0.10.0),
+// src/game/g_vg_funmods.c and docs/VG_FUN_MODE.md ("Fun-mode feature
+// pack"). Every behaviour below was checked on the test rig; the cvar
+// pages carry the exact ranges.
+[[fun-mode-pack]]
+== Fun Mode features
+
+Besides fall damage, double-jump, fast reload and throwing knives,
+Fun Mode has a pack of game-play toys. Each has its own cvar, is **off
+by default** and, like every `vg_fun_*` cvar, does nothing while
+<<cvar.vg_fun>> is `0`. They can be combined freely. A change made with
+`rcon` takes effect within one server frame; no `map_restart` is needed
+(only `vg_fun` itself is latched).
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_weaponwar sniper
+set vg_fun_headshotonly 1
+set vg_fun_instagib 1
+set vg_fun_regen_ammo 10
+----
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (fun-modes/); see its INDEX.md for how it was taken.
+.A thrown knife in flight
+image::fun-modes-throwing-knives-flight.png[Throwing knife,pdfwidth=85%]
+
+.Double jump: in the air after the second jump
+image::fun-modes-double-jump.png[Double jump,pdfwidth=85%]
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-double-jump.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-double-jump-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Double jump: a second jump in mid-air Animation in the HTML/online version.
+image::fun-modes-double-jump-still.png[Double jump,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Double jump: a second jump in mid-air
+image::fun-modes-double-jump.gif[Double jump]
+endif::[]
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-throwing-knives.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-throwing-knives-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Throwing knives fly in an arc and stick Animation in the HTML/online version.
+image::fun-modes-throwing-knives-still.png[Throwing knives,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Throwing knives fly in an arc and stick
+image::fun-modes-throwing-knives.gif[Throwing knives]
+endif::[]
+
+[[fun-mode-pack-shove]]
+=== Shove
+
+<<cvar.vg_fun_shove>> lets a player push whoever stands in front of him
+with `+activate`, with <<cvar.vg_fun_shove_strength>> and
+<<cvar.vg_fun_shove_cooldown>>, even when the stock shove
+(<<etl-cvar.g_shove>>) is `0`. No damage. A player who still has his
+spawn shield can shove teammates but not enemies, so nobody gets pushed
+out of the spawn; a shielded player is never pushed.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-shove.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-shove-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Shove: `+activate` pushes the enemy in front through the doorway Animation in the HTML/online version.
+image::fun-modes-shove-still.png[Shove,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Shove: `+activate` pushes the enemy in front through the doorway
+image::fun-modes-shove.gif[Shove]
+endif::[]
+
+[[fun-mode-pack-goomba]]
+=== Goomba stomp
+
+With <<cvar.vg_fun_goomba>>, landing on an enemy's head from a drop of
+about 56 units or more hurts him; the faster the fall, the more damage
+(about 40 for 100 units, 80 for 400 units, times
+<<cvar.vg_fun_goomba_damage>>). The stomper bounces off. The kill shows
+as "was crushed".
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-goomba-stomp.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-goomba-stomp-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Goomba stomp: landing on an enemy kills him Animation in the HTML/online version.
+image::fun-modes-goomba-stomp-still.png[Goomba stomp,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Goomba stomp: landing on an enemy kills him
+image::fun-modes-goomba-stomp.gif[Goomba stomp]
+endif::[]
+
+[[fun-mode-pack-weapon-wars]]
+=== Weapon wars
+
+<<cvar.vg_fun_weaponwar>> `panzer`, `sniper`, `rifle` or `knife` gives
+every player only that weapon plus the knife. Classes stay: engineers
+keep pliers and dynamite, medics their syringe and med packs, field ops
+their ammo packs, so objectives and revives still work. Grenades,
+pistols, mines, airstrikes and the other class weapons are removed.
+<<cvar.vg_fun_weaponwar_ammo_regen>> hands out free clips of the war
+weapon, <<cvar.vg_fun_weaponwar_damage>> and
+<<cvar.vg_fun_weaponwar_reload>> tune its damage and reload time. Bots
+play along with the weapon they get. Since mod v0.14.0 there are eleven
+more modes, from grenades to pliers: <<fun-mode-weapon-wars-v014>>.
+
+.Weapon war `panzer`: every class spawns with the Panzerfaust only
+image::fun-modes-weapon-war-panzer.png[Weapon war,pdfwidth=85%]
+
+// Still frame of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-weapon-war-panzer.gif); the GIF
+// itself is only linked to keep the embedded GIF weight per edition small.
+.Weapon war `panzer`: a rocket into the pillars. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-panzer.gif[Animation]
+image::fun-modes-weapon-war-panzer-still.png[Weapon war panzer,pdfwidth=100%]
+
+// Source: vanguard v0.14.0, src/game/bg_vg_funwar.c (one mode table read
+// by the server, the client's pmove and !war), src/game/g_vg_funmods.c and
+// docs/VG_FUN_MODE.md, section "Weapon wars, cameras, !war and !insanity
+// (v0.14.0)". The cvar pages carry the exact ranges.
+[[fun-mode-weapon-wars-v014]]
+==== More war modes (since v0.14.0)
+
+Since mod v0.14.0 <<cvar.vg_fun_weaponwar>> knows eleven more modes,
+plus `venom`, which is available once the weapon assets are installed
+(<<fun-mode-venom>>).
+All modes live in one table that the server, the client's movement
+prediction and `!war` (<<fun-mode-war-insanity>>) read, so a mode word
+means exactly the same everywhere. Upper or lower case does not matter,
+and a few aliases work too: `mp40` and `thompson` = `smg`, `nades` =
+`grenade`, `rnade` = `riflenade`, `flame` = `flamethrower`, `syringe` =
+`poison`, `arty` = `binoculars`, `luger` and `colt` = `pistol`,
+`bazooka` = `panzer`.
+
+[cols="1,2,4",options="header",frame=all]
+|===
+| Mode | Weapon (Axis / Allies) | Rules
+| `panzer` | Panzerfaust / Bazooka | stays in the hand after a shot (since v0.10.0)
+| `sniper` | K43 / Garand with scope | no special rules (since v0.10.0)
+| `rifle` | Kar98 / M1 Carbine *without* rifle grenades | no special rules (since v0.10.0)
+| `knife` | knife only | no special rules (since v0.10.0)
+| `grenade` | hand grenades | 4 grenades for *every* class (the soldier's amount, not the class limit), +1 every 5 s up to 4
+| `riflenade` | GPG40 / M7 rifle grenades | the rifle has no bullets; 5 grenades, +1 every 5 s up to 5. After the last grenade the game switches to the empty rifle: press the weapon-alt key to get the launcher back. Works even with `team_riflegrenades 0`, because the admin chose this war
+| `flamethrower` | flamethrower | 200 fuel (stock)
+| `poison` | syringe | switches <<fun-mode-pack-poison>> on for this war (every other poison setting stays as it is); every class may poison; 11 syringes, +1 every 5 s
+| `smoke` | covert-ops smoke grenade | *choking smoke*: enemies of the thrower inside the cloud lose <<cvar.vg_fun_weaponwar_smoke_damage>> HP per second (a wall in between protects them); the charge bar fills 2x faster
+| `binoculars` | binoculars | *every class* calls artillery with the binoculars (stock: field ops only); the charge bar fills 4x faster; the stock team limit `team_maxArtillery` stays
+| `pliers` | pliers *instead of* the knife | a pliers hit on an enemy deals <<cvar.vg_fun_weaponwar_pliers_damage>> damage every <<cvar.vg_fun_weaponwar_pliers_rate>> ms; building, defusing and repairing work as usual
+| `mortar` | mortar | stays in the hand after a shot (stock: switches away when empty)
+| `smg` | MP40 / Thompson | no special rules
+| `mg` | mobile MG42 / Browning | no special rules
+| `pistol` | Luger / Colt | covert ops still get the silencer
+| `venom` | Venom rotary gun (both teams) | available once the weapon assets are installed (<<fun-mode-venom>>); without them `!war venom` refuses and a `venom` value from the cvar or a map runs as no war
+|===
+
+// Stills of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-weapon-war-*.gif);
+// the GIFs are only linked to keep the embedded GIF weight per edition small.
+Animations of every new mode: https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-grenade.gif[`grenade`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-riflenade.gif[`riflenade`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-flamethrower.gif[`flamethrower`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-poison.gif[`poison`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-smoke.gif[`smoke`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-binoculars.gif[`binoculars`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-pliers.gif[`pliers`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-mortar.gif[`mortar`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-smg.gif[`smg`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-mg.gif[`mg`], https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-pistol.gif[`pistol`].
+
+.Weapon war `flamethrower`: every class with the flamethrower
+image::fun-modes-weapon-war-flamethrower-still.png[Weapon war flamethrower,pdfwidth=70%]
+
+.Weapon war `smoke`: the smoke cloud is the weapon
+image::fun-modes-weapon-war-smoke-still.png[Weapon war smoke,pdfwidth=70%]
+
+.Weapon war `mortar`: set up, fired, the mortar camera (top left) follows the shell. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-weapon-war-mortar.gif[Animation]
+image::fun-modes-weapon-war-mortar-still.png[Weapon war mortar,pdfwidth=70%]
+
+The rules of the first four modes apply to all of them: a change takes
+effect at the next spawn; classes stay selectable and keep their
+health, skills, charge bar and the tools that keep a map playable
+(pliers, dynamite, syringe, adrenaline, med packs, ammo packs);
+everything else that kills is removed.
+
+* <<cvar.vg_fun_weaponwar_damage>> scales only the war weapon's damage.
+  In the pliers war that is the pliers hit, in the binocular war the
+  artillery, in the smoke war the choking and in the poison war the
+  poison ticks.
+* <<cvar.vg_fun_weaponwar_reload>> scales the war weapon's reload time.
+* <<cvar.vg_fun_weaponwar_ammo_regen>> sets the refill: `0` uses the
+  mode's default (off for the firearm modes, every 5 s for `grenade`,
+  `riflenade` and `poison`), `-1` never refills.
+* <<cvar.vg_fun_weaponwar_charge>> makes the class charge bar fill
+  faster during a war, for every class tool: a medic in a binocular war
+  gets his med packs back faster too. `0` uses the mode's default
+  (`binoculars` 0.25, `smoke` 0.5, all others 1.0).
+
+*Why every class can hold every weapon:* in {etl-name} the player
+animations belong to the weapon type, in one animation script shared by
+all classes, and the charge-bar checks look at the weapon's skill
+(panzer = soldier bar, smoke = covert-ops bar), not at the class. The
+three real class checks a war needs are taken care of: artillery with
+binoculars (field ops only in stock), the poison syringe and the pliers
+damage. Dropped weapons follow the stock pickup rules: a class may only
+pick up its own primary weapons, unless <<cvar.vg_fun_pickany>> is on.
+
+*Pliers and smoke kills:* a pliers kill counts as a knife kill ("was
+stabbed by"), a smoke kill as a smoke-bomb kill. A new kind of death
+would have to be added to every table of the game (client, Lua scripts,
+Omni-bot, stats); the goomba stomp reuses the crush death for the same
+reason.
+
+*Bots:* Omni-bots fight with the war weapon they hold; see the release
+notes for which modes they handle well.
+
+*Not available:* a shotgun war and a Venom war would need new weapons
+(models, sounds, icons) that {etl-name} does not have. The mode table
+is prepared for them once the assets exist.
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_weaponwar smoke
+set vg_fun_missilecam 3
+set vg_fun_killercam 1
+----
+
+// Source: vanguard v0.14.0, src/game/g_vg_fun_cams.c (server side, the
+// per-client portal entity, SVF_PORTAL + SVF_SINGLECLIENT), src/cgame/cg_vg_funcams.c (client
+// side) and docs/VG_FUN_MODE.md "Missile cam (rocket and mortar)".
+[[fun-mode-missile-cam]]
+=== Missile cam (rocket and mortar)
+
+<<cvar.vg_fun_missilecam>> (since v0.14.0) is a bitmask: `1` rocket
+(Panzerfaust / Bazooka), `2` mortar shell, `3` both. While your own
+rocket or shell flies, a small picture-in-picture view follows it along
+its flight path.
+
+* It is {etl-name}'s own HUD component *missile camera*: you move and
+  resize it in the HUD editor; by default it sits top left. {etl-name}
+  itself shows it only with `sv_cheats 1` or in demos; {vg-name} also
+  shows it when the server allows the projectile type. A custom HUD
+  that hides the component hides the cam too.
+* Every player can switch it off with <<cvar.cg_vgMissileCam>> (same
+  bits, default `3`). It can only switch off what the server allows,
+  never switch on more.
+  Since v0.15.0 <<cmd.vg_missilecam,`vg_missilecam`>> toggles it from a
+  key (<<key-bindings>>).
+* While the projectile flies, the server keeps it and its surroundings
+  in your snapshot (the engine's own portal mechanism, the one the stock
+  limbo cameras use), so the picture does not go black when the shell
+  leaves your field of view.
+
+// Still of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-missile-cam.gif).
+.Rocket camera: the window top left flies with the rocket. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-missile-cam.gif[Animation]
+image::fun-modes-missile-cam-still.png[Rocket camera,pdfwidth=70%]
+
+// Source: vanguard v0.14.0, src/game/g_vg_fun_cams.c,
+// src/cgame/cg_vg_funcams.c and docs/VG_FUN_MODE.md "Killer cam"; the
+// "Killed by" fallback is a decision of that release, not a bug.
+[[fun-mode-killer-cam]]
+=== Killer cam
+
+With <<cvar.vg_fun_killercam>> `1` (since v0.14.0), after another
+player kills you, your view switches to a chase camera behind and
+slightly above your killer for <<cvar.vg_fun_killercam_time>> seconds
+(default 3), with the banner *KILLER CAM: name*. It ends early when you
+are revived, go to limbo or start following someone.
+
+* During that time the server sends you the killer's surroundings (the
+  same portal as the missile cam), so you see him even behind walls.
+* *If there is nothing to film:* when the killer is not in your
+  snapshot anyway (he disconnected, or the server is older and has no
+  portal), a frozen picture of where he was a moment ago would be a
+  wrong picture. So the normal death view stays and the banner only
+  says *Killed by name*.
+* Every player can switch it off with <<cvar.cg_vgKillerCam>> `0`, since
+  v0.15.0 also from a key with <<cmd.vg_killercam,`vg_killercam`>>
+  (<<key-bindings>>).
+* Fun mode only: for a few seconds a dead player sees what his killer
+  sees around him. That is the point of a killer cam, and nothing a cup
+  match should have.
+
+// Still of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-killer-cam.gif).
+.Killer camera: the dead player watches his killer from behind. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-killer-cam.gif[Animation]
+image::fun-modes-killer-cam-still.png[Killer camera,pdfwidth=70%]
+
+[[fun-mode-pack-headshot-instagib]]
+=== Headshot-only and instagib
+
+<<cvar.vg_fun_headshotonly>>: only hits to the head hurt players. Mind
+that explosions never hit "the head", so panzers, grenades and
+dynamite stop hurting players in this mode. <<cvar.vg_fun_instagib>>:
+any hit that damages an enemy kills him. Together, body shots do
+nothing and every headshot kills.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-headshot-instagib.gif); how it was
+// recorded is in gifs/INDEX.md (mod v0.11.1 release, oasis, Omni-bots).
+// Only the still is embedded; the GIF (~1.3 MB) is linked to keep the
+// embedded GIF weight per edition small.
+.Headshot-only and instagib: two body hits do nothing, the headshot kills https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-headshot-instagib.gif[Animation]
+image::fun-modes-headshot-instagib-still.png[Headshot-only,pdfwidth=100%]
+
+[[fun-mode-pack-movement]]
+=== Infinite sprint and gravity
+
+<<cvar.vg_fun_infinitesprint>> keeps the stamina bar full while
+sprinting. <<cvar.vg_fun_lowgrav>> scales the gravity of players (for
+example `0.5` = half gravity) without touching
+<<etl-cvar.g_gravity>>; grenades and items keep the normal gravity. Both
+are predicted by the client, so movement stays smooth.
+
+<<cvar.vg_fun_gravity>> sets the players' gravity to a fixed value
+instead (`100`–`1600`, stock is `800`; `0` = off), for example for a
+moon map (<<fun-mode-map-settings>>). If both are set,
+`vg_fun_gravity` is the base and `vg_fun_lowgrav` scales it:
+`vg_fun_gravity 400` with `vg_fun_lowgrav 0.5` gives 200.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-infinite-sprint.gif); how it was
+// recorded is in gifs/INDEX.md (mod v0.11.1 release, oasis, Omni-bots).
+// The PDF cannot animate, so it shows the still frame (fun-modes-infinite-sprint-still.png).
+ifdef::backend-pdf[]
+.Infinite sprint off and on: the stamina bar (top left) drains or stays full Animation in the HTML/online version.
+image::fun-modes-infinite-sprint-still.png[Infinite sprint,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Infinite sprint off and on: the stamina bar (top left) drains or stays full
+image::fun-modes-infinite-sprint.gif[Infinite sprint]
+endif::[]
+
+// Still frame of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-low-gravity.gif); the GIF
+// itself is only linked to keep the embedded GIF weight per edition small.
+.Low gravity (`vg_fun_lowgrav 0.3`): slow, floating jumps. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-low-gravity.gif[Animation]
+image::fun-modes-low-gravity-still.png[Low gravity,pdfwidth=100%]
+
+[[fun-mode-pack-regeneration]]
+=== Regeneration
+
+<<cvar.vg_fun_regen_health>> gives HP back every second once
+<<cvar.vg_fun_regen_health_delay>> seconds have passed without damage.
+<<cvar.vg_fun_regen_ammo>> hands out one clip for every firearm every
+few seconds (not grenades).
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-regeneration.gif); how it was
+// recorded is in gifs/INDEX.md (mod v0.11.1 release, oasis, Omni-bots).
+// Only the still is embedded; the GIF (~1.3 MB) is linked to keep the
+// embedded GIF weight per edition small.
+.Regeneration: HP climb back after the fall, a clip is added every few seconds https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-regeneration.gif[Animation]
+image::fun-modes-regeneration-still.png[Regeneration,pdfwidth=100%]
+
+[[fun-mode-pack-knockback]]
+=== Knockback
+
+<<cvar.vg_fun_knockback>> multiplies the push players get from hits and
+explosions: `0` switches it off, `3` sends players flying.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-knockback.gif); how it was
+// recorded is in gifs/INDEX.md (mod v0.11.1 release, oasis, Omni-bots).
+// The PDF cannot animate, so it shows the still frame (fun-modes-knockback-still.png).
+ifdef::backend-pdf[]
+.Knockback: the same rifle hit with `vg_fun_knockback 1` and `8` Animation in the HTML/online version.
+image::fun-modes-knockback-still.png[Knockback,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Knockback: the same rifle hit with `vg_fun_knockback 1` and `8`
+image::fun-modes-knockback.gif[Knockback]
+endif::[]
+
+[[fun-mode-pack-dragging]]
+=== Dragging wounded teammates
+
+With <<cvar.vg_fun_dragbodies>>, a medic aims at a wounded teammate and
+holds `+activate` to drag him into cover, then revives him there.
+Releasing the key drops the body. Bot medics do not drag; wounded bots
+can be dragged.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-drag-bodies.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-drag-bodies-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A medic drags a wounded teammate backwards Animation in the HTML/online version.
+image::fun-modes-drag-bodies-still.png[Dragging,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A medic drags a wounded teammate backwards
+image::fun-modes-drag-bodies.gif[Dragging]
+endif::[]
+
+// Source: vanguard PR #68 (mod v0.13.0, fun-mode group C):
+// src/game/g_vg_fun_sprees.c, src/game/g_vg_fun_insanity.c and
+// docs/VG_FUN_MODE.md "Sprees, insanity, crazy gravity, fear, XP".
+// Checked with tests/fun_c/smoke.sh (headless, bots).
+[[fun-mode-sprees]]
+=== Kill announcements
+
+<<cvar.vg_fun_sprees>> announces what players love to brag about. It is
+a bitmask, so you choose the families: `1` killing sprees, `2`
+multikills, `4` first blood, `8` revenge, `16` "spree ended", `32`
+revive sprees of medics; `63` switches on everything.
+
+* *Killing spree:* every <<cvar.vg_fun_sprees_step>> enemy kills in one
+  life (default 5): killing spree, rampage (10), dominating (15),
+  unstoppable (20), godlike (25), legendary (30 and more).
+* *Multikill:* kills within <<cvar.vg_fun_sprees_multikill_ms>> of each
+  other: double, triple, multi, mega and monster kill.
+* *First blood:* the first enemy kill of the round. Warmup kills never
+  count.
+* *Revenge:* you kill the enemy who killed you last.
+* *Spree ended:* a spree of at least <<cvar.vg_fun_sprees_ended_min>>
+  kills ends; the line names the enemy who ended it.
+* *Revive spree:* every <<cvar.vg_fun_sprees_revive_step>> revives of a
+  medic in one life.
+
+Only kills of enemies count; team kills and suicides never feed a
+spree. The lines appear as a popup, in the centre of the screen or in
+the chat (<<cvar.vg_fun_sprees_print>>), each player reads them in his
+own language, and <<cvar.vg_fun_sprees_maxpersec>> stops an artillery
+strike from flooding the screen.
+
+{vg-name} ships no announcer voice: the lines are text. If you want
+sound, give each family a sound file the clients already have, for
+example `vg_fun_sprees_sound_firstblood sound/osp/fight.wav`, or your
+own voice line in a server pk3 (<<cvar.vg_fun_sprees_sound_spree>> and
+its siblings).
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_sprees 63
+set vg_fun_sprees_print 1
+----
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-kill-announcements.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame.
+ifdef::backend-pdf[]
+.Kill announcements in the centre of the screen: first blood, killing spree, triple kill
+image::fun-modes-kill-announcements-still.png[Kill announcements,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.Kill announcements in the centre of the screen: first blood, killing spree, triple kill
+image::fun-modes-kill-announcements.gif[Kill announcements]
+endif::[]
+
+[[fun-mode-killer-info]]
+=== Killer health and distance
+
+With <<cvar.vg_fun_killerhp>> `3`, the victim's "Killed by X" line
+becomes "Killed by X (37 HP, 24 m)": how much health the killer had
+left, and from how far he shot. With bit `4` the killer also reads "You
+killed Y from 24 m". <<cvar.vg_fun_killerhp_unitspermetre>> sets how
+many game units make a metre.
+
+// Still frame of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-killer-info.gif); the GIF
+// itself is only linked to keep the embedded GIF weight per edition small.
+.The victim sees who killed him, with health and distance. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-killer-info.gif[Animation]
+image::fun-modes-killer-info-still.png[Killer info,pdfwidth=80%]
+
+[[fun-mode-fear]]
+=== Fear: no escape with /kill
+
+A player who is about to lose a fight and types `/kill` takes the kill
+away from his enemy. With <<cvar.vg_fun_fear>> `2000`, a `/kill` within
+2 seconds of damage from an enemy counts as that enemy's kill, with the
+weapon of the last hit: obituary, stats, XP and sprees. Falls, self
+damage and team damage do not count; after the window `/kill` is a
+normal suicide. <<cvar.vg_fun_fear_announce>> adds the popup "X was
+scared to death by Y".
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-fear.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-fear-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Two hits from a bot, then `/kill`: "VGTester was scared to death by [BOT]Merki", the obituary credits the bot Animation in the HTML/online version.
+image::fun-modes-fear-still.png[Fear,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.Two hits from a bot, then `/kill`: "VGTester was scared to death by [BOT]Merki", the obituary credits the bot
+image::fun-modes-fear.gif[Fear]
+endif::[]
+
+[[fun-mode-instant-spawn]]
+=== Instant spawn
+
+<<cvar.vg_fun_instantspawn>> skips the reinforcement wave: a player who
+taps out or is gibbed respawns at once (or after
+<<cvar.vg_fun_instantspawn_delay>>). Wounded players can still be
+revived, and max lives and Last Man Standing still apply.
+<<cvar.vg_fun_instantspawn_teams>> limits it to one team, for example to
+help the weaker side. The reinforcement timer on the HUD keeps showing
+the normal wave.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-instant-spawn.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-instant-spawn-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Wounded with 18 seconds to the next wave: tapping out puts the player back at the spawn at once Animation in the HTML/online version.
+image::fun-modes-instant-spawn-still.png[Instant spawn,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.Wounded with 18 seconds to the next wave: tapping out puts the player back at the spawn at once
+image::fun-modes-instant-spawn.gif[Instant spawn]
+endif::[]
+
+[[fun-mode-infinite-ammo]]
+=== Infinite ammo
+
+<<cvar.vg_fun_infiniteammo>> `1` keeps the reserve full (you still
+reload), `2` keeps the clip full (no reloading at all), `3` does both.
+It covers firearms, the panzerfaust, the mortar and the flamethrower;
+grenades only with <<cvar.vg_fun_infiniteammo_explosives>>. Class tools
+such as packs, mines and dynamite are limited by the charge bar
+instead.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-infinite-ammo.gif); how it was
+// recorded is in gifs/INDEX.md (rig F, v0.13.0 release, bots only). The PDF cannot animate, so it shows
+// a still frame of the GIF (fun-modes-infinite-ammo-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.The trigger held for 5.5 s with `vg_fun_infiniteammo 3`: the ammo counter (bottom left) stays at 30/90, no reload Animation in the HTML/online version.
+image::fun-modes-infinite-ammo-still.png[Infinite ammo,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.The trigger held for 5.5 s with `vg_fun_infiniteammo 3`: the ammo counter (bottom left) stays at 30/90, no reload
+image::fun-modes-infinite-ammo.gif[Infinite ammo]
+endif::[]
+
+[[fun-mode-no-charge]]
+=== No charge cost
+
+<<cvar.vg_fun_nocharge>> keeps the charge bar full: endless packs,
+mines, airstrikes and panzerfaust shots. <<cvar.vg_fun_nocharge_classes>>
+limits it to some classes. The normal team limits for mines, airstrikes
+and artillery stay in force.
+
+Both this and infinite grenades can fill the map with objects. ET has
+1024 entity slots, and the server stops when they run out, so both
+pause while fewer than <<cvar.vg_fun_nocharge_reserve>> slots are free
+and resume once packs and grenades have disappeared.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-no-charge.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-no-charge-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.One health pack with the cvar off (the charge bar bottom right drops), then four more with `vg_fun_nocharge 1`: the bar stays full Animation in the HTML/online version.
+image::fun-modes-no-charge-still.png[No charge cost,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.One health pack with the cvar off (the charge bar bottom right drops), then four more with `vg_fun_nocharge 1`: the bar stays full
+image::fun-modes-no-charge.gif[No charge cost]
+endif::[]
+
+[[fun-mode-crazy-gravity]]
+=== Crazy gravity
+
+<<cvar.vg_fun_crazygravity>> changes the players' gravity every
+<<cvar.vg_fun_crazygravity_interval>> seconds to a random value between
+<<cvar.vg_fun_crazygravity_min>> and <<cvar.vg_fun_crazygravity_max>>,
+after a short countdown, and announces the new value ("Crazy gravity:
+450"). Grenades and items keep the normal gravity. High values combined
+with normal fall damage hurt, so consider a softer fall-damage profile.
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_crazygravity 1
+set vg_fun_crazygravity_min 300
+set vg_fun_crazygravity_max 1000
+----
+
+// Still frame of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-crazy-gravity.gif); the GIF
+// itself is only linked to keep the embedded GIF weight per edition small.
+.Crazy gravity: the new value is announced. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-crazy-gravity.gif[Animation]
+image::fun-modes-crazy-gravity-still.png[Crazy gravity,pdfwidth=80%]
+
+[[fun-mode-xp]]
+=== XP for damage and skills for every class
+
+<<cvar.vg_fun_damagexp>> pays XP for damage, not only for kills: `2`
+gives 2 XP per 100 damage to enemies, in the skill of the weapon.
+<<cvar.vg_fun_classmod_carry>> lets every class use three skill rewards
+once it has the skill level: `1` the flak jacket, `2` enemy recognition
+with binoculars, `4` the faster MG cooldown.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-damage-xp.gif); how it was
+// recorded is in gifs/INDEX.md (rig F, v0.13.0 release, bots only). The PDF cannot animate, so it shows
+// a still frame of the GIF (fun-modes-damage-xp-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Every hit on an enemy pays XP at once with `vg_fun_damagexp 100` (the "XP damage" popups), the XP counter bottom left climbs, and the skill levels follow Animation in the HTML/online version.
+image::fun-modes-damage-xp-still.png[XP for damage,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.Every hit on an enemy pays XP at once with `vg_fun_damagexp 100` (the "XP damage" popups), the XP counter bottom left climbs, and the skill levels follow
+image::fun-modes-damage-xp.gif[XP for damage]
+endif::[]
+
+// Source: vanguard fun group D (v0.13.0): src/game/g_vg_fun_d.c (cvars,
+// clamps), g_vg_fun_playdead.c, g_vg_fun_poison.c, g_vg_fun_dogtags.c,
+// g_vg_fun_hurtspeed.c, rules in g_vg_fun_d_core.c; docs/VG_FUN_MODE.md
+// "Play dead, poison syringes, dog tags, hurt speed". Checked with
+// tests/fun_d/smoke.sh (headless, bots).
+[[fun-mode-pack-playdead]]
+=== Playing dead
+
+With <<cvar.vg_fun_playdead>>, players type <<cmd.vg_playdead,`/vg_playdead`>>
+(best bound to a key) to drop into a stock death animation and lie
+still. The view freezes, the weapon and the crosshair disappear, and the
+body has the size of a corpse. Jump, fire or `/vg_playdead` again stand
+the player up with the stock revive animation. A play-dead player can
+still be shot and killed, and bots walk past him as if he were dead.
+
+It is refused (with the reason) while in the air, prone, mounted, with
+a busy weapon (reloading, scoped, a grenade in hand), during the
+cooldown, or while carrying an objective. The client predicts the pose,
+so lying down and getting up do not jitter.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_playdead>> | `0` | `0` – `1`
+| <<cvar.vg_fun_playdead_classes>> | `0` | `0` – `31`
+| <<cvar.vg_fun_playdead_mintime>> | `1000` | `0` – `10000`
+| <<cvar.vg_fun_playdead_maxtime>> | `30` | `0` – `300`
+| <<cvar.vg_fun_playdead_cooldown>> | `5` | `0` – `120`
+| <<cvar.vg_fun_playdead_getup>> | `1200` | `0` – `3000`
+| <<cvar.vg_fun_playdead_objective>> | `0` | `0` – `1`
+| <<cvar.vg_fun_playdead_bots>> | `1` | `0` – `1`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-play-dead.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-play-dead-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.`/vg_playdead` drops the player into a death animation; he lies still without a weapon in his hands Animation in the HTML/online version.
+image::fun-modes-play-dead-still.png[Playing dead,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.`/vg_playdead` drops the player into a death animation; he lies still without a weapon in his hands
+image::fun-modes-play-dead.gif[Playing dead]
+endif::[]
+
+[[fun-mode-pack-poison]]
+=== Poison syringes
+
+With <<cvar.vg_fun_poison>>, a medic who stabs a **living enemy** with
+his syringe poisons him: a few points of damage every second until the
+victim finds a health pack, a health cabinet or adrenaline (see
+<<cvar.vg_fun_poison_cure>>), the poison runs out, or he dies. The
+victim gets a hint who poisoned him. Team mates and bodies get the
+normal syringe (revive). If the poison kills, the medic gets the kill.
+
+While the poison runs, the victim sees a green border around the
+screen (the poison vignette). It fades in and out within a fifth of a
+second, pulses gently, stays under the HUD so health and ammo remain
+readable, and covers the whole screen on widescreen monitors.
+Spectators who follow the victim see it too; the limbo menu,
+intermission and the demo free camera never show it. Each player can
+weaken or switch it off with the client cvar
+<<cvar.cg_vg_poisonVignette>>. In cup mode it never appears.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_poison>> | `0` | `0` – `1`
+| <<cvar.vg_fun_poison_damage>> | `5` | `1` – `50`
+| <<cvar.vg_fun_poison_interval>> | `1000` | `250` – `5000`
+| <<cvar.vg_fun_poison_duration>> | `10` | `0` – `120`
+| <<cvar.vg_fun_poison_lethal>> | `1` | `0` – `1`
+| <<cvar.vg_fun_poison_cure>> | `7` | `0` – `7`
+| <<cvar.vg_fun_poison_cooldown>> | `1000` | `250` – `10000`
+| <<cvar.vg_fun_poison_ammo>> | `1` | `0` – `1`
+| <<cvar.vg_fun_poison_range>> | `64` | `32` – `128`
+| <<cvar.vg_fun_poison_effects>> | `3` | `0` – `7`
+| <<cvar.vg_fun_poison_slow>> | `1.0` | `0.3` – `1.0`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-poison.gif); how it was
+// recorded is in gifs/INDEX.md (rig P, bots only, re-recorded for the poison vignette). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-poison-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.The victim's view: poisoned by a bot medic, the green poison vignette fades in and pulses, a pain flash with every tick, 110 down to 85 HP until the poison wears off and the vignette fades out Animation in the HTML/online version.
+image::fun-modes-poison-still.png[Poison syringes,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.The victim's view: poisoned by a bot medic, the green poison vignette fades in and pulses, a pain flash with every tick, 110 down to 85 HP until the poison wears off and the vignette fades out
+image::fun-modes-poison.gif[Poison syringes]
+endif::[]
+
+[[fun-mode-pack-dogtags]]
+=== Dog tags
+
+With <<cvar.vg_fun_dogtags>>, a player killed by an enemy drops a dog
+tag where he fell: VanguardMod's own dog tag model (by wahke) in his
+team's look, grey with a red AXIS label or light grey-green (olive)
+with a blue ALLIED label. It hovers upright above the ground, spins and bobs gently, so
+it is easy to spot. An enemy who walks over it collects it ("kill confirmed",
+one point on his tally and a little XP, with a short pickup sound); a team mate of the victim can
+take it away first ("denied"). The victim himself counts like a team
+mate: after his respawn he can deny his own tag by walking back to it,
+even if he has switched team in the meantime.
+Tags vanish after
+<<cvar.vg_fun_dogtags_lifetime>> seconds and when the player is
+revived. <<cmd.vg_dogtags,`/vg_dogtags`>> shows the tally of the map;
+at the intermission everybody sees the top three.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_dogtags>> | `0` | `0` – `1`
+| <<cvar.vg_fun_dogtags_lifetime>> | `30` | `5` – `300`
+| <<cvar.vg_fun_dogtags_max>> | `64` | `1` – `128`
+| <<cvar.vg_fun_dogtags_xp>> | `1` | `0` – `20`
+| <<cvar.vg_fun_dogtags_deny>> | `1` | `0` – `1`
+| <<cvar.vg_fun_dogtags_revive>> | `1` | `0` – `1`
+| <<cvar.vg_fun_dogtags_announce>> | `3` | `0` – `7`
+| <<cvar.vg_fun_dogtags_anydeath>> | `0` | `0` – `1`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-dog-tags.gif); how it was
+// recorded is in gifs/INDEX.md (re-recorded for mod v0.14.0 with the brighter allied tag, no HUD). The PDF cannot
+// animate, so it shows a still frame of the GIF (fun-modes-dog-tags-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.An Allied tag (light grey-green) and Axis tags (grey) spin above the sand; walking over the Allied tag collects it. Animation in the HTML/online version.
+image::fun-modes-dog-tags-still.png[Dog tags,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.An Allied tag (light grey-green) and Axis tags (grey) spin above the sand; walking over the Allied tag collects it.
+image::fun-modes-dog-tags.gif[Dog tags]
+endif::[]
+
+// Still from https://github.com/vanguardmod/vanguard-media (fun-modes/fun-modes-dog-tag-model.png).
+.The two dog tags in the game: Axis (left) and Allies (right), hovering upright
+image::fun-modes-dog-tag-model.png[Axis and Allied dog tag,pdfwidth=80%]
+
+// Source: vanguard feat/dogtag-stats (mod v0.15.0): the server sends the
+// per-map counts in an extra server command and an optional configstring
+// key, and only while vg_fun and vg_fun_dogtags are both 1; the cgame adds
+// the scoreboard column, the stats line and the award from that data.
+// Nothing of this exists in cup mode, so cup scoreboards stay stock.
+[[fun-mode-pack-dogtags-stats]]
+==== Dog tags in the player stats
+
+Since mod v0.15.0 the collected tags also show up where players look at
+their stats. All of it appears only while <<cvar.vg_fun>> and
+<<cvar.vg_fun_dogtags>> are both `1`; with the feature off nothing
+changes and the server sends no extra data. The counts are per map,
+like the tally of <<cmd.vg_dogtags,`/vg_dogtags`>>.
+
+* **Scoreboard (kbd:[TAB]):** a new column *Tags* sits between the
+  class/rank icons and XP and shows how many enemy tags each player has
+  collected on this map. The name column gets a little narrower while
+  the column is shown.
+* **Weapon stats** (the `+stats` key, the end-of-round stats and the
+  console text of `/wstats` and `/statsall`): a line under rank and XP,
++
+[source,console]
+----
+Dog tags: 7   Denied: 1
+----
+* **End-of-match awards:** the intermission (debriefing) screen gets
+  the award *Soul Collector* for the player with the most collected
+  tags, after the stock awards. A tie goes to the player with more
+  denied tags, then to the lower client number. If nobody collected a
+  tag, there is no award.
+
+The `VG_DogTag: ranking ...` top-3 line at the intermission and
+<<cmd.vg_dogtags,`/vg_dogtags`>> stay as they are. For server admins
+and stats tools the game log gets one line per player at the end of the
+match (<<stats-endpoints-dogtag-log>>).
+
+// Stills from https://github.com/vanguardmod/vanguard-media (fun-modes/fun-modes-dogtag-*.png,
+// media PR #29); the German edition uses the -de variants taken with the German client.
+// The scoreboard shot is wide and flat, so it gets the full page width in the PDF.
+.Scoreboard with the dog tag column *Tags* between the class/rank icons and XP
+image::fun-modes-dogtag-scoreboard.png[Scoreboard with the Tags column,pdfwidth=100%]
+
+.Weapon stats (`+stats`): the line "Dog tags: 1   Denied: 0" under rank and XP
+image::fun-modes-dogtag-stats.png[Weapon stats with the dog tag line,pdfwidth=60%]
+
+.End-of-match awards: *Soul Collector* is the last line of the roll of honor
+image::fun-modes-dogtag-award.png[Roll of honor with the Soul Collector award,pdfwidth=70%]
+
+[[fun-mode-pack-hurtspeed]]
+=== Wounded players are slower
+
+With <<cvar.vg_fun_hurtspeed>>, players below
+<<cvar.vg_fun_hurtspeed_start>> % health move slower, down to
+<<cvar.vg_fun_hurtspeed_floor>> x their speed at 0 HP. With the defaults
+a soldier runs normally down to 50 HP and at x0.8 with 25 HP. Health
+packs bring the speed back. The client predicts the slower speed
+exactly, so movement stays smooth.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_hurtspeed>> | `0` | `0` – `1`
+| <<cvar.vg_fun_hurtspeed_start>> | `50` | `1` – `100`
+| <<cvar.vg_fun_hurtspeed_floor>> | `0.6` | `0.1` – `1.0`
+| <<cvar.vg_fun_hurtspeed_classes>> | `0` | `0` – `31`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-hurt-speed.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-hurt-speed-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.The same 1.8-second run from the same spot: with 110 HP (top) and with 12 HP (bottom) Animation in the HTML/online version.
+image::fun-modes-hurt-speed-still.png[Hurt speed,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.The same 1.8-second run from the same spot: with 110 HP (top) and with 12 HP (bottom)
+image::fun-modes-hurt-speed.gif[Hurt speed]
+endif::[]
+
+[[fun-mode-pack-group-d-example]]
+=== Example: all four together
+
+[source,console]
+----
+set vg_fun 1                    // then map_restart (vg_fun is latched)
+set vg_fun_playdead 1
+set vg_fun_playdead_maxtime 20
+set vg_fun_poison 1
+set vg_fun_poison_damage 4
+set vg_fun_poison_slow 0.8      // poisoned players are a bit slower
+set vg_fun_dogtags 1
+set vg_fun_dogtags_announce 7   // everybody hears about every tag
+set vg_fun_hurtspeed 1
+----
+
+// Source: vanguard PR #72 (mod v0.13.0): src/game/g_vg_fun_admin.c and
+// docs/ADMIN.md "Fun commands". Checked with tests/fun_c/admin_smoke.sh.
+[[fun-mode-admin-commands]]
+=== Admin fun commands
+
+The classic admin toys, for fun servers only. They run only while
+<<cvar.vg_fun>> *and* <<cvar.vg_fun_tyranny>> are `1`, so a cup server
+can never use them, and each needs its own admin permission
+(<<privileges>>; by default only levels with `*`).
+
+[cols="1,3",options="header",frame=all]
+|===
+| Command | What it does
+| `!slap <player>` | a little damage (<<cvar.vg_fun_tyranny_slap_damage>>, never lethal unless <<cvar.vg_fun_tyranny_slap_kill>>) and a push
+| `!fling <player>` | throws the player in a random direction (<<cvar.vg_fun_tyranny_fling_speed>>); the landing can hurt
+| `!throw <player>` | the same, along his view direction
+| `!launch <player>` | the same, straight up
+| `!pip <player>` | a harmless shower of sparks at his feet
+| `!pop <player>` | knocks his helmet off
+| `!burn <player>` | sets him on fire like a flamethrower hit
+| `!lol <player>` | drops a ring of his own live grenades around him (<<cvar.vg_fun_tyranny_lol_count>>)
+|===
+
+Every use is announced in the chat and written to the admin log.
+Players with an equal or higher level and `immune` players are never
+affected. `all` as target needs <<cvar.vg_fun_tyranny_all>>;
+<<cvar.vg_fun_tyranny_cooldown>> keeps admins from spamming. While the
+switch is on, `/vg_funinfo` lists "admin fun commands".
+
+Since mod v0.13.0 the admin menu has buttons for them: FUN ... opens the
+<<admin-fun-panel>>, where each command is one button for the selected
+player (or for everybody, if <<cvar.vg_fun_tyranny_all>> is on).
+
+// Still frame of https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-admin-fun.gif); the GIF
+// itself is only linked to keep the embedded GIF weight per edition small.
+.`!pop` knocks the helmet off, `!launch` sends the player flying. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-admin-fun.gif[Animation]
+image::fun-modes-admin-fun-still.png[Admin fun commands,pdfwidth=60%]
+
+// Source: vanguard v0.14.0, src/game/g_vg_fun_admin.c (!war, !insanity),
+// src/game/bg_vg_funwar.c (mode table and switch whitelist) and
+// docs/VG_FUN_MODE.md / docs/ADMIN.md "!war and !insanity".
+[[fun-mode-war-insanity]]
+=== Weapon war and insanity commands
+
+Since mod v0.14.0 two admin commands switch the weapon war and the
+popular "insanity" settings without rcon. Unlike the toys above they
+have no target and hurt nobody: they change server settings, as rcon
+does. So they need fun mode but not <<cvar.vg_fun_tyranny>>.
+
+[cols="2,1,3",options="header",frame=all]
+|===
+| Command | Permission (letter) | What it does
+| `!war` | `war` (`X`) | shows the running war and all mode words
+| `!war <mode\|off>` | `war` (`X`) | sets <<cvar.vg_fun_weaponwar>> (from the next spawn) and announces it; the modes are in <<fun-mode-weapon-wars-v014>>
+| `!insanity` | `insanity` (`N`) | lists the switches with their state
+| `!insanity <name>` | `insanity` (`N`) | shows one switch
+| `!insanity <name> <0\|1>` | `insanity` (`N`) | switches it (`on`/`off` and `an`/`aus` work too) and announces it
+|===
+
+The switches of `!insanity` (aliases in brackets) and what they set:
+
+[cols="2,2,3",options="header",frame=all]
+|===
+| Name | Cvar | On sets
+| `instantspawn` (`spawn`) | <<cvar.vg_fun_instantspawn>> | `1`
+| `ammo` (`unlimitedammo`) | <<cvar.vg_fun_infiniteammo>> | `3` (reserve and clip)
+| `nocharge` (`unlimitedcharge`) | <<cvar.vg_fun_nocharge>> | `1`
+| `mortarcam` | <<cvar.vg_fun_missilecam>> | bit `2`
+| `rocketcam` (`panzercam`) | <<cvar.vg_fun_missilecam>> | bit `1`
+| `guided` | <<cvar.vg_fun_rocket_guided>> | `1` (switching it off leaves homing alone)
+| `homing` | <<cvar.vg_fun_rocket_guided>> | `2`
+| `dogtags` | <<cvar.vg_fun_dogtags>> | `1`
+| `poison` | <<cvar.vg_fun_poison>> | `1`
+| `killerhp` (`attackerhealth`) | <<cvar.vg_fun_killerhp>> | bit `1` (the killer's health)
+| `kick` (`kickdynamite`) | <<cvar.vg_fun_kick>> | bits `16` + `64` (unarmed and armed dynamite; the other kick bits stay)
+| `killercam` | <<cvar.vg_fun_killercam>> | `1`
+| `venom` | <<cvar.vg_fun_venom>> | `1` (the soldiers' mobile MG becomes the Venom); refused while the weapon assets are not installed (<<fun-mode-venom>>)
+| `tripmines` (`tripmine`, `mines`) | <<cvar.vg_fun_tripmines>> | `1` (engineers get trip mines, <<fun-mode-tripmines>>); switching it off removes every placed mine (since v0.15.0)
+| `hns` (`hideandseek`, `hidenseek`) | <<cvar.vg_fun_hns>> | `1` (rounds of Hide 'n Seek, <<fun-mode-hns>>; also `!hns on\|off`); switching it off cancels the round and restores the teams (since v0.16.0)
+|===
+
+* *Whitelist:* the two commands can only set the cvars of these two
+  tables; a cvar name is never taken from the admin. All other settings
+  of a feature (damage, delays, ...) stay as you configured them.
+* *Gates:* the permission (<<privileges>>; neither is in a default level
+  below `*`), fun mode (on a cup server with <<cvar.vg_fun>> `0` the
+  command refuses with a message) and not during the intermission.
+* Every change is announced to all players and written to the admin log
+  (`war smoke`, `insanity ammo 1 (vg_fun_infiniteammo 0 -> 3)`).
+  Since mod v0.15.0 the announcement names the switch in each player's
+  language ("insanity: wahke switched on: killer cam"; German players
+  read "Killerkamera"), and so do the `!war` replies ("weapon war: smg"
+  becomes "Waffenkrieg: MP"). The log keeps the command word.
+* *Map settings:* a change during the map normally replaces the map's
+  value (<<fun-mode-map-settings>>). If the map still decides, because
+  the admin wrote the value the cvar already had, the reply says "this
+  map's settings keep ..." instead of pretending success.
+* The FUN panel of the admin menu (<<admin-fun-panel>>) has one button
+  per war mode and per switch; the active ones are highlighted.
+
+// Source: vanguard fun group B, explosives & projectiles (v0.13.0),
+// src/game/g_vg_fun_explosives.c and docs/VG_FUN_MODE.md ("Fun mode:
+// explosives & projectiles"). Checked with headless bot soaks and on
+// the test rig; the cvar pages carry the exact ranges.
+[[fun-mode-explosives]]
+=== Explosives and projectiles
+
+Five more toys around grenades, rockets and dynamite (since v0.13.0).
+Like everything in Fun Mode they are off by default, ignored while
+<<cvar.vg_fun>> is `0`, take effect within one server frame and can be
+set by a map (<<fun-mode-map-settings>>). They need no client download.
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_kick 15
+set vg_fun_partypanzer 1
+set vg_fun_rocket_guided 2
+set vg_fun_vulnerable 31
+set vg_fun_dynamite_time 15
+set vg_fun_dynamite_chain 1
+----
+
+[[fun-mode-kick]]
+==== Kicking grenades away
+
+With <<cvar.vg_fun_kick>> a player walks up to a grenade, smoke can,
+airstrike canister, dynamite or satchel and presses `+activate` to kick
+it away. The cvar is a bitmask of what can be kicked: `1` hand
+grenades, `2` rifle grenades, `4` smoke grenades, `8` airstrike
+canisters, `16` dynamite that is not armed, `32` satchels, `64` armed
+dynamite (`15` = everything except dynamite and satchels, `63` =
+everything except armed dynamite).
+
+* *Reach:* the projectile must be within <<cvar.vg_fun_kick_range>>
+  units of the player's body, inside ±<<cvar.vg_fun_kick_angle>>
+  degrees of where he faces, at most 64 units above or below, with no
+  wall in between. The nearest one is kicked.
+* *Direction:* where the player looks, with <<cvar.vg_fun_kick_force>>
+  and <<cvar.vg_fun_kick_lift>>. Looking down kicks flat along the
+  floor; looking up lobs it (at most 60°).
+* *Order on `+activate`:* dragging a body first, then the kick, then
+  the normal shove. A player standing closer in front is shoved
+  instead, so <<cvar.vg_fun_shove>> still works next to a grenade.
+* *Fuses keep running:* a kicked grenade explodes on time, kicked armed
+  dynamite keeps ticking.
+* *Armed dynamite (`64`, since v0.13.0):* off unless the server sets
+  this bit, because moving armed dynamite can bypass the objective
+  announcements. A kick ends the plant: if the dynamite was armed on an
+  objective, everybody gets the same "defused" message as after a
+  defuse (without XP), and the kicked dynamite can no longer destroy any
+  objective wherever it lands. It still explodes and hurts players.
+* *Kills:* <<cvar.vg_fun_kick_owner>> `0` leaves them with the thrower,
+  `1` gives them to the kicker, `2` only when he kicks an enemy's
+  projectile back. Dynamite and satchels never change owner.
+* *Limits:* <<cvar.vg_fun_kick_cooldown>> between two kicks,
+  <<cvar.vg_fun_kick_classes>> and <<cvar.vg_fun_kick_teams>> choose
+  who may kick and whose projectiles. Bots never kick. Every kick is
+  written to the server log (`Kick: <client> <entity> <weapon>`).
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-grenade-kick.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-grenade-kick-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A covert ops kicks his smoke can away Animation in the HTML/online version.
+image::fun-modes-grenade-kick-still.png[Grenade kick,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A covert ops kicks his smoke can away
+image::fun-modes-grenade-kick.gif[Grenade kick]
+endif::[]
+
+[[fun-mode-party-panzer]]
+==== Party panzer and medpack panzer
+
+With <<cvar.vg_fun_partypanzer>> one panzerfaust or bazooka shot fires
+a whole pattern of rockets. <<cvar.vg_fun_partypanzer_pattern>> draws
+it: up to 5 rows of `1` (rocket) and `0` (empty), top row first,
+separated by `/`. The default `10001/01010/00100/01010/10001` is an X
+of 9 rockets; `010/111/010` is a plus. Each row is centred on the
+crosshair.
+
+* <<cvar.vg_fun_partypanzer_spread>> is the angle between two
+  neighbouring cells, <<cvar.vg_fun_partypanzer_damage>> scales the
+  damage of every pattern rocket (`0` = harmless fireworks).
+* *Limits:* <<cvar.vg_fun_partypanzer_max>> rockets per shot,
+  <<cvar.vg_fun_partypanzer_maxlive>> on the whole map,
+  <<cvar.vg_fun_partypanzer_cooldown>> between two patterns of one
+  player, <<cvar.vg_fun_partypanzer_teams>> for the teams. Extra
+  rockets cost no ammo. A pattern with a typo fires one normal rocket
+  and logs one warning.
+
+*Medpack panzer:* with <<cvar.vg_fun_panzer_suicides>> set to N, a
+player who killed himself N times with his own panzer on this map
+fires med packs instead of rockets (<<cvar.vg_fun_panzer_medpack_count>>
+per shot, <<cvar.vg_fun_panzer_medpack_speed>>). He gets one message
+when it happens. The counter starts again on the next map.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-party-panzer.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-party-panzer-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.Party panzer: one shot, nine rockets in an X Animation in the HTML/online version.
+image::fun-modes-party-panzer-still.png[Party panzer,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Party panzer: one shot, nine rockets in an X
+image::fun-modes-party-panzer.gif[Party panzer]
+endif::[]
+
+[[fun-mode-rockets]]
+==== Rocket speed, gravity, guided and homing rockets
+
+* <<cvar.vg_fun_rocket_speed>> sets the rocket speed (stock 2500).
+* <<cvar.vg_fun_rocket_gravity>> makes rockets fall like a mortar
+  shell (`800` = the same gravity as players).
+* <<cvar.vg_fun_rocket_guided>> `1`: the rocket follows the shooter's
+  crosshair while he lives. `2`: homing, it seeks the nearest visible
+  enemy within <<cvar.vg_fun_rocket_homing_range>> and
+  ±<<cvar.vg_fun_rocket_homing_angle>> degrees in front of it, and
+  keeps that target while it stays visible. Players with the spawn
+  shield and disguised covert ops are ignored. The target gets a
+  warning (<<cvar.vg_fun_rocket_homing_warn>>).
+* Steered rockets fly at <<cvar.vg_fun_rocket_guided_speed>>, turn at
+  most <<cvar.vg_fun_rocket_turnrate>> degrees per second and start
+  steering after <<cvar.vg_fun_rocket_steer_delay>> ms.
+  <<cvar.vg_fun_rocket_maxsteered>> limits how many are steered at the
+  same time; more fly straight.
+
+This also applies to party-panzer rockets: nine homing rockets at once
+are possible.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-guided-rocket.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-guided-rocket-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A guided rocket follows the turning view Animation in the HTML/online version.
+image::fun-modes-guided-rocket-still.png[Guided rocket,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A guided rocket follows the turning view
+image::fun-modes-guided-rocket.gif[Guided rocket]
+endif::[]
+
+[[fun-mode-shootable]]
+==== Shooting projectiles out of the air
+
+With <<cvar.vg_fun_vulnerable>> bullets and explosions can blow up
+projectiles. Bitmask: `1` rockets in flight, `2` hand grenades, `4`
+rifle grenades, `8` airstrike canisters (before the strike is called;
+destroying one cancels the strike), `16` satchels, `32` unarmed
+dynamite, `64` armed dynamite, `128` mortar shells.
+
+* A projectile has <<cvar.vg_fun_vulnerable_health>> hit points and a
+  hit radius of <<cvar.vg_fun_vulnerable_size>> units. Bullets are
+  checked against where the shooter saw it, so fast rockets can be hit.
+* <<cvar.vg_fun_vulnerable_splash>> lets explosions damage projectiles
+  too (a chain of grenades going off).
+* <<cvar.vg_fun_vulnerable_team>> `0`: only enemies' projectiles can be
+  hit. <<cvar.vg_fun_vulnerable_credit>> `1` gives the kills of the
+  explosion to whoever destroyed it.
+* A destroyed projectile explodes where it is, after
+  <<cvar.vg_fun_vulnerable_delay>> ms, with its normal damage. Armed
+  dynamite blown up on an objective destroys the objective, which is
+  why it has its own bit.
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-shootable.gif); how it was
+// recorded is in gifs/INDEX.md (rig F, v0.13.0 release, bots only). The PDF cannot animate, so it shows
+// a still frame of the GIF (fun-modes-shootable-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A satchel charge on the floor, shot with an SMG (bit `16` of `vg_fun_vulnerable`): it blows up without the detonator Animation in the HTML/online version.
+image::fun-modes-shootable-still.png[Shootable projectiles,pdfwidth=80%]
+endif::[]
+ifndef::backend-pdf[]
+.A satchel charge on the floor, shot with an SMG (bit `16` of `vg_fun_vulnerable`): it blows up without the detonator
+image::fun-modes-shootable.gif[Shootable projectiles]
+endif::[]
+
+[[fun-mode-dynamite]]
+==== Dynamite: fuse time and chain reactions
+
+* <<cvar.vg_fun_dynamite_time>> sets the fuse of armed dynamite in
+  seconds (stock 30). The engineer sees "Dynamite is now armed with a N
+  second timer!". The pulsing light of the dynamite and the bots still
+  assume 30 seconds.
+* <<cvar.vg_fun_dynamite_chain>> `1`: exploding dynamite sets off other
+  dynamite within <<cvar.vg_fun_dynamite_chain_radius>> (`0` = the
+  blast radius). `2`: any explosion does. The chained one goes off
+  <<cvar.vg_fun_dynamite_chain_delay>> ms later; a wall in between
+  blocks the chain.
+* <<cvar.vg_fun_dynamite_chain_unarmed>> lets unarmed dynamite chain
+  too, <<cvar.vg_fun_dynamite_chain_team>> limits it to one team.
+* Chained armed dynamite on an objective destroys it exactly as if its
+  fuse had run out (map scripts, announcements, XP).
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-dynamite-chain.gif); how it was
+// recorded is in gifs/INDEX.md. The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-dynamite-chain-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.One pistol shot sets off a chain of three dynamites Animation in the HTML/online version.
+image::fun-modes-dynamite-chain-still.png[Dynamite chain,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.One pistol shot sets off a chain of three dynamites
+image::fun-modes-dynamite-chain.gif[Dynamite chain]
+endif::[]
+
+// Source: vanguard fun group A, items & classes (v0.13.0):
+// src/game/g_vg_fun_a.c (cvars, clamps), g_vg_fun_drop.c,
+// g_vg_fun_pickany.c, g_vg_fun_packthrow.c, g_vg_fun_adrenshare.c,
+// g_vg_fun_classsteal.c, g_vg_fun_livesteal.c, maths in
+// g_vg_fun_a_core.c (unit-tested in tests/fun_a/); docs/VG_FUN_MODE.md
+// "Fun mode: items & classes". The cvar pages carry the exact ranges.
+// Each feature below ends with its animation (same pattern as the sections
+// above: GIF in HTML, still frame in the PDF; media repo gifs/fun-modes-*).
+[[fun-mode-items-classes]]
+=== Items and classes
+
+Six toys around weapons, packs and classes (since v0.13.0). Like
+everything in Fun Mode they are off by default, ignored while
+<<cvar.vg_fun>> is `0`, take effect within one server frame and can be
+set by a map (<<fun-mode-map-settings>>). They only use stock models
+and need no client download.
+
+[source,console]
+----
+set vg_fun 1                    // then map_restart (vg_fun is latched)
+set vg_fun_drop 7
+set vg_fun_pickany 1
+set vg_fun_packthrow 2
+set vg_fun_packthrow_pitch 60
+set vg_fun_adrenshare 7
+set vg_fun_classsteal 1
+set vg_fun_livesteal 1
+----
+
+[[fun-mode-drop]]
+==== Dropping and giving items
+
+With <<cvar.vg_fun_drop>> players drop things for their teammates with
+<<cmd.vg_drop,`/vg_drop`>>. The cvar is a bitmask of what may be
+dropped: `1` the weapon in your hands, `2` grenades, `4` clips (`7` =
+all).
+
+* `/vg_drop weapon` drops the weapon in your hands with its loaded
+  clip, like the stock drop on death; the receiver gets it with the
+  stock pickup. <<cvar.vg_fun_drop_weapons>> chooses primary weapons,
+  pistols or both.
+* `/vg_drop nade` tosses <<cvar.vg_fun_drop_nades>> grenades,
+  `/vg_drop clip` drops <<cvar.vg_fun_drop_clips>> magazines of the
+  weapon in your hands (taken from your reserve). The clip lies flat on
+  the ground as VanguardMod's own magazine model (by wahke) in the
+  dropper's team look: an MP40-style magazine for the Axis, a
+  Thompson-style one for the Allies. Without an argument: grenades if a grenade is in your
+  hand, else the weapon. Short forms: `w`, `n`/`g`, `c`/`ammo`. Bind it,
+  for example `bind g "vg_drop nade"`.
+* *Rules:* alive, on a team, weapon ready (not while firing,
+  reloading, switching, on a mounted MG or with a cooked grenade).
+  Knife, tools and class items stay with you.
+* *Picking up:* a dropped grenade or clip is picked up like any item
+  (walk over it with `cg_autoactivate 1`, else `+activate`). A clip
+  fits the weapon it came from and its twin of the other team
+  (MP40/Thompson and so on).
+* *Limits:* for <<cvar.vg_fun_drop_teamonly>> seconds only the
+  dropper's team can take a drop; after <<cvar.vg_fun_drop_lifetime>>
+  seconds it disappears. <<cvar.vg_fun_drop_cooldown>> between two
+  drops, at most <<cvar.vg_fun_drop_perplayer>> drops per player and
+  <<cvar.vg_fun_drop_max>> on the whole map.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_drop>> | `0` | `0` – `7`
+| <<cvar.vg_fun_drop_weapons>> | `1` | `1` – `3`
+| <<cvar.vg_fun_drop_cooldown>> | `1500` | `250` – `60000`
+| <<cvar.vg_fun_drop_teamonly>> | `10` | `0` – `60`
+| <<cvar.vg_fun_drop_lifetime>> | `30` | `5` – `120`
+| <<cvar.vg_fun_drop_nades>> | `1` | `1` – `5`
+| <<cvar.vg_fun_drop_clips>> | `1` | `1` – `5`
+| <<cvar.vg_fun_drop_max>> | `32` | `1` – `128`
+| <<cvar.vg_fun_drop_perplayer>> | `4` | `1` – `16`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-drop-items.gif); how it was
+// recorded is in gifs/INDEX.md (rig DT, no bots on the server). The PDF cannot animate, so it shows a
+// still frame of the GIF (fun-modes-drop-items-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.An Allied soldier drops a grenade, a magazine and his Thompson Animation in the HTML/online version.
+image::fun-modes-drop-items-still.png[Drop items,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.An Allied soldier drops a grenade, a magazine and his Thompson
+image::fun-modes-drop-items.gif[Drop items]
+endif::[]
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-clip-pickup.gif); recorded with a
+// second test client as the Axis player (rig DT, see gifs/INDEX.md). PDF: still frame plus note.
+ifdef::backend-pdf[]
+.An Axis player drops a clip, an Allied player walks over it: "Picked up an Ammo Pack", reserve 60 to 90 Animation in the HTML/online version.
+image::fun-modes-clip-pickup-still.png[Clip changes hands,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.An Axis player drops a clip, an Allied player walks over it: "Picked up an Ammo Pack", reserve 60 to 90
+image::fun-modes-clip-pickup.gif[Clip changes hands]
+endif::[]
+
+// Still from https://github.com/vanguardmod/vanguard-media (fun-modes/fun-modes-clip-model.png).
+.The two clip models on the ground: Axis (left) and Allies (right)
+image::fun-modes-clip-model.png[Axis and Allied clip,pdfwidth=80%]
+
+[[fun-mode-pickany]]
+==== Any class picks up any weapon
+
+With <<cvar.vg_fun_pickany>> a medic can take the panzer a soldier
+dropped, or any other primary weapon of any class, as long as his class
+(<<cvar.vg_fun_pickany_classes>>) and the weapon's group
+(<<cvar.vg_fun_pickany_weapons>>: `1` SMGs and rifles, `2` rifles with
+rifle grenade, `4` scoped rifles, `8` heavy weapons) are allowed. He
+swaps it for his own primary weapon, exactly as in stock.
+
+The heavy-weapon caps (`team_maxPanzers` and the like,
+`g_heavyWeaponRestriction`) stay in force. At the next spawn the player
+gets his class's own weapon back. Kills give the XP of the weapon: a
+medic's panzer kill is heavy-weapons XP.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_pickany>> | `0` | `0` – `1`
+| <<cvar.vg_fun_pickany_classes>> | `0` | `0` – `31`
+| <<cvar.vg_fun_pickany_weapons>> | `15` | `1` – `15`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-pick-any-weapon.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-pick-any-weapon-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A medic picks up a panzerfaust Animation in the HTML/online version.
+image::fun-modes-pick-any-weapon-still.png[Pick up any weapon,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A medic picks up a panzerfaust
+image::fun-modes-pick-any-weapon.gif[Pick up any weapon]
+endif::[]
+
+[[fun-mode-packthrow]]
+==== Throwing packs further
+
+Health and ammo packs fly further and higher. The stock throw is 75
+units/s along the view plus a hop of 50, with the view pitch limited to
+30 degrees. <<cvar.vg_fun_packthrow>> multiplies the speed along the
+view, <<cvar.vg_fun_packthrow_pitch>> allows steeper throws (lobs),
+<<cvar.vg_fun_packthrow_up>> adds upward speed, and
+<<cvar.vg_fun_packthrow_packs>> chooses health packs, ammo packs or
+both. With the stock values (`1.0` / `30` / `0`) the throw is not
+touched at all.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_packthrow>> | `1.0` | `0.5` – `10`
+| <<cvar.vg_fun_packthrow_pitch>> | `30` | `30` – `89`
+| <<cvar.vg_fun_packthrow_up>> | `0` | `0` – `600`
+| <<cvar.vg_fun_packthrow_packs>> | `3` | `1` – `3`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-pack-throw.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-pack-throw-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A medic throws health packs far Animation in the HTML/online version.
+image::fun-modes-pack-throw-still.png[Pack throw,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A medic throws health packs far
+image::fun-modes-pack-throw.gif[Pack throw]
+endif::[]
+
+[[fun-mode-adrenshare]]
+==== Medics share adrenaline
+
+A medic with adrenaline can give the dose to the teammate he aims at.
+<<cvar.vg_fun_adrenshare>> is a bitmask of the ways: `1` firing the
+adrenaline syringe at him, `2` the command
+<<cmd.vg_adrenother,`/vg_adrenother`>>, `4` `+activate` with the
+syringe in hand. Every way costs the same charge as a normal adrenaline
+shot. The teammate must be within <<cvar.vg_fun_adrenshare_range>>
+units and gets <<cvar.vg_fun_adrenshare_duration>> ms of adrenaline; a
+running dose is extended, never stacked. Both players get a message.
+<<cvar.vg_fun_adrenshare_self>> gives the medic a dose too, and every
+share earns <<cvar.vg_fun_adrenshare_xp>> first-aid XP.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_adrenshare>> | `0` | `0` – `7`
+| <<cvar.vg_fun_adrenshare_range>> | `96` | `32` – `512`
+| <<cvar.vg_fun_adrenshare_duration>> | `10000` | `1000` – `30000`
+| <<cvar.vg_fun_adrenshare_self>> | `0` | `0` – `1`
+| <<cvar.vg_fun_adrenshare_xp>> | `1` | `0` – `10`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-adrenaline-share.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-adrenaline-share-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A medic gives adrenaline to a team mate Animation in the HTML/online version.
+image::fun-modes-adrenaline-share-still.png[Adrenaline sharing,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A medic gives adrenaline to a team mate
+image::fun-modes-adrenaline-share.gif[Adrenaline sharing]
+endif::[]
+
+[[fun-mode-classsteal]]
+==== Taking over a dead teammate's class
+
+With <<cvar.vg_fun_classsteal>> a player holds `+activate` on a
+teammate's body (the body that stays after he went to limbo, the same
+bodies covert ops take uniforms from) for <<cvar.vg_fun_classsteal_ms>>.
+He then plays that class: class tools, model, abilities and, if the new
+class may carry it, the primary weapon the dead player had chosen. A
+progress line shows the hold. The body counts as looted: no second
+take-over, no uniform for an enemy covert op. Enemy bodies still work
+for the stock uniform steal. <<cvar.vg_fun_classsteal_classes>> limits
+which classes can be taken over.
+
+*Fairness:* the charge bar of the new class starts empty (unless
+<<cvar.vg_fun_classsteal_charge>> is `1`), so a take-over never skips a
+charge time. The guns start empty by default
+(<<cvar.vg_fun_classsteal_ammo>>: `1` one clip per gun, `2` the full
+spawn loadout). The class limits (`team_maxMedics` and the like) stay
+in force while <<cvar.vg_fun_classsteal_limits>> is `1`.
+<<cvar.vg_fun_classsteal_keep>> decides whether the player respawns as
+the new class (`1`) or goes back to his own (`0`).
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_classsteal>> | `0` | `0` – `1`
+| <<cvar.vg_fun_classsteal_ms>> | `2500` | `250` – `10000`
+| <<cvar.vg_fun_classsteal_classes>> | `0` | `0` – `31`
+| <<cvar.vg_fun_classsteal_ammo>> | `0` | `0` – `2`
+| <<cvar.vg_fun_classsteal_keep>> | `1` | `0` – `1`
+| <<cvar.vg_fun_classsteal_charge>> | `0` | `0` – `1`
+| <<cvar.vg_fun_classsteal_limits>> | `1` | `0` – `1`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-class-takeover.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-class-takeover-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A medic takes over a dead field ops's class Animation in the HTML/online version.
+image::fun-modes-class-takeover-still.png[Class takeover,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A medic takes over a dead field ops's class
+image::fun-modes-class-takeover.gif[Class takeover]
+endif::[]
+
+[[fun-mode-livesteal]]
+==== Stealing a uniform from behind
+
+With <<cvar.vg_fun_livesteal>> a covert op sneaks up behind a *living*
+enemy (within <<cvar.vg_fun_livesteal_range>> units, inside a cone of
+<<cvar.vg_fun_livesteal_cone>> degrees around the direction straight
+out of his back), aims at him and holds `+activate` for
+<<cvar.vg_fun_livesteal_ms>>. The enemy lives on; the covert op wears
+his uniform exactly as after a stock steal from a body.
+
+* If the victim turns round, the thief steps out of the cone or the
+  reach, or lets go, the steal starts over ("Uniform steal
+  interrupted").
+* Not from players with the spawn shield, not while carrying an
+  objective. <<cvar.vg_fun_livesteal_cooldown>> before the same covert
+  op can steal again.
+* The victim is told ("Someone stole your uniform!") without the
+  thief's name, unless <<cvar.vg_fun_livesteal_notify>> is `0`. Every
+  steal earns <<cvar.vg_fun_livesteal_xp>> covert-ops XP.
+
+[cols="3,1,2",options="header"]
+|===
+| Cvar | Default | Range
+| <<cvar.vg_fun_livesteal>> | `0` | `0` – `1`
+| <<cvar.vg_fun_livesteal_ms>> | `3000` | `500` – `15000`
+| <<cvar.vg_fun_livesteal_range>> | `64` | `32` – `128`
+| <<cvar.vg_fun_livesteal_cone>> | `90` | `30` – `180`
+| <<cvar.vg_fun_livesteal_cooldown>> | `10000` | `0` – `120000`
+| <<cvar.vg_fun_livesteal_notify>> | `1` | `0` – `1`
+| <<cvar.vg_fun_livesteal_xp>> | `5` | `0` – `20`
+|===
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-uniform-steal-alive.gif); how it was
+// recorded is in gifs/INDEX.md (rig C, bots only). The PDF cannot animate, so it shows a still frame
+// of the GIF (fun-modes-uniform-steal-alive-still.png) with a note pointing to the HTML/online version.
+ifdef::backend-pdf[]
+.A covert ops steals a living enemy's uniform from behind Animation in the HTML/online version.
+image::fun-modes-uniform-steal-alive-still.png[Uniform steal,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.A covert ops steals a living enemy's uniform from behind
+image::fun-modes-uniform-steal-alive.gif[Uniform steal]
+endif::[]
+
+[[fun-mode-items-classes-log]]
+==== Server log
+
+Every drop, adrenaline share, class take-over and live uniform steal is
+written to the server log (`VG_Drop:`, `VG_AdrenShare:`,
+`VG_ClassSteal:`, `VG_LiveSteal:`). With `developer 1` the log also
+gets `VG_FunA:` detail lines, for example:
+
+[source,console]
+----
+VG_FunA: drop weapon client=0 weapon=5 clip=4
+VG_FunA: drop nade client=0 weapon=4 n=1 left=3
+VG_FunA: drop pickup kind=2 client=0 given=1 left=0
+VG_FunA: packthrow client=5 pack=2 vel=(128 169 100)
+VG_FunA: adrenshare medic=0 target=5 how=activate until=365450
+VG_FunA: classsteal client=0 from=3 class=1->3 weapon=3 ammo=0 keep=1
+VG_FunA: livesteal thief=0 victim=2 class=2
+VG_FunA: pickany spawnfix client=0 weapon=5 -> 3
+----
+
+// Source: vanguard fun mode, the Venom rotary gun (v0.14.0):
+// src/game/bg_vg_venom.c (settings table, clamps, spin, sound states,
+// asset contract), src/game/g_vg_fun_venom.c (registration, asset check,
+// hand-out) and docs/VG_FUN_MODE.md "Fun mode: the Venom rotary gun
+// (v0.14.0)". The mod ships no Venom model/texture/sound yet, so every
+// part of this section says the gun is only available once the weapon
+// assets are installed; no screenshots exist until then.
+[[fun-mode-venom]]
+=== The Venom rotary gun
+
+[IMPORTANT]
+====
+*Available once the weapon assets are installed.* The code is in the
+mod (since v0.14.0), but {vg-name} ships no model, texture or sound for
+the Venom yet. Until they are installed, <<cvar.vg_fun_venom_available>>
+is `0` and the server refuses every way to hand the gun out with
+"Venom assets not installed".
+====
+
+The Venom is a heavy gun with rotating barrels. Holding fire first
+*spins the barrels up* (no shot yet), then it *fires continuously*
+while the barrels stay at full speed; after you let go they *spin
+down*. Pressing fire again during the spin-down starts from the current
+speed, so short pauses cost little. Optionally it *overheats* like the
+mobile MG42. The idea of a rotary gun is the only thing borrowed; all
+numbers are {vg-name}'s own.
+
+[[fun-mode-venom-get]]
+==== How players get it
+
+* The weapon war `venom` (<<cvar.vg_fun_weaponwar>> `venom`, or the
+  admin command `!war venom`) gives it to everyone as the only firearm.
+* <<cvar.vg_fun_venom>> (also the `!insanity` flag `venom`, which sets
+  it to `1`): `1` replaces the soldier's mobile MG with the Venom, `2`
+  gives it to everyone (soldiers with an MG get it instead, everyone
+  else in addition, in hand).
+
+The Venom is in no class table: it never shows in the limbo menu, has
+no map item, is never dropped and cannot be picked up. It sits in
+weapon bank 9. On a cup server (<<cvar.vg_fun>> `0`) nothing hands it
+out, and a player who still holds it (for example after a mode change)
+loses it at once.
+
+[source,console]
+----
+set vg_fun 1                    // then map_restart (vg_fun is latched)
+set vg_fun_venom 1              // soldiers: Venom instead of the mobile MG
+set vg_fun_venom_spinup 400     // a little quicker on the trigger
+----
+
+[[fun-mode-venom-settings]]
+==== Settings
+
+Every value is clamped to its range, takes effect within a quarter
+second (also in the players' prediction) and can be set by a map
+(<<fun-mode-map-settings>>).
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Default | Range | What
+| <<cvar.vg_fun_venom>> | `0` | `0` – `2` | 0 off, 1 soldiers' mobile MG becomes the Venom, 2 everyone gets it
+| <<cvar.vg_fun_venom_spinup>> | `600` | `0` – `3000` | ms from still to full barrel speed (`0` = fires at once)
+| <<cvar.vg_fun_venom_spindown>> | `1000` | `100` – `5000` | ms from full speed to still
+| <<cvar.vg_fun_venom_firerate>> | `40` | `25` – `200` | ms between shots at full speed (`40` = 1500 rounds/min; MG42: 50)
+| <<cvar.vg_fun_venom_damage>> | `14` | `1` – `100` | damage per bullet (MG42: 18), falls off with distance like an SMG
+| <<cvar.vg_fun_venom_spread>> | `900` | `0` – `4000` | spread (SMG about 400, undeployed MG42 2500)
+| <<cvar.vg_fun_venom_clip>> | `150` | `10` – `500` | rounds per belt
+| <<cvar.vg_fun_venom_ammo>> | `300` | `0` – `999` | reserve rounds at spawn and most carried (at least one belt)
+| <<cvar.vg_fun_venom_heat>> | `1` | `0` – `1` | overheating on
+| <<cvar.vg_fun_venom_heat_time>> | `4000` | `500` – `20000` | ms of continuous fire until it overheats (MG42: 1500)
+| <<cvar.vg_fun_venom_cooldown>> | `800` | `100` – `10000` | heat ms cooled per second (fully cool after 5 s)
+| <<cvar.vg_fun_venom_heat_recovery>> | `2500` | `500` – `10000` | ms the overheated gun stays locked (MG42: 2000)
+| <<cvar.vg_fun_venom_available>> | read-only | `0` – `1` | `1` when the asset check at map start found every required file
+|===
+
+Why these defaults: 14 damage every 40 ms is 350 damage per second,
+just below the MG42's 360, paid for by the 0.6 s spin-up (the MG42
+fires on the first click) and by not having to deploy. Only body hits
+count, like the mobile MG (no headshot bonus). Kills read "was shredded
+by X's Venom" and give heavy-weapons XP; the weapon statistics count
+the Venom under the MG42, because the stats protocol has a fixed weapon
+list.
+
+[[fun-mode-venom-behaviour]]
+==== Sound, heat and bots
+
+* *Sound.* The barrels play a spin-up sound once, the firing loop while
+  bullets leave the gun (not while overheated or empty) and a spin-down
+  sound on release; pressing again cuts the spin-down off. Other
+  players hear the same, and far away a distant loop replaces the near
+  one when that file is installed.
+* *Spin-up.* While the barrels spin up the gun uses no ammo and you may
+  still switch weapons (switching stops the barrels). An empty gun does
+  not spin up: it clicks and reloads at once.
+* *Heat.* With <<cvar.vg_fun_venom_heat>> `1` the stock MG heat bar
+  fills during continuous fire; the overheated gun stays locked for
+  <<cvar.vg_fun_venom_heat_recovery>> ms.
+* *Bots.* Omni-bot sees the Venom as the Thompson, because the bots'
+  SMG behaviour (hold fire on a target, reload on a low belt) fits the
+  Venom; their mobile-MG behaviour does not (it waits for a deployed MG).
+  Bots hold and fire it in a Venom war and with <<cvar.vg_fun_venom>>;
+  a bot that carries both a real Thompson and the Venom keeps using the
+  Thompson.
+
+[[fun-mode-venom-assets]]
+==== Required asset files
+
+The server checks this list once per map start (inside the mod pk3,
+which every client downloads too). If one file is missing, the Venom
+stays off and <<cvar.vg_fun_venom_available>> is `0`; with
+`developer 1` the log names the first missing file
+(`VG_Fun: Venom disabled, assets not installed (first missing: ...)`).
+
+* `weapons/venom.weap` (weapon definition, ships with the code)
+* `models/weapons2/venom/v_venom.md3` (first-person model) and
+  `models/weapons2/venom/venom.md3` (world model)
+* `sound/weapons/venom/venom_spinup.wav`, `venom_fire.wav` (seamless
+  loop), `venom_spindown.wav` and `venom_reload.wav`
+* `icons/iconw_venom.tga` (HUD and kill feed) and
+  `icons/iconw_venom_1_select.tga` (weapon selection)
+
+Optional files (used when present): rotating barrel models
+`v_venom_barrel.md3` and `venom_barrel.md3`, and the sounds
+`venom_fire_far.wav` (distant loop) and `venom_empty.wav` (empty click).
+
+// Source: vanguard fun mode, trip mines (v0.15.0):
+// src/game/bg_vg_tripmine.c (settings table, gate, wall and wire
+// verdicts, limits, who triggers and who may defuse, charge cost, asset
+// list), src/game/g_vg_fun_tripmine.c (registration, placement, trigger,
+// defuse, removal, /vg_tripmine replies), src/cgame/cg_vg_tripmine.c
+// (drawing, sounds, per-piece stand-ins) and docs/VG_FUN_MODE.md
+// "Trip mines (v0.15.0)". Unlike the Venom the feature needs no asset
+// gate: every piece falls back to stock artwork, so it works on every
+// install and the section has no "available once" warning.
+// Netcode details of VG_FUN_MODE.md are left out on purpose (operator
+// manual); the diagnostic log lines are kept for operators.
+[[fun-mode-tripmines]]
+=== Trip mines
+
+Since mod v0.15.0 an engineer can mount a small mine *on a wall*. Since
+mod v0.17.0 an engineer of the team has to *arm it with
+the pliers* first, like a landmine (<<fun-mode-tripmines-pliers>>).
+After a short arming time a thin *wire* spans from the mine across the
+corridor to the opposite wall. An *enemy* who touches the wire hears a
+short *click*, and half a second later the mine *explodes* like a
+landmine. Teammates never set it off. The owner can take it back, an
+enemy engineer can defuse it with the pliers. Kills read "X tripped
+over Y's trip mine" (German players read "X stolperte über Ys
+Stolperdraht-Mine"). Only the general idea of a wall-mounted trip-wire
+mine is borrowed; numbers, rules and the weapon file are {vg-name}'s
+own.
+
+Since v0.16.0 the mine stands *straight on the wall*: its base sits
+flush on the surface (also on slanted walls), the fuse points out of the
+wall, and the wire leaves from the fuse. The wire you see is exactly the
+wire that sets the mine off. (Before v0.16.0 the mine lay on its side,
+half inside the wall.)
+
+Since v0.16.0 it is also a *real trip mine*: the mine model delivered by
+the project owner, a mine on a small wooden mounting block whose
+igniter with its trip prongs points out of the wall. Its levers stand
+upright on every wall, and the wire leaves from the igniter tip. In
+first person the engineer holds the same mine (raise, idle, placing and
+drop move like the landmine), with an Axis or Allied sleeve to match
+his team. A client that cannot load the model shows the stock landmine
+instead, as before.
+
+// Still from https://github.com/vanguardmod/vanguard-media (fun-modes/fun-modes-trip-mine.png).
+// No text in the image, so EN and DE share it. The mine is the owner's
+// delivered model and the rope wires are the owner's delivered textures.
+// Re-shot 2026-12-06 with the real model (vanguard v0.16.0): mine flush on
+// its mounting block, wire from the igniter tip.
+.Armed trip mines with their wires: placed by an Axis engineer (left, red) and an Allied engineer (right, blue)
+image::fun-modes-trip-mine.png[Armed trip mine with its wire,pdfwidth=80%]
+
+[[fun-mode-tripmines-place]]
+==== Placing a trip mine
+
+*Who gets it:* living *engineers* in a team, on a fun server with
+<<cvar.vg_fun_tripmines>> `1`. Since v0.16.0 the trip mine is
+engineer-only: it is an engineer explosive like the landmine, and only
+engineers carry the pliers that take it back. The old class mask
+<<cvar.vg_fun_tripmines_classes>> is deprecated and ignored (a server
+that still sets it to anything but `4` logs one warning per map). Nobody gets it during a
+weapon war, never on a cup server (<<cvar.vg_fun>> `0`), and bots never
+get it (Omni-bot does not know the mine and ignores it).
+
+*How to select it:* the trip mine shares *weapon bank 7*, the
+landmine key (`7` by default), with the landmine: both are engineer
+mines. Coming from another weapon, the key brings up the mine you
+held last in that bank (the landmine the first time); press it again
+to switch landmine <-> trip mine. Next / previous weapon (mouse wheel)
+passes landmine -> trip mine in that order. <<cmd.vg_tripmine,`/vg_tripmine`>>
+jumps to it directly (bindable, <<key-bindings>>).
+
+*In the limbo panel:* since v0.16.0 the engineer's weapon card shows a
+small *+ TRIP MINE* tag with the trip mine icon while the server hands
+it out (fun mode, <<cvar.vg_fun_tripmines>> `1`, no weapon war). There
+is nothing to choose, every engineer gets it; the tag only tells you
+that it is part of the loadout. Other classes, spectators, cup servers
+and servers with trip mines off show the stock card.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media
+// (fun-modes/fun-modes-trip-mine-limbo.png, German edition: the -de
+// variant), mod v0.16.0 development build, rig with bots only.
+.The engineer's weapon card in the limbo panel with the + TRIP MINE tag
+image::fun-modes-trip-mine-limbo.png[Engineer weapon card with the trip mine tag,pdfwidth=45%]
+
+*In the HUD:* with the trip mine in hand the HUD shows its icon and,
+like the landmine's count, a number: how many more trip mines you may
+place right now (the smaller of what the player and the team limit
+leave, <<cvar.vg_fun_tripmines_per_player>> and
+<<cvar.vg_fun_tripmines_per_team>>).
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media
+// (fun-modes/fun-modes-trip-mine-hud.png), mod v0.16.0 (real trip mine model)
+// release build, own shot without bots (recipe in the media repo fun-modes/INDEX.md).
+.An armed trip mine and its wire; bottom right the trip mine icon with the count (1 more)
+image::fun-modes-trip-mine-hud.png[Trip mine in the HUD with its count,pdfwidth=85%]
+
+// Animation from https://github.com/vanguardmod/vanguard-media
+// (gifs/fun-modes-trip-mine-switch.gif); how it was recorded is in
+// gifs/INDEX.md. The PDF cannot animate, so it shows the still frame.
+ifdef::backend-pdf[]
+.Key 7: landmine, again: trip mine, fire on the wall, the wire arms, an enemy bot walks into it (recorded with v0.16.0, where the mine armed itself; arming with the pliers: <<fun-mode-tripmines-pliers>>). Animation in the HTML/online version.
+image::fun-modes-trip-mine-switch-still.png[Trip mine switch and placement,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Key 7: landmine, again: trip mine, fire on the wall, the wire arms, an enemy bot walks into it (recorded with v0.16.0, where the mine armed itself; arming with the pliers: <<fun-mode-tripmines-pliers>>)
+image::fun-modes-trip-mine-switch.gif[Trip mine switch and placement]
+endif::[]
+
+*How to place it:* Aim at a wall within reach (72 units) and
+fire. The class charge bar pays for it
+(<<cvar.vg_fun_tripmines_charge>> percent of a full bar, default 50;
+the engineer's level-2 skill makes it cheaper, as for the landmine).
+
+*Where it holds:* only on walls of the map itself, not on floors,
+ceilings or steep slopes, not on sky, doors, lifts or other moving
+parts. Straight out from the wall there must be an opposite wall at
+least 16 units and at most <<cvar.vg_fun_tripmines_wire>> units away
+(default 512).
+
+A refused placement costs nothing and says why:
+
+* `Aim at a wall within reach to place the trip mine.`
+* `Trip mines only go on walls, not on floors or ceilings.`
+* `The trip mine cannot be placed here.` (sky, door or other moving part)
+* `No opposite wall within 512 units for the wire.`
+* `Not enough room for the wire here.` (opposite wall closer than 16 units)
+* `You already have 2 trip mines (the limit).` and
+  `Your team already has 6 trip mines (the limit).`
+  (<<cvar.vg_fun_tripmines_per_player>>, <<cvar.vg_fun_tripmines_per_team>>)
+
+[source,console]
+----
+set vg_fun 1                    // then map_restart (vg_fun is latched)
+set vg_fun_tripmines 1          // engineers get a trip mine
+set vg_fun_tripmines_per_team 4 // a little less mine-heavy
+----
+
+<<cmd.vg_funinfo,`/vg_funinfo`>> lists the feature with its limits, for
+example `trip mines (2 per player, 6 per team)`. The `!insanity` switch
+`tripmines` and the *TRIP MINES* button of the admin FUN panel
+(<<admin-fun-panel-war>>) switch it on and off without rcon.
+
+[[fun-mode-tripmines-pliers]]
+==== Arming with the pliers
+
+Since mod v0.17.0 (with <<cvar.vg_fun_tripmines_pliers>>
+`1`, the default) a trip mine follows the stock landmine's rules: a
+freshly placed mine is a *dud*. It hangs on the wall *without a wire*,
+does not beep and never goes off, and the placer reads `Trip mine
+placed - arm it with your pliers.` An engineer of its team switches to
+the *pliers*, aims at the mine and holds fire: the stock pliers cursor
+and progress bar appear with `Arming trip mine...`, and after about one
+second `Trip mine armed.` From then on it works as before: it beeps for
+<<cvar.vg_fun_tripmines_arm>> ms, then the wire appears and is live.
+
+// Animation from https://github.com/vanguardmod/vanguard-media
+// (gifs/fun-modes-trip-mine-pliers.gif, media PR #46); how it was recorded is
+// in gifs/INDEX.md. Development build of the pliers arming (shipped in
+// v0.17.0), rig with one bot only. The PDF shows the still frame.
+ifdef::backend-pdf[]
+.Place the trip mine (no wire yet), arm it with the pliers (progress bar), the wire appears after the arm delay, an enemy bot walks into it. Animation in the HTML/online version.
+image::fun-modes-trip-mine-pliers-still.png[Arming a trip mine with the pliers,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Place the trip mine (no wire yet), arm it with the pliers (progress bar), the wire appears after the arm delay, an enemy bot walks into it
+image::fun-modes-trip-mine-pliers.gif[Arming a trip mine with the pliers]
+endif::[]
+
+[cols="2,3,3,3,1",options="header"]
+|===
+| State | What you see | Teammate's pliers (owner too) | Enemy's pliers | Goes off?
+| *unarmed* (just placed) | the mine, no wire, no beep | *arm* it | defuse it (4 XP) | no
+| *arming* (pliers done) | `Trip mine armed.`, beeping | owner: take it back; others: refused | defuse it | no
+| *live* | the wire | owner: take it back; others: refused | defuse it | yes
+| *triggered* | click, then the blast | too late | too late | –
+|===
+
+* *Who may arm it:* every engineer of the mine's team, not only the
+  owner (the stock landmine only checks the team). The kill still
+  belongs to the owner.
+* *How long:* 12 progress per pliers hit, armed at 250: about one second
+  of holding fire. The engineer's explosives skill level 3 makes it
+  twice as fast. These are the stock landmine's numbers. Arming gives no
+  XP, as for the landmine; the kill pays.
+* *Why the arm delay stays:* the stock landmine also waits two seconds
+  between "armed" and live. The beep tells everyone around that the
+  wire is coming, and the engineer has time to step out of its path.
+* *Right after arming* nobody can defuse the mine for one second (stock
+  landmine rule), so the owner who keeps holding fire does not start
+  taking it back at once.
+* *Nobody arms it:* after 15 seconds the mine is removed and the owner
+  reads `Trip mine: your trip mine was not armed in time and was
+  removed.` A stock landmine nobody arms sinks into the ground after the
+  same time. The charge is not refunded (it is not for the landmine
+  either).
+* *Limits:* an unarmed mine counts towards
+  <<cvar.vg_fun_tripmines_per_player>> and
+  <<cvar.vg_fun_tripmines_per_team>> and the HUD count like an armed one;
+  its slot is free again once it is armed and later defused, defused
+  while unarmed, or removed after the 15 seconds.
+* *Why no wire while unarmed:* a strung wire means "live or about to
+  be". Your own team always sees live wires, so a mine without a wire
+  reads as "not armed yet", and the pliers cursor on it says "arm me". A
+  slack, hanging wire was considered and rejected: from most angles it
+  looks like the live one, and enemies who may see live wires should
+  not learn more about a dud than about an unarmed landmine.
+* *Sounds:* while arming you hear the pliers at work, exactly as with a
+  landmine; when the pliers are done the trip mine's arming beep starts.
+* *The old way:* <<cvar.vg_fun_tripmines_pliers>> `0` makes the mine arm
+  itself <<cvar.vg_fun_tripmines_arm>> ms after placing, as in v0.15.0
+  and v0.16.0. A change applies to mines placed afterwards.
+
+[[fun-mode-tripmines-trigger]]
+==== Wire, blast and defusing
+
+* *Arming.* Once the pliers are done (<<fun-mode-tripmines-pliers>>)
+  the mine beeps for <<cvar.vg_fun_tripmines_arm>> ms (default 2 s);
+  only then does the wire appear and react.
+* *Trigger.* An enemy who touches the armed wire hears a click; after
+  <<cvar.vg_fun_tripmines_delay>> ms (default 0.5 s) the mine explodes.
+  Teammates never trigger it.
+* *Blast.* It is centred on the mine, 4 units in front of the wall,
+  with <<cvar.vg_fun_tripmines_damage>> and
+  <<cvar.vg_fun_tripmines_radius>> (default 250 / 250, the landmine's
+  numbers). Someone who touches a long wire far away from the mine only
+  gets part of it; cover between him and the mine (a crate, a pillar)
+  blocks it as for every explosion.
+* *Taking back and defusing.* The owner takes his armed mine back, an
+  enemy engineer defuses it, armed or not, both with the pliers (the
+  stock disarm cursor and progress bar); the enemy gets the landmine's
+  4 XP. A mine that is already triggered can no longer be defused.
+* *Seeing the wire.* The own team and spectators always see the wire of
+  an armed mine; enemies only with <<cvar.vg_fun_tripmines_wire_visible>>
+  `1` (default). With `0` they have to spot the mine on the wall.
+* *Doors.* The wire is traced again four times a second, so a closing
+  door shortens it.
+* *Pause.* A paused match freezes the arming, the 15 seconds of an
+  unarmed mine and a running trigger delay; the rest continues after
+  the pause.
+* *Gone when* nobody arms it within 15 seconds, the owner leaves or changes team, the feature is switched
+  off (<<cvar.vg_fun_tripmines>> `0` or `!insanity tripmines 0`
+  removes every placed mine) or the map ends.
+
+// Still from https://github.com/vanguardmod/vanguard-media (fun-modes/fun-modes-trip-mine-killfeed.png,
+// media PR #33), mod v0.15.0 release build; the German edition uses the -de variant.
+.A trip mine kill: the kill feed (bottom left) shows the trip mine icon between killer and victim
+image::fun-modes-trip-mine-killfeed.png[Trip mine kill in the kill feed,pdfwidth=80%]
+
+[[fun-mode-tripmines-settings]]
+==== Settings
+
+Every value is clamped to its range and can be set by a map
+(<<fun-mode-map-settings>>).
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Default | Range | What
+| <<cvar.vg_fun_tripmines>> | `0` | `0` – `1` | master switch (needs <<cvar.vg_fun>> `1`); `!insanity tripmines`
+| <<cvar.vg_fun_tripmines_classes>> | `4` | `0` – `31` | *deprecated since v0.16.0, ignored*: trip mines are engineer-only (was a class bitmask)
+| <<cvar.vg_fun_tripmines_arm>> | `2000` | `0` – `10000` | ms from arming (the pliers, or placing with `_pliers 0`) to live (beeping meanwhile)
+| <<cvar.vg_fun_tripmines_wire>> | `512` | `16` – `2048` | longest wire in units (the opposite wall must be closer)
+| <<cvar.vg_fun_tripmines_damage>> | `250` | `1` – `1000` | blast damage at the mine (landmine: 250)
+| <<cvar.vg_fun_tripmines_radius>> | `250` | `16` – `1000` | blast radius (landmine: 250)
+| <<cvar.vg_fun_tripmines_delay>> | `500` | `0` – `5000` | ms from the click to the blast
+| <<cvar.vg_fun_tripmines_per_player>> | `2` | `1` – `20` | placed mines per player (unarmed ones count)
+| <<cvar.vg_fun_tripmines_per_team>> | `6` | `1` – `64` | placed mines per team (unarmed ones count)
+| <<cvar.vg_fun_tripmines_wire_visible>> | `1` | `0` – `1` | enemies see the wire (own team and spectators always do)
+| <<cvar.vg_fun_tripmines_charge>> | `50` | `0` – `100` | percent of the class charge bar one mine costs (`0` = free)
+| <<cvar.vg_fun_tripmines_pliers>> | `1` | `0` – `1` | `1` = an engineer of the team arms a placed mine with the pliers, like a landmine; `0` = it arms itself
+| <<cvar.vg_fun_tripmines_assets>> | read-only | text | own asset files found at map start, `have/total` of the required ones
+|===
+
+Why these defaults: 2 s of arming lets the placer step away and still
+set a trap behind him while retreating; 512 units cover a wide corridor
+or a door frame, not a whole courtyard; 250 / 250 is the stock
+landmine; the 0.5 s click warns an attentive player; two mines per
+player are enough for a front and a back door, six per team (three
+engineers' worth) are not enough to wall off a map; half a charge bar
+is what the landmine costs; arming with the pliers is on by default
+because the project owner wanted the trip mine handled like a landmine.
+
+[[fun-mode-tripmines-assets]]
+==== Asset files and stand-ins
+
+Every piece has its own fallback, so trip mines work on every install
+today and look nicer piece by piece as own files arrive. Server and
+client check the files separately at map start;
+<<cvar.vg_fun_tripmines_assets>> shows how many of the required ones
+the server found.
+
+[cols="2,4,3",options="header"]
+|===
+| Piece | Own file | Stand-in while it is missing
+| World model | `models/vanguard/tripmine/tripmine.md3` with its texture `s-mine.jpg` (ships with v0.16.0) | stock landmine model, standing on the wall (also when the file is there but cannot be loaded)
+| First-person model | `models/vanguard/tripmine/v_tripmine.md3` with an Axis / Allied sleeve skin (ships with v0.16.0) | stock landmine in the landmine hands
+| Wire | `gfx/vanguard/tripwire.tga` (one neutral wire) | the team-coloured rope pair `tripwire_axis.tga` / `tripwire_allies.tga` (ships with v0.15.0), else the stock thin beam tinted steel grey
+| Sounds | `sound/vanguard/tripmine/tripmine_place.wav`, `tripmine_arm.wav`, `tripmine_trigger.wav`, optional `tripmine_defuse.wav` | stock W:ET sounds: door lock clunk, grenade timer tick, dry-fire click, item pickup
+| HUD and kill feed icon | `icons/iconw_tripmine.tga` | the selection icon, else the landmine icon
+| Selection icon | `icons/iconw_tripmine_1_select.tga` (ships with v0.15.0) | landmine selection icon
+| Explosion | none planned | stock landmine blast
+|===
+
+With `developer 1` the server logs placements, refusals and the life
+of each mine (`VG_Tripmine: place ...`, `refuse client=N reason=R`,
+`trigger`, `explode`, `defuse`, `remove`) and once per map the asset
+summary; the client logs which own pieces it found.
+
+// Source: vanguard fun mode Hide 'n Seek (v0.16.0, feat/fun-hns):
+// src/game/bg_vg_hns.c (settings table, round state machine, team
+// assignment, respawn and damage rules, XP and taunt ticks, map winner),
+// src/game/g_vg_fun_hns.c (rounds, infection, taunts, bots, log lines),
+// src/cgame/cg_vg_hns.c (blindfold, status line, banner, radar pings)
+// and docs/VG_FUN_MODE.md "Hide 'n Seek (v0.16.0)". Screenshots from
+// https://github.com/vanguardmod/vanguard-media (fun-modes/fun-modes-hns-*),
+// scaled to 960x540; the German edition uses the -de variants.
+[[fun-mode-hns]]
+=== Hide 'n Seek
+
+Since mod v0.16.0 a fun server can play *Hide 'n Seek* (German players
+read "Verstecken"): one team hides, the other seeks. Switch it on with
+<<cvar.vg_fun_hns>> `1`, `!hns on`, `!insanity hns on` or the
+*HIDE+SEEK* button of the admin FUN panel (<<admin-fun-panel-war>>).
+The mode is {vg-name}'s own: no code, config, map script or text of
+another mod's Hide 'n Seek was used.
+
+[[fun-mode-hns-round]]
+==== A round
+
+. *Hide* (<<cvar.vg_fun_hns_hidetime>>, default 60 s): everybody is
+  respawned. The hiders run off with a *knife* (default,
+  <<cvar.vg_fun_hns_hider_weapon>>) and 10 % more speed. The seekers are
+  *frozen* (no moving, turning or shooting, like the stock match pause)
+  and *blind*: a black screen with the countdown. The server does not
+  even send them the hiders, so a modified client sees nobody either.
+  Nobody can hurt anybody in this phase.
+. *Seek* (<<cvar.vg_fun_hns_seektime>>, default 300 s): the seekers hunt
+  with their class weapons. A hider who dies is *found*; with infection
+  (<<cvar.vg_fun_hns_infect>> `1`, default) he joins the seekers and
+  respawns after 3 s, otherwise he waits for the next round. Dead
+  seekers respawn after <<cvar.vg_fun_hns_seeker_respawn>> ms. Friendly
+  fire is off; hiders can fight back with their knife but cannot pick up
+  weapons.
+. *End* (<<cvar.vg_fun_hns_endtime>>, default 8 s): a banner shows who
+  won. The *seekers* win when every hider is found, the *hiders* when
+  the seek time runs out with one of them alive. The next round starts
+  by itself.
+
+// Hider's view added in the v0.16.0 README sweep (media
+// fun-modes/fun-modes-hns-hide.png, scaled to 960x540) so the chapter
+// shows both sides of the hide phase, not only the blind seeker.
+.A hider during the hide phase: the status line counts down to the seekers' release
+image::fun-modes-hns-hide.png[Hider with knife and countdown,pdfwidth=80%]
+
+.A seeker during the hide phase: black screen, release countdown, number of hiders
+image::fun-modes-hns-blind.png[Seeker blindfold with countdown,pdfwidth=80%]
+
+// Animation from https://github.com/vanguardmod/vanguard-media
+// (gifs/fun-modes-hns-release.gif); how it was recorded is in
+// gifs/INDEX.md. The PDF cannot animate, so it shows the still frame.
+ifdef::backend-pdf[]
+.The blindfold lifts: "SEEK!" and the seekers run off. Animation in the HTML/online version.
+image::fun-modes-hns-release-still.png[Start of the seek phase,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.The blindfold lifts: "SEEK!" and the seekers run off
+image::fun-modes-hns-release.gif[Start of the seek phase]
+endif::[]
+
+Every player sees a status line at the top: his role, the countdown,
+the hiders left. The stock announcer says "prepare" at the hide and
+"fight" at the seek phase; the stock tick counts the last five seconds
+of hiding.
+
+[[fun-mode-hns-teams]]
+==== Who seeks
+
+Roles are teams. The seeking team starts as
+<<cvar.vg_fun_hns_seekerteam>> (Axis) and alternates every round
+(<<cvar.vg_fun_hns_swap>>).
+
+* *Pick mode* (<<cvar.vg_fun_hns_seekers>> `N`, default 2): at every
+  round start N players are moved to the seeking team, everybody else
+  hides. Whoever sought least often on this map is picked first.
+* *Team mode* (<<cvar.vg_fun_hns_seekers>> `0`): everybody keeps his
+  team. Players moved by infection go back to their own team for the
+  next round.
+
+A round needs <<cvar.vg_fun_hns_minplayers>> players and at least one
+hider and one seeker. During a round nobody can switch between Axis and
+Allies (spectator is always allowed). Somebody who joins while the
+hiders hide becomes a hider; later he joins the seekers (pick mode) or
+waits for the next round (a hider in team mode).
+
+*Bots* cannot hide, they run their map goals, but as seekers they do
+exactly the right thing. <<cvar.vg_fun_hns_bots>> `1` (default) makes
+every bot a seeker, `0` kicks them while the mode runs, `2` lets them
+play both roles. Omni-bot's settings are restored afterwards.
+
+[[fun-mode-hns-taunts]]
+==== Taunts, XP and the map
+
+*Taunts against camping* (<<cvar.vg_fun_hns_taunt>>): after
+<<cvar.vg_fun_hns_taunt_start>> seconds of seeking and then every
+<<cvar.vg_fun_hns_taunt_interval>> seconds every hidden hider gives
+himself away, by a sound at his position (bit `1`, the stock rooster,
+<<cvar.vg_fun_hns_taunt_sound>>) and / or a red radar-ping marker with
+the distance on the seekers' screens (bit `2`, for
+<<cvar.vg_fun_hns_ping_time>> ms).
+
+.A seeker right after a taunt: radar pings at the three hiders
+image::fun-modes-hns-radar-ping.png[Radar pings at the hiders,pdfwidth=80%]
+
+*XP* (battle sense): <<cvar.vg_fun_hns_xp_find>> per found hider for
+the seeker, <<cvar.vg_fun_hns_xp_survive>> per
+<<cvar.vg_fun_hns_survive_interval>> seconds a hider survives,
+<<cvar.vg_fun_hns_xp_round>> for every surviving hider of a won round,
+<<cvar.vg_fun_hns_xp_seekwin>> for every seeker when all are found.
+
+*The map.* Objectives cannot end the map while the mode runs. The
+map's timelimit ends it as usual (a seek phase running then counts as a
+hiders' win), or <<cvar.vg_fun_hns_maxrounds>>. The team with more
+round wins is the map winner; a tie keeps the map's own winner. Map
+rotation and campaigns go on as usual.
+
+.Round end banner
+image::fun-modes-hns-round-end.png[The hiders win,pdfwidth=80%]
+
+*Switching it off* cancels the running round, puts every player back on
+the team he had before the first round and gives the hiders their class
+weapons back. Hide 'n Seek writes no other cvar: friendly fire,
+respawn waves and the objective win are overridden in code while it
+runs. Not available in Last Man Standing.
+
+[[fun-mode-hns-admin]]
+==== Admin command and log
+
+`!hns` (permission `insanity`, <<privileges>>) shows the state:
+switch, round, phase, time left, seeking team, hiders left, round wins.
+`!hns on|off` switches the mode like `!insanity hns`, `!hns restart`
+cancels the running round (for example when a hider is stuck in a
+wall); the next one starts after the short pause.
+
+`games.log` gets `VG_HnS:` lines with slots, fixed words and integers
+(never a name): `begin`, `round=N start`, `seek`, `found hider=N
+seeker=N mod=N t=N`, `taunt`, `end winner=hiders|seekers|none
+reason=time|allfound|abort|maptime`, one `score client=N role=...
+finds=N xp=N` line per player and round, and `stop`. Slots map to GUID
+hashes through the `VG_Player:` lines. The full format is in the mod's
+`docs/VG_FUN_MODE.md`.
+
+[[fun-mode-hns-settings]]
+==== Settings
+
+Every value is clamped to its range and, except the taunt sound, can be
+set by a map (<<fun-mode-map-settings>>).
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Default | Range | What
+| <<cvar.vg_fun_hns>> | `0` | `0` – `1` | `1` rounds of hiding and seeking
+| <<cvar.vg_fun_hns_hidetime>> | `60` | `5` – `600` | seconds of the hide phase
+| <<cvar.vg_fun_hns_seektime>> | `300` | `30` – `3600` | seconds of the seek phase
+| <<cvar.vg_fun_hns_endtime>> | `8` | `3` – `60` | seconds between two rounds
+| <<cvar.vg_fun_hns_maxrounds>> | `0` | `0` – `100` | end the map after N rounds, `0` = timelimit only
+| <<cvar.vg_fun_hns_minplayers>> | `2` | `2` – `64` | players needed for a round
+| <<cvar.vg_fun_hns_seekers>> | `2` | `0` – `32` | seekers per round (pick mode), `0` = team mode
+| <<cvar.vg_fun_hns_seekerteam>> | `1` | `1` (Axis) or `2` (Allies) | team that seeks first
+| <<cvar.vg_fun_hns_swap>> | `1` | `0` – `1` | the seeking team alternates every round
+| <<cvar.vg_fun_hns_infect>> | `1` | `0` – `1` | found hiders become seekers
+| <<cvar.vg_fun_hns_found_delay>> | `2000` | `0` – `10000` | ms from a hider's death to "found"
+| <<cvar.vg_fun_hns_seeker_respawn>> | `3000` | `0` – `30000` | ms a dead seeker waits
+| <<cvar.vg_fun_hns_blind>> | `1` | `0` – `1` | seekers see nothing while the hiders hide
+| <<cvar.vg_fun_hns_hider_speed>> | `110` | `50` – `200` | hiders' speed in percent
+| <<cvar.vg_fun_hns_seeker_speed>> | `100` | `50` – `200` | seekers' speed in percent
+| <<cvar.vg_fun_hns_hider_tools>> | `0` | `0` – `1` | hiders keep their class tools
+| <<cvar.vg_fun_hns_hider_weapon>> | `knife` | a weapon-war word (<<cvar.vg_fun_weaponwar>>) or `class` | hiders' loadout
+| <<cvar.vg_fun_hns_seeker_weapon>> | `class` | `class` or a weapon-war word (<<cvar.vg_fun_weaponwar>>) | seekers' loadout
+| <<cvar.vg_fun_hns_taunt>> | `1` | `0` – `3` | taunts, bit 1 sound, bit 2 radar ping
+| <<cvar.vg_fun_hns_taunt_interval>> | `30` | `5` – `300` | seconds between two taunts
+| <<cvar.vg_fun_hns_taunt_start>> | `60` | `0` – `3600` | seconds of seeking before the first taunt
+| <<cvar.vg_fun_hns_taunt_sound>> | `sound/world/rooster.wav` | a path `sound/...wav` or `.ogg` | taunt sound
+| <<cvar.vg_fun_hns_ping_time>> | `3000` | `500` – `10000` | ms a radar ping stays visible
+| <<cvar.vg_fun_hns_xp_find>> | `5` | `0` – `100` | XP per found hider
+| <<cvar.vg_fun_hns_xp_survive>> | `1` | `0` – `100` | XP per survived interval
+| <<cvar.vg_fun_hns_survive_interval>> | `30` | `5` – `600` | seconds per survive interval
+| <<cvar.vg_fun_hns_xp_round>> | `10` | `0` – `100` | XP for every surviving hider of a won round
+| <<cvar.vg_fun_hns_xp_seekwin>> | `2` | `0` – `100` | XP for every seeker when all are found
+| <<cvar.vg_fun_hns_bots>> | `1` | `0` – `2` | Omni-bots `0` kicked, `1` seekers, `2` both
+|===
+
+[[fun-mode-pack-info]]
+=== Which features are on?
+
+On a fun server every player gets a console line when joining, for
+example `Fun mode: weapon war: panzer, low gravity x0.50, health regen
+5/s (details: /vg_funinfo)`. <<cmd.vg_funinfo,`/vg_funinfo`>> repeats
+it at any time; on a cup server it answers that Fun Mode is off.
+Admins see the same list at the end of <<cmd.vg_status>>. Settings
+that the map chose (<<fun-mode-map-settings>>) are named separately,
+for example `(map: weapon war sniper; details: /vg_funinfo)`.
+
+.`/vg_funinfo` on a fun server
+image::fun-modes-vg-funinfo.png[vg_funinfo,pdfwidth=85%]
+
+// Source: vanguard PR #58 (released in v0.11.0):
+// src/game/g_vg_funmap.c (game glue: worldspawn, sidecar, overrides, log),
+// src/game/g_vg_funmap_core.c (whitelist, value check, parser) and
+// docs/VG_FUN_MODE.md "For mappers". Checked with tests/funmap/smoke.sh.
+[[fun-mode-map-settings]]
+=== For map makers
+
+A map can choose its own Fun Mode settings: a weapon-war map that is
+always `sniper`, a moon map with low gravity, a knife arena with
+instagib. Servers in Fun Mode apply them automatically for that map;
+cup servers ignore them. There are two ways to ship them.
+
+[[fun-mode-map-settings-worldspawn]]
+==== Worldspawn keys in the .bsp
+
+Add keys to the map's *worldspawn* entity in your editor (in Radiant:
+select the world, open the entity window), then compile as usual:
+
+[source]
+----
+"vg_fun_weaponwar" "sniper"
+"vg_fun_gravity"   "400"
+----
+
+Stock ETLegacy and other mods ignore keys they do not know, so the map
+stays playable everywhere.
+
+[[fun-mode-map-settings-sidecar]]
+==== Sidecar file for maps you cannot recompile
+
+Put a small text file next to the .bsp *inside the map's pk3*, named
+after the map in lower case: `maps/<mapname>.vgfun`, for example
+`maps/oasis.vgfun`:
+
+[source]
+----
+# moon arena: low gravity, snipers only
+vg_fun_weaponwar sniper
+vg_fun_gravity   200     // plays better than the real moon
+vg_fun_infinitesprint 1
+----
+
+One `key value` per line; the value may be in double quotes. Blank
+lines and `#` or `//` comments are allowed, also after the value. A
+line the server does not accept is skipped and logged with its line
+number; the other lines still apply. At most 8 KB.
+
+If the .bsp and the sidecar set the same key, the *sidecar wins*, so a
+sidecar can correct a map that is already released. Server operators
+can give any map fun settings the same way, with their own sidecar in a
+pk3 or in `<fs_homepath>/vanguard/maps/`.
+
+[[fun-mode-map-settings-keys]]
+==== Which keys a map may set
+
+Only Fun Mode game-play settings: every `vg_fun_*` cvar from
+<<_locked_sub_cvars>> (fall damage, double jump, fast reload, throwing
+knives and all features above, including <<cvar.vg_fun_gravity>>;
+not the `vg_fun_sprees_sound_*` paths, which sounds play is the
+operator's choice).
+Values must be 1 to 31 characters of `A-Z a-z 0-9 . + -`; numbers are
+limited to the same ranges as the cvars. To switch a weapon war off
+for your map, write `vg_fun_weaponwar off`; empty values are refused.
+Write a party-panzer pattern (<<fun-mode-party-panzer>>) with `+`
+between the rows, because `/` is not allowed in a value:
+`vg_fun_partypanzer_pattern 010+111+010`.
+The Venom settings (<<fun-mode-venom-settings>>) are map keys too;
+the read-only <<cvar.vg_fun_venom_available>> is not. The same holds for
+the trip mine settings (<<fun-mode-tripmines-settings>>, since v0.15.0):
+map keys, except the read-only <<cvar.vg_fun_tripmines_assets>>. The
+Hide 'n Seek settings (<<fun-mode-hns-settings>>, since v0.16.0) are map
+keys too, except <<cvar.vg_fun_hns_taunt_sound>>.
+
+A map can *never* set <<cvar.vg_fun>> itself (it cannot turn a cup
+server into a fun server), <<cvar.vg_fun_mapsettings>> (the operator's
+switch) or any other cvar (`g_*`, `sv_*`, passwords and so on). Such
+keys are refused and logged. Upper or lower case does not matter.
+
+[[fun-mode-map-settings-server]]
+==== What the server does with them
+
+* *Only in Fun Mode.* With <<cvar.vg_fun>> `0`, map settings are ignored
+  completely, and the log says so.
+* *For this map only.* The map's values take the place of the cvars
+  while the map runs. The operator's own cvars are never written, and
+  nothing ends up in `etconfig_server.cfg`. The next map (or a
+  `map_restart`) starts from that map's own keys, so nothing has to be
+  restored.
+* *The operator decides.* <<cvar.vg_fun_mapsettings>> `0` ignores all
+  map settings, at once and without a restart. If the operator changes
+  one of the overridden cvars during the map (for example
+  `rcon vg_fun_weaponwar panzer`), his value wins for the rest of that
+  map; the other map settings stay.
+* *Logged.* At map start the console and the game log get one line:
++
+[source,console]
+----
+VG_FunMap: map oasis settings applied for this map: vg_fun_weaponwar=sniper vg_fun_gravity=400 (from worldspawn + maps/oasis.vgfun)
+----
++
+or `... - ignored: cup mode (vg_fun 0)` / `... - ignored: vg_fun_mapsettings 0`.
+Refused keys get their own line, for example
+`VG_FunMap: maps/oasis.vgfun line 5: "vg_fun" ignored: not a map-settable fun setting`.
+* *Visible to players.* The join line ends with
+  `(map: weapon war sniper, gravity 400; details: /vg_funinfo)`,
+  <<cmd.vg_funinfo,`/vg_funinfo`>> adds `Set by this map (oasis): ...`
+  and <<cmd.vg_status>> shows a `Map settings:` line.
+* *Client prediction* works as with values the operator sets.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (console/console-fun-join-map-gravity.png); see its INDEX.md.
+.The join line names the value the map set
+image::console-fun-join-map-gravity.png[Join line with map settings,pdfwidth=85%]
+
+// Animation from https://github.com/vanguardmod/vanguard-media (gifs/fun-modes-map-gravity.gif); how it was
+// recorded is in gifs/INDEX.md (mod v0.11.1 release, oasis, Omni-bots).
+// The PDF cannot animate, so it shows the still frame (fun-modes-map-gravity-still.png).
+ifdef::backend-pdf[]
+.Map settings: a sidecar with `vg_fun_gravity 150` against stock gravity Animation in the HTML/online version.
+image::fun-modes-map-gravity-still.png[Map gravity,pdfwidth=100%]
+endif::[]
+ifndef::backend-pdf[]
+.Map settings: a sidecar with `vg_fun_gravity 150` against stock gravity
+image::fun-modes-map-gravity.gif[Map gravity]
+endif::[]
+
+[[fun-mode-map-settings-no-script]]
+==== Why there is no mapscript command
+
+A `.script` action such as `vg_fun weaponwar sniper` was left out on
+purpose: ETLegacy stops loading a map whose script uses an action it
+does not know, so such a map would no longer start on stock ETLegacy or
+any other mod. Worldspawn keys and the sidecar file are simply ignored
+there.
+
+[[fun-mode-map-settings-testing]]
+==== Testing your map
+
+Start a local server with `vg_fun 1`, load the map and look for the
+`VG_FunMap:` line in the console, or type `/vg_funinfo` in the game. To
+try worldspawn keys without recompiling, use the stock ETLegacy entity
+override: a copy of the map's entities as `maps/<mapname>.ent` next to
+the .bsp is loaded instead of the entities inside it.
+
+// Source of truth: vanguard docs/CVAR_RULES.md (v0.9.0) and the rule file
+// etmain/configs/vanguard_cvarrules_cup.cfg. The rule tables below follow
+// CVAR_RULES.md in substance; when the mod changes a rule, update them
+// from there. Note the default trigger is the *netcode* profile
+// (vanguard_netcode_profile cup), not vg_fun: a Fun Mode server can run
+// the cup netcode profile and then gets the rules too. (Section id kept
+// as "cup-cvar-rules" because ids are public URLs.)
+[[cup-cvar-rules]]
+== Client cvar rules (cup servers)
+
+From v0.8.1 a server with <<cvar.vanguard_netcode_profile>> `cup`
+applies a vetted set of 30 restrictions on client cvars on every map
+load. The rules are in `configs/vanguard_cvarrules_cup.cfg` inside the
+mod PK3; every rule there has a comment with its reason.
+
+The mechanism is {etl-name}'s, the "mod-side `sv_cvar`" that {vg-name}
+inherits from the {etl-name} game code: the server command
+`sv_cvar <cvar> <mode> <value1> [<value2>]` adds a rule, `sv_cvarempty`
+removes all rules, the whole set travels to every client in one
+configstring (`CS_SVCVAR`), and the client checks its values every
+frame. {vg-name} adds the rule set, re-applies it on every map, and
+guards the configstring's byte limit. The modes are `EQ` (equal), `GE`
+/ `LE` (at least / at most), `IN` / `OUT` (inside / outside a range)
+and `WB` (bit is set).
+
+[IMPORTANT]
+====
+The rules are **honest-client enforcement**: the player's own game
+polices itself. They stop old configs, accidents and naive scripts, not
+a modified client. They are not a {wg-name} detection. The server only
+sees and logs violations of `rate` and `snaps` (since v0.9.0, see
+<<cup-cvar-rules-violations>>).
+====
+
+[[cup-cvar-rules-switch]]
+=== Turning the rules on and off
+
+// Precedence of the cup client cvar rules; applied from g_vanguard.c on
+// every cup map load.
+[cols="2,3",options="header",frame=all]
+|===
+| Setting | Effect
+
+| `vanguard_netcode_profile cup` + <<cvar.vanguard_cup_cvarrules>> `1` (default)
+| The `cup` set on **every** map load and `map_restart`.
+
+| `vanguard_netcode_profile cup` + `vanguard_cup_cvarrules 0`
+| Cup profile without the rules, from the next map.
+
+| `vanguard_netcode_profile public` or `custom`
+| No rules.
+
+| `rcon exec configs/vanguard_cvarrules_cup.cfg`
+| Apply the shipped set by hand, on any profile. Lasts until the next map
+  load; no measurement, no log line.
+
+| `sv_cvar` lines in the `init` block of a `.config` file (`g_customConfig`)
+| Applied on every map. They run before the cup set, so both combine; for
+  the same cvar the cup set wins.
+
+| `rcon sv_cvarempty`
+| Remove **all** rules for the current map only (including those of a `.config`).
+|===
+
+A change to `vanguard_cup_cvarrules` or the netcode profile takes effect
+at the next map or `map_restart`. At map load the console shows whether
+the cup set is applied:
+
+[source]
+----
+VG_Netcode: applying cup client cvar rules (configs/vanguard_cvarrules_cup.cfg)
+----
+
+Without the rules the console shows
+`VG_Netcode: cup client cvar rules disabled (<reason>)`, for example
+`(profile is not cup)` or `(vanguard_cup_cvarrules 0)`.
+
+[WARNING]
+====
+An `exec configs/vanguard_cvarrules_cup.cfg` in `server.cfg` is **not
+enough**. The rules live in the game module's per-map state, which is
+wiped on every map load, so such an exec only covers the first map (and
+fails before the first map, when the game module is not loaded yet).
+That is why the mod re-applies the cup set on every map load when the
+cup netcode profile and <<cvar.vanguard_cup_cvarrules>> are on; for a
+custom set, use a `.config` file instead of an `exec`.
+====
+
+The rule file does not call `sv_cvarempty`. Rules from a `.config` (for
+example the four network rules of {etl-name}'s default
+`defaultpublic.config`) stay, and a rule for the same cvar is replaced
+by the cup rule: `snaps EQ 20` from `defaultpublic.config` becomes
+`snaps EQ 40`.
+
+[[cup-cvar-rules-violations]]
+=== What happens on a violation
+
+* A value outside a rule is **silently set back** to a compliant value,
+  every frame. No kick, no warning, no message to the player.
+* For these rules the server does not learn about the change at all.
+* When the player disconnects, their own values are restored (console:
+  `Restoring CVARS forced by server`).
+* Latched renderer cvars (`r_mapOverBrightBits`, `r_subdivisions`,
+  `r_colorMipLevels`) are set, but only take effect after the player's
+  next `vid_restart`; until then the console shows
+  `latched: "<value>"`.
+
+[[cup-cvar-rules-table]]
+=== The rules
+
+**A. Tripwires.** A stock {etl-name} client cannot change these at all
+(they are cheat-protected while `sv_cheats` is `0`), so honest players
+never notice them. They are there for a later version that reports
+clients still showing them off their default -- only a modified engine
+or memory patching can do that.
+
+[cols="2,3",options="header",frame=all]
+|===
+| Rule | Why
+
+| `r_drawworld EQ 1`, `r_drawentities EQ 1`
+| world off / models only is a wallhack
+
+| `r_showtris EQ 0`, `r_shownormals EQ 0`
+| wireframe overlays draw players through walls
+
+| `r_lightmap EQ 0`, `r_ambientScale EQ 0.5`
+| full-bright and lighting changes remove the shadows players hide in
+
+| `r_nocull EQ 0`, `r_novis EQ 0`, `r_lockpvs EQ 0`, `r_clear EQ 0`
+| visibility debug switches reveal geometry behind walls
+
+| `r_znear EQ 3`, `r_zfar EQ 0`
+| near-plane abuse looks through walls while leaning ({etl-name} chose `3` "because of lean/fov cheats")
+
+| `r_drawfoliage EQ 1`
+| foliage off removes cover on outdoor maps
+|===
+
+**B. Visual advantage.** A stock client may change these.
+
+[cols="2,3",options="header",frame=all]
+|===
+| Rule | Why
+
+| `r_mapOverBrightBits LE 2`
+| `3` brightens every lightmap and dark corner (latched)
+
+| `r_lodCurveError GE 60`, `r_subdivisions IN 1 20`
+| coarse curves open see-through gaps (values from {etl-name}'s `legacy1.config`; `r_subdivisions` is latched)
+
+| `r_colorMipLevels EQ 0`
+| debug mip colouring makes distant models stand out (latched)
+
+| `cg_shadows LE 1`
+| only off and blob shadows; `LE`, not `IN 0 1` (see <<cup-cvar-rules-pitfalls>>)
+
+| `cg_fov IN 75 130`
+| a very wide field of view is a peripheral-vision advantage
+
+| `r_picmip LE 2`
+| **not active** (commented out in the file): the engine already clamps picmip to 0-3, and low-detail textures are a long-standing player preference
+|===
+
+**C. Network and input.**
+
+[cols="2,3",options="header",frame=all]
+|===
+| Rule | Why
+
+| `snaps EQ 40`
+| matches the `sv_fps 40` of the cup profile
+
+| `rate IN 25000 45000`, `cl_maxpackets IN 100 125`, `com_maxfps IN 40 250`
+| fair, stable netcode (values from `legacy1.config`); `com_maxfps 0` (unlimited) becomes `40`
+
+| `cl_timenudge EQ 0`
+| a negative nudge extrapolates other players
+
+| `cl_freelook EQ 1`, `cl_yawspeed EQ 0`, `cl_pitchspeed EQ 0`
+| blocks keyboard-turn scripts (instant 180° turns)
+
+| `m_pitch OUT -0.015 0.015`
+| a tiny vertical sensitivity damps recoil; inverted mice (negative values) stay allowed, a value inside the band becomes about `0.0151`
+
+| `m_yaw IN -0.022 0.022`
+| stops turn-macro sensitivities
+
+| `cg_autoAction WB 1`
+| every client records a demo of each match (evidence for disputes); the other `cg_autoAction` bits stay the player's choice
+|===
+
+The whole set takes 633 of the 1024 bytes the configstring allows.
+
+[[cup-cvar-rules-custom]]
+=== Your own rules
+
+Do **not** edit the file inside the PK3: that changes the PK3's
+checksum, which every client has to match. To use your own rules, put
+your `sv_cvar` lines into the `init` block of a `.config` file
+(`g_customConfig`); they are applied on every map. To run a cup server
+without the shipped set, set <<cvar.vanguard_cup_cvarrules>> to `0` and
+supply your own rules that way.
+
+[[cup-cvar-rules-pitfalls]]
+=== Pitfalls when writing rules
+
+* **`0` means "no bound" in `IN` and `OUT`.** `IN 0 1` does not stop
+  `-1`. Whenever a bound would be `0`, use `GE` or `LE` instead (as the
+  `cg_shadows` rule does).
+* **Byte limit.** The whole rule set is one string of at most 1024
+  bytes (`CS_SVCVAR`). From v0.8.1 the server warns once when the set
+  grows past 960 bytes, and **drops** a rule that does not fit, naming
+  the cvar, instead of silently breaking the whole set:
++
+[source]
+----
+sv_cvar: WARNING client cvar rules use <n> of 1024 bytes (CS_SVCVAR) - nearly full, further rules may be dropped.
+sv_cvar: WARNING rule for <cvar> dropped - CS_SVCVAR would exceed 1024 bytes. Remove rules or use a smaller set.
+----
++
+This applies to every `sv_cvar` use. The cup file together with a full
+{etl-name} competition `.config` (30-38 rules of its own) can hit the
+limit.
+* **`EQ` compares strings.** Write the value exactly as the engine
+  stores its default (`0.5`, not `.5`).
+* **No spaces in values.**
+* **Only cvars that exist in {etl-name}.** Cvars from the vanilla
+  {et-name-abbr} era (`r_ati_*`, `r_nv_*`, `r_depthbits`, ...) produce
+  false violations on {etl-name} clients.

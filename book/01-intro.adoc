@@ -1,0 +1,138 @@
+[[intro]]
+= Introduction
+
+[[_about_vanguardmod]]
+== About {vg-name}
+
+{vg-name} is a fresh, ground-up game modification for {et-name}, built as a
+{etl-name} mod and **not** a fork or a rebrand of an existing mod. While the
+mod takes inspiration from the ecosystem of community classics
+({mod-noquarter}, {mod-jaymod}, {mod-silent}, {mod-etpub}, {mod-etpro},
+{mod-nitmod}), it is a distinct project with its own goals:
+
+* A precise, modern hit-detection model based on multi-region capsules
+  (see <<multiregion-hitbox>>) instead of the legacy axis-aligned bounding box.
+* A clean separation between **Cup Mode** — strict, orthodox, ESL-ready — and
+  **Fun Mode** — the playful public-server feature set
+  (see <<cup-vs-fun-mode>>).
+* An integrated, server-side anti-cheat — {wg-name} — with a centralised global
+  ban list (see <<global-banlist>>).
+* A first-party companion website at {vg-website} for live server stats,
+  player profiles, rankings, and a public ban list. Every page exists in
+  English (`/en/...`) and German (`/de/...`):
+** downloads of the mod, this manual and the config builder:
+   {vg-website}/en/downloads
+** news and release notes of the mod, the manual and the config builder:
+   {vg-website}/en/news
+** the server list: {vg-website}/en/servers. Verified, listed servers show
+   their game address (`ip:port`) with a copy button and a *Connect* link
+   (`et://ip:port`) that starts the {et-name-abbr} client and joins directly.
+** the leaderboards: {vg-website}/en/leaderboard (see <<cup-vs-fun-mode>>)
+** player profiles at `/<locale>/players/<number>`
+** the public ban list: {vg-website}/en/bans (see <<global-banlist>>)
+** clans: {vg-website}/en/clans (see <<website-clans>>)
+** your account -- profile, two-factor sign-in, linked player, clan:
+   {vg-website}/en/account (see <<website-account>>)
+** this manual online, one page per chapter: {vg-website}/en/docs
+** the issue trackers of the mod, the manual and the server tools (see
+   <<help>>)
+** for server operators, the server admin panel:
+   {vg-website}/server-admin
+
+[[_about_this_manual]]
+== About this manual
+
+This manual is generated from AsciiDoc sources hosted at {vg-docs-repo}. Bug
+reports, typos, and pull requests are welcome.
+
+The manual is structured for three primary audiences:
+
+Server admins::
+  Chapters 2–3 cover installation and server administration. Chapters 6–7
+  are the day-to-day reference (cvars and server console commands).
+
+Competitive players::
+  Chapters 4–5 explain the hit-detection model and the orthodox cup ruleset
+  enforced when `vg_fun 0` is active.
+
+Migrating admins::
+  Chapter 9 maps cvars and commands from {mod-jaymod}, {mod-noquarter},
+  {mod-silent}, and {mod-etpub} to their {vg-name} equivalents.
+
+Players and clan leaders::
+  Chapter 10 covers the website account, linking your in-game player and
+  clans.
+
+The manual can also be read online, one page per chapter, at
+{vg-website}/en/docs.
+
+[[_conventions]]
+== Conventions
+
+Throughout this manual:
+
+* Console input is shown in a fixed-width listing. The prompt indicates the
+  source: `]` for the in-game client console, `$` for the dedicated server
+  console (no prompt for rcon, since rcon-from-client carries the `/rcon`
+  prefix).
+* Cvar names are linked to their reference page on first use in each chapter,
+  e.g. <<cvar.vg_fun>>.
+* {vg-name} command names link to their reference page, e.g.
+  <<cmd.vg_status>>.
+* `UPPERCASE` placeholders inside listings indicate values you must substitute
+  (e.g. `SLOT`, `PASSWORD`).
+
+.Example: client-console command
+[source,console]
+----
+] /rcon vg_fun 1
+----
+
+.Example: server-console command
+[source,console]
+----
+$ vg_fun 1
+----
+
+[NOTE]
+====
+This is a note. Notes contain useful side information.
+====
+
+[WARNING]
+====
+This is a warning. Warnings highlight things that, if ignored, will cause
+incorrect server behaviour or unfair gameplay.
+====
+
+// One website tracker project per public repo (docs, vanguard,
+// server-tools; routes /<locale>/tracker/<project>). Reading is public;
+// reporting and commenting need a signed-in account with a verified
+// e-mail address (routes/web.php, auth + verified). GitHub stays listed
+// for people who prefer it.
+[[help]]
+== Where to get help
+
+Issues can be reported on the website's issue trackers or on GitHub.
+Anyone can read the trackers; reporting and commenting need an account
+with a verified e-mail address.
+
+[cols="1,2,2",options="header",frame=all]
+|===
+| Topic | Website tracker | GitHub
+
+| The mod
+| {vg-website}/en/tracker/vanguard
+| {vg-repo}/issues
+
+| This manual
+| {vg-website}/en/tracker/docs
+| {vg-docs-repo}/issues
+
+| Server tools (config builder)
+| {vg-website}/en/tracker/server-tools
+| {vg-tools-repo}/issues
+|===
+
+* Manual online: {vg-website}/en/docs
+* Community:     {vg-website}

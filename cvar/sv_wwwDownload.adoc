@@ -1,0 +1,40 @@
+[[cvar.sv_wwwDownload,`sv_wwwDownload`]]
+=== sv_wwwDownload
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0` (disabled)
+| Type          | bool (`0` or `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | Engine ({et-name} / {etl-name})
+| In cup mode   | tunable
+| Scope         | server
+|===
+
+Enables the HTTP-redirect path of the auto-download system. When `1`,
+the server tells a missing-pak client to fetch the file from the URL at
+<<cvar.sv_wwwBaseURL>> over HTTP or HTTPS, instead of streaming it through
+the slow UDP in-protocol channel. Setup guide: <<fastdl>>.
+
+This requires <<cvar.sv_allowDownload>> = `1` and a working
+<<cvar.sv_wwwBaseURL>>. If the HTTP fetch fails, the client falls back
+to the normal UDP download from the server (unless `sv_wwwFallbackURL`
+is set, which sends it to a web page instead and quits its game).
+
+[[_examples_23]]
+==== Examples
+
+.Public server with HTTP mirror
+[source]
+----
+set sv_allowDownload  1
+set sv_wwwDownload    1
+set sv_wwwBaseURL     "https://dl.example.org"
+----
+
+[[_see_also_76]]
+==== See also
+
+* <<cvar.sv_wwwBaseURL>>
+* <<cvar.sv_wwwDlDisconnected>>
+* <<cvar.sv_allowDownload>>

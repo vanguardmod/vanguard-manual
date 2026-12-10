@@ -1,0 +1,48 @@
+// Source: vanguard fun mode, trip mines (v0.15.0):
+// src/game/bg_vg_tripmine.c (vg_tm_settings: names, defaults, clamps;
+// gate, wall and wire verdicts, limits, asset list),
+// src/game/g_vg_fun_tripmine.c (registration: CVAR_ARCHIVE through the
+// fun registry, placement, trigger, defuse) and docs/VG_FUN_MODE.md
+// "Trip mines (v0.15.0)". Defaults and ranges are copied from the
+// settings table, which is the only place the game reads them from.
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_tripmines_classes,`vg_fun_tripmines_classes`]]
+=== vg_fun_tripmines_classes
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `4`
+| Typ          | int (Bitmaske)
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; Stolperdraht-Minen sind aus, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | `0` – `31` (begrenzt)
+| Seit         | v0.15.0
+| Bereich      | Server
+|===
+
+*Seit v0.16.0 veraltet und ohne Wirkung.* Die Stolperdraht-Mine gibt es nur für Pioniere: Sie liegt auf der Landminen-Taste, das Limbo-Menü zeigt sie in der Ausrüstung des Pioniers, und nur Pioniere tragen die Zange, mit der man eine Mine wieder einsammelt oder eine gegnerische entschärft. Die Cvar ist weiter mit altem Standardwert und Wertebereich registriert, damit vorhandene Configs und Map-Einstellungsdateien, die sie setzen, ohne Fehler laden; ihr Wert ändert nichts. Steht sie bei eingeschalteten Stolperdraht-Minen auf etwas anderem als `4`, schreibt der Server einmal pro Map ins Log:
+
+[source,console]
+----
+VG_Tripmine: vg_fun_tripmines_classes 0 is deprecated and ignored - trip mines are engineer-only
+----
+
+Entferne sie aus deinen Configs. In v0.15.0 war sie die Klassen-Bitmaske (`0` alle Klassen; `1` Soldat, `2` Sanitäter, `4` Pionier, `8` Field Ops, `16` Covert Ops; Standard `4`).
+
+Mehr dazu in <<fun-mode-tripmines>>.
+
+[[vg_fun_tripmines_classes-example]]
+==== Beispiel
+
+[source,console]
+----
+// nothing to set: delete this line from old configs
+// set vg_fun_tripmines_classes 4
+----
+
+[[vg_fun_tripmines_classes-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_tripmines>>

@@ -1,0 +1,11 @@
+build/
+.bundle/
+vendor/
+*.swp
+*.swo
+.DS_Store
+.idea/
+.vscode/
+
+# WSL/Windows artefacts
+*:Zone.Identifier

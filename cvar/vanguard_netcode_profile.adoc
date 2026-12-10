@@ -1,0 +1,68 @@
+[[cvar.vanguard_netcode_profile,`vanguard_netcode_profile`]]
+=== vanguard_netcode_profile
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `public`
+| Type          | string (`public`, `cup`, `custom`)
+| Flags         | `CVAR_LATCH`, `CVAR_ARCHIVE`, `CVAR_SERVERINFO`
+| Since         | v0.5.0
+| Scope         | server
+|===
+
+Selects the netcode preset that {vg-name} applies at every map start.
+The cvar is latched: a change takes effect on the next map load.
+
+`public` *(default)*::
+  {vg-name} changes nothing; engine defaults apply (`sv_fps 20`).
+
+`cup`::
+  Sets <<cvar.sv_fps>> to `40` and re-asserts `g_antilag 1` and
+  `g_antiwarp 1`, then reads each value back. A value the host refused
+  to change is reported with a `VG_Netcode: WARNING` line. At `sv_fps 40`
+  the lag-compensation history is 1 s instead of 2 s (see
+  <<multiregion-hitbox>>).
++
+// v0.8.1 (vanguard MOD-11): the cup branch also execs the shipped
+// sv_cvar rule set, every map load, unless vanguard_cup_cvarrules is 0.
+From v0.8.1 the `cup` profile also applies the client cvar rules of
+<<cup-cvar-rules>> on every map load and `map_restart`, unless
+<<cvar.vanguard_cup_cvarrules>> is `0`.
+
+`custom`::
+  {vg-name} does not touch `sv_fps`, `g_antilag` or `g_antiwarp`; the
+  values from `server.cfg` apply. Use this on hosts that lock `sv_fps`,
+  or for cup rulesets that require `sv_fps 20`.
+
+Any other value behaves like `public`.
+
+At map start the console prints `VG_Netcode: profile=<value>`, followed
+for `cup` by one `VG_Netcode: applied <cvar>=<value>` line per cvar.
+The client cvar rules then report with `VG_Netcode: applying cup client
+cvar rules (...)` or `VG_Netcode: cup client cvar rules disabled (...)`
+lines.
+
+[[_examples_5]]
+==== Examples
+
+.Cup server, in `server.cfg`
+[source,console]
+----
+set vanguard_netcode_profile "cup"
+----
+
+.Host that locks `sv_fps`
+[source,console]
+----
+set sv_fps 40
+set g_antilag 1
+set g_antiwarp 1
+set vanguard_netcode_profile "custom"
+----
+
+[[_see_also_20]]
+==== See also
+
+* <<cvar.sv_fps>>
+* <<cvar.vanguard_cup_cvarrules>> -- client cvar rules of the `cup` profile (v0.8.1).
+* <<multiregion-hitbox>> — lag compensation and the netcode profiles.

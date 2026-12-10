@@ -1,0 +1,78 @@
+= VanguardMod Manual
+wahke <https://wolffiles.eu>
+{vg-version}, {docdate}
+:title-logo-image: image:logo.png[pdfwidth=4in,align=center]
+:doctype:           book
+:lang:              en
+:toc:               left
+:toclevels:         3
+:sectnums:
+:sectnumlevels:     3
+:icons:             font
+:source-highlighter: rouge
+:rouge-style:       monokai
+:experimental:
+:imagesdir:         ../images
+:chapter-signifier: Chapter
+:appendix-caption:  Appendix
+:figure-caption:    Figure
+:table-caption:     Table
+:example-caption:   Example
+:listing-caption:   Listing
+:xrefstyle:         short
+
+include::attributes.adoc[]
+
+[preface]
+[[_preface]]
+== Preface
+
+This is the official manual for {vg-name} v{vg-version}.
+
+{vg-name} is a competitive-focused modification for {et-name} ({et-name-abbr}),
+built on the {etl-name} runtime. It targets ESL cup play and modern public
+servers with a strong, military-toned identity.
+
+This manual is the canonical reference for server administrators, competitive
+players, and contributors. It is updated alongside every mod release and is
+shipped both as a standalone GitHub Release at {vg-docs-repo} and bundled
+inside every server ZIP from {vg-repo}.
+
+[NOTE]
+====
+{vg-name} is currently in **Alpha** (v0.x.x). Cvars, commands, and behaviours
+documented here may change between alpha releases. v1.0.0 will mark the
+**Beta** milestone with a stable cvar contract.
+====
+
+include::01-intro.adoc[leveloffset=+1]
+include::02-installation.adoc[leveloffset=+1]
+include::03-server-admin.adoc[leveloffset=+1]
+include::04-multiregion-hitbox.adoc[leveloffset=+1]
+include::05-cup-vs-fun-mode.adoc[leveloffset=+1]
+include::06-cvars.adoc[leveloffset=+1]
+include::07-commands.adoc[leveloffset=+1]
+include::08-global-banlist.adoc[leveloffset=+1]
+include::09-migration.adoc[leveloffset=+1]
+// Chapter 10 comes after Migration so the existing chapter numbers that
+// the book and the website refer to (e.g. "Chapter 9") stay the same.
+include::10-website.adoc[leveloffset=+1]
+
+// Appendices come after the last chapter; the [appendix] style is set inside
+// each appendix file, so only the include goes here.
+include::appendix-a-server-tools.adoc[leveloffset=+1]
+
+// Appendix B: the generated reference (cvar/command tables built from the
+// mod source by tools/gen_reference.py). The build passes the generated
+// file with `-a vg-reference=<absolute path>` (Makefile: `make reference`,
+// then `make html`/`pdf`/`site`). Attributes set on the command line win
+// over this entry, so without a generated file the committed placeholder
+// below is used and the book still builds offline and warning-free.
+:vg-reference: appendix-b-generated-reference-stub.adoc
+include::{vg-reference}[leveloffset=+1]
+
+// Appendix C: every ETLegacy server cvar, grouped like the Config Builder's
+// tabs. Hand-maintained; tools/gen_reference.py checks it against the mod
+// source (names and defaults) and links its rows from Appendix B. After
+// Appendix B so the existing appendix letters stay the same.
+include::appendix-c-etl-server-cvars.adoc[leveloffset=+1]

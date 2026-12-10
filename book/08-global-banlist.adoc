@@ -1,0 +1,71 @@
+[[global-banlist]]
+= Global ban list
+
+{vg-name} servers enforce a signed *global ban list*. Players banned for
+cheating (global bans come from {wg-name}, the {vg-name} anti-cheat) are
+refused on every server that runs the list. This chapter is the
+operator's view: how to switch the list on, where it lives on disk, and
+how to refresh it. It does not describe how bans are decided.
+
+[[global-banlist-how]]
+== How it works on your server
+
+The mod carries the public key of the list and, on every map start,
+reads a *signed list file from disk* and checks its Ed25519 signature,
+its expiry and its serial before it trusts it. Only a correctly signed,
+unexpired list whose serial is at least as high as the last one is used,
+so the file needs no secure transport. A listed player is refused at
+connect with a ban message (see below); a player already on the server
+is removed when a newly loaded list lists them.
+
+The list holds only SHA-256 hashes of player GUIDs and public ban ids --
+no names, no IP addresses, no reasons. Nothing about your server's
+players ever leaves the server.
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Cvar       | <<cvar.vg_banlist>> (`1` = on, the default)
+| Serverinfo | <<cvar.vg_bl>> (serial of the enforced list)
+| Commands   | <<cmd.vg_banlist_status>>, <<cmd.vg_banlist_refresh>>
+| On disk    | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`)
+|===
+
+[[global-banlist-refresh]]
+== Refreshing the list
+
+The public mod does not download anything itself. To update the list,
+fetch the signed file from {vg-website} into the mod's home path and
+tell the server to re-read it:
+
+[source,console]
+----
+curl -fsSL https://vanguardmod.com/banlist.txt    -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
+curl -fsSL https://vanguardmod.com/banlist.serial -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.serial"
+----
+
+Then, on the server console or over rcon:
+
+[source,console]
+----
+vg_banlist_refresh
+----
+
+<<cmd.vg_banlist_status>> shows which list is enforced, how many entries
+it has and when it expires. A convenient way to keep servers current is
+a cron job that runs the two downloads and then sends
+`vg_banlist_refresh` over rcon.
+
+[[global-banlist-banned-view]]
+== What a banned player sees
+
+A banned player is refused at connect with one of:
+
+[source]
+----
+Banned from all VanguardMod servers. Ban ID WG-XXXX-XXXX. Appeal: https://vanguardmod.com/bans/WG-XXXX-XXXX
+Banned from this server until <YYYY-MM-DD HH:MM> UTC. Ban ID WG-XXXX-XXXX. Appeal: https://vanguardmod.com/bans/WG-XXXX-XXXX
+----
+
+[[appeals]]
+The ban id (`WG-XXXX-XXXX`) identifies the ban on the appeal page; it is
+not a cvar or a command. Appeals are handled on {vg-website}.

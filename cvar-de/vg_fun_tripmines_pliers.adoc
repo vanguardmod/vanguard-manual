@@ -1,0 +1,45 @@
+// Source: vanguard fun mode, trip mines, pliers arming (vanguard PR
+// feat/tripmine-pliers-arm, mod v0.17.0):
+// src/game/bg_vg_tripmine.c (vg_tm_settings last row: name, default,
+// clamp; vg_TM_State / vg_TM_PliersAction / vg_TM_ArmStep /
+// vg_TM_UnarmedExpired: the life cycle and the stock landmine numbers),
+// src/game/g_vg_fun_tripmine.c (placement, pliers, unarmed timeout) and
+// docs/VG_FUN_MODE.md "Arming with the pliers (v0.17.0)". Defaults and
+// ranges are copied from the settings table, which is the only place
+// the game reads them from.
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_tripmines_pliers,`vg_fun_tripmines_pliers`]]
+=== vg_fun_tripmines_pliers
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `1`
+| Typ          | int (0/1)
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; Stolperdraht-Minen sind aus, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | `0` – `1` (begrenzt)
+| Seit         | v0.17.0
+| Bereich      | Server
+|===
+
+Ob eine angebrachte Stolperdraht-Mine mit der Zange scharf gemacht werden muss, wie eine Landmine. `1`: Die Mine ist ein Blindgänger (kein Draht, geht nie los), bis ein Pionier ihres Teams etwa eine Sekunde die Zange auf sie hält (normaler Zangen-Cursor und Fortschrittsbalken, doppelt so schnell mit der Sprengstoff-Fertigkeit Stufe 3); dann läuft das Piepen von <<cvar.vg_fun_tripmines_arm>> und der Draht wird aktiv. Eine Mine, die niemand scharf macht, wird nach 15 Sekunden entfernt und zählt bis dahin zu <<cvar.vg_fun_tripmines_per_player>> und <<cvar.vg_fun_tripmines_per_team>>. Gegner können sie in jedem Zustand entschärfen. `0`: Die Mine wird <<cvar.vg_fun_tripmines_arm>> ms nach dem Anbringen von selbst scharf, wie in v0.15.0 und v0.16.0. Eine Änderung gilt für Minen, die danach angebracht werden.
+
+Eine Map kann diesen Wert setzen (<<fun-mode-map-settings>>).
+
+Mehr dazu in <<fun-mode-tripmines-pliers>>.
+
+[[vg_fun_tripmines_pliers-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun_tripmines_pliers 0   // Stolperdraht-Minen werden wieder von selbst scharf
+----
+
+[[vg_fun_tripmines_pliers-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_tripmines>>
+* <<cvar.vg_fun_tripmines_arm>>

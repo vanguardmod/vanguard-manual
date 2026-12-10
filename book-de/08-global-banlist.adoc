@@ -1,0 +1,77 @@
+[[global-banlist]]
+= Globale Bannliste
+
+{vg-name}-Server setzen eine signierte *globale Bannliste* durch. Wegen
+Cheatens gesperrte Spieler (globale Banns kommen von {wg-name}, dem
+{vg-name}-Anti-Cheat) werden auf jedem Server abgewiesen, der die Liste
+führt. Dieses Kapitel ist die Sicht des Betreibers: wie man die Liste
+einschaltet, wo sie auf der Platte liegt und wie man sie aktualisiert.
+Es beschreibt nicht, wie Banns zustande kommen.
+
+[[global-banlist-how]]
+== So funktioniert sie auf deinem Server
+
+Die Mod trägt den öffentlichen Schlüssel der Liste in sich und liest bei
+jedem Map-Start eine *signierte Listendatei von der Platte*. Vor dem
+Vertrauen prüft sie deren Ed25519-Signatur, das Ablaufdatum und die
+Seriennummer. Nur eine korrekt signierte, nicht abgelaufene Liste, deren
+Seriennummer mindestens so hoch wie die letzte ist, wird verwendet --
+die Datei braucht also keinen sicheren Transportweg. Ein gelisteter
+Spieler wird beim Verbinden mit einer Bann-Meldung abgewiesen (siehe
+unten); ein bereits verbundener Spieler wird entfernt, sobald eine neu
+geladene Liste ihn führt.
+
+Die Liste enthält nur SHA-256-Hashes von Spieler-GUIDs und öffentliche
+Bann-IDs -- keine Namen, keine IP-Adressen, keine Gründe. Nichts über
+die Spieler deines Servers verlässt jemals den Server.
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Cvar       | <<cvar.vg_banlist>> (`1` = an, Standard)
+| Serverinfo | <<cvar.vg_bl>> (Seriennummer der durchgesetzten Liste)
+| Befehle    | <<cmd.vg_banlist_status>>, <<cmd.vg_banlist_refresh>>
+| Auf Platte | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`)
+|===
+
+[[global-banlist-refresh]]
+== Die Liste aktualisieren
+
+Die öffentliche Mod lädt nichts von selbst herunter. Um die Liste zu
+aktualisieren, holst du die signierte Datei von {vg-website} in den
+Home-Pfad der Mod und weist den Server an, sie neu einzulesen:
+
+[source,console]
+----
+curl -fsSL https://vanguardmod.com/banlist.txt    -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
+curl -fsSL https://vanguardmod.com/banlist.serial -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.serial"
+----
+
+Dann auf der Serverkonsole oder per rcon:
+
+[source,console]
+----
+vg_banlist_refresh
+----
+
+<<cmd.vg_banlist_status>> zeigt, welche Liste durchgesetzt wird, wie
+viele Einträge sie hat und wann sie abläuft. Praktisch hält man Server
+mit einem Cron-Job aktuell, der die zwei Downloads ausführt und danach
+`vg_banlist_refresh` per rcon sendet.
+
+[[global-banlist-banned-view]]
+== Was ein gesperrter Spieler sieht
+
+Ein gesperrter Spieler wird beim Verbinden mit einer dieser Meldungen
+abgewiesen:
+
+[source]
+----
+Banned from all VanguardMod servers. Ban ID WG-XXXX-XXXX. Appeal: https://vanguardmod.com/bans/WG-XXXX-XXXX
+Banned from this server until <YYYY-MM-DD HH:MM> UTC. Ban ID WG-XXXX-XXXX. Appeal: https://vanguardmod.com/bans/WG-XXXX-XXXX
+----
+
+[[appeals]]
+Die Bann-ID (`WG-XXXX-XXXX`) identifiziert den Bann auf der
+Einspruchsseite; sie ist keine Cvar und kein Befehl. Einsprüche werden
+auf {vg-website} bearbeitet. Die Bann-Meldungen selbst zeigt die Engine
+auf Englisch.

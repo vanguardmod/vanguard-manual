@@ -1,0 +1,36 @@
+// Öffentliches Neuladen der globalen Bannliste. src/game/
+// vg_banlist_game.c (VG_Banlist_RefreshCmd) und src/game/g_svcmds.c.
+[[cmd.vg_banlist_refresh,`vg_banlist_refresh`]]
+=== vg_banlist_refresh
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Berechtigung  | rcon-Passwort oder Serverkonsole
+| Quelle        | Serverkonsole, `/rcon`
+| Seit          | v0.10.0
+| Geltung       | Server
+|===
+
+Liest die signierte globale Bannlisten-Datei jetzt neu von der Platte,
+statt bis zum nächsten Map-Start zu warten. Benutze es, nachdem du die
+Datei auf der Platte aktualisiert hast (<<global-banlist>>). Das Ergebnis
+geht ins Server-Log:
+
+[source]
+----
+vg_banlist_refresh
+VanguardMod: global ban list serial 1043 loaded (312 entries, expires 2026-12-12 09:00 UTC)
+----
+
+Hat sich nichts geändert, wird nichts weiter protokolliert. Fehlt die
+Datei oder ist sie unsigniert, abgelaufen oder älter als die laufende,
+wird der Grund protokolliert und die bisherige Liste bleibt in Kraft.
+`vg_banlist refresh` (mit Leerzeichen) tut dasselbe; siehe
+<<cvar.vg_banlist>> für den Grund. Der Befehl tut nichts, solange
+<<cvar.vg_banlist>> `0` ist. Die Werte oben sind erfunden.
+
+[[vg_banlist_refresh-see-also]]
+==== Siehe auch
+
+* <<cmd.vg_banlist_status>> -- der Zustand der Liste.
+* <<global-banlist>> -- wie man eine frische signierte Datei bereitstellt.

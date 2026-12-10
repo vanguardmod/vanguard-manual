@@ -1,0 +1,40 @@
+// Source: vanguard fun-mode feature pack (v0.10.0):
+// src/game/g_vanguard.c (vg_Fun_Init registration, cup default) and
+// src/game/g_vg_funmods.c (vg_FunMods_Refresh clamps, behaviour).
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_weaponwar_ammo_regen,`vg_fun_weaponwar_ammo_regen`]]
+=== vg_fun_weaponwar_ammo_regen
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0`
+| Typ           | int (Sekunden)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | ignoriert; die Funktion ist aus, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich  | `-1` – `300` (begrenzt)
+| Seit          | v0.10.0 (`-1` und die Standards der Modi: seit v0.14.0)
+| Bereich       | Server
+|===
+
+Während eines Waffenkriegs bekommt jeder Spieler alle so viele Sekunden ein Magazin der Kriegswaffe (eine Rakete im Panzerfaust-Krieg, eine Granate im Granatenkrieg), bis zum normalen Maximum. Solange ein Krieg läuft, ersetzt das <<cvar.vg_fun_regen_ammo>>.
+
+`0` *(Standard)*:: der Standard des Modus. Seit v0.14.0 ist das aus bei den Schusswaffen-Modi und alle 5 Sekunden bei `grenade`, `riflenade` und `poison`; bis v0.13.x hieß `0` bei jedem Modus aus.
+`-1`:: nie nachfüllen, auch in den Modi mit Standard-Nachschub (seit v0.14.0).
+`1` – `300`:: Sekunden zwischen zwei Nachfüllungen.
+
+[[vg_fun_weaponwar_ammo_regen-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun_weaponwar_ammo_regen 10
+----
+
+[[vg_fun_weaponwar_ammo_regen-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_weaponwar>>
+* <<cvar.vg_fun_regen_ammo>>
+* <<fun-mode-weapon-wars-v014>>

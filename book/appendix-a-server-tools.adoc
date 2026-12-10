@@ -1,0 +1,903 @@
+// Appendix A — tools that live outside the mod, in {vg-tools-repo}.
+//
+// The [appendix] style must sit directly on the level-0 title in this file:
+// master.adoc includes it with leveloffset=+1, which turns "=" into a
+// chapter-level section, and the style turns that section into an appendix
+// ("Appendix A") instead of chapter 10.
+//
+// Source of truth: config-builder/README.md and config-builder/docs/*.md in
+// the server-tools repository for the config builder, updater/README.md and
+// updater/vanguard_update.py for the updater. When the tool changes, update this appendix
+// from there; do not copy the full CLI reference, link it.
+[appendix]
+[[server-tools]]
+= Server Tools
+
+The {vg-name} project ships helper programs for server administrators
+that are not part of the mod itself. They live in their own repository,
+{vg-tools-repo}, and have their own version numbers and releases. The mod
+never needs a tool to run: the config builder helps you write and check
+configuration, the updater (<<vanguard-update>>) installs and updates
+the mod files, and the stats-shipper (<<stats-shipper>>) sends finished
+matches to the website.
+
+[[config-builder]]
+== Config builder
+
+The *config builder* (`vanguard-config-builder`) writes and checks
+`server.cfg` files for {vg-name}. It knows every server-side cvar of
+{etl-name} 2.83.2 and of {vg-name} (see <<config-builder-tabs>>), with
+its type, default, allowed range and, for {vg-name} cvars, the version
+that introduced it. It uses that
+knowledge in two ways:
+
+* **Generate** a complete `server.cfg` from a ready-made profile, so a new
+  server starts from a tested configuration instead of a blank file.
+* **Validate** an existing `server.cfg` and report values that the mod
+  would reject or misread, cvars it does not know, and combinations that
+  cannot work together.
+
+It runs as a desktop program with a graphical editor, or on the command
+line for scripts, Ansible and CI pipelines. Both modes use the same cvar
+database and the same profiles.
+
+// Facts from server-tools config-builder/CHANGELOG.md [0.10.0] (PRs #41,
+// #42, #44): Go rewrite of core, CLI and GUI (Fyne). Start-up figures are
+// the coordinator's measurement (Xvfb + llvmpipe, medians of 5): first
+// frame 832 ms (Go) vs 1969 ms (Python), first switch to the Fun page
+// 375 ms vs 1478 ms.
+Since `config-builder-v0.10.0` the builder is a native program written in
+Go. It opens in under a second and switches tabs at once (the earlier
+Python versions needed about two seconds to start and over a second for
+the first visit of the long _Fun Mode_ tab). Each platform gets one
+self-contained file with nothing to install. The command line works
+exactly as before.
+
+// Facts from server-tools CHANGELOG [0.5.0] and PR #12/#16 (2026-12-04).
+Since `config-builder-v0.5.0` the network tab has
+<<cvar.vanguard_cup_cvarrules>> ({vg-name} v0.8.1; default `1`, only has
+an effect with `vanguard_netcode_profile cup`). The cup and scrim
+profiles set it to `1`, and validation warns (`cup-without-cvarrules`)
+when the cup netcode profile runs with it set to `0`.
+
+// Facts from server-tools PR #21 (2026-12-05), released in
+// config-builder-v0.6.0: bilingual user interface.
+The builder's user interface is available in English and German. It
+starts in the language of the operating system's locale; the menu
+*Language / Sprache* switches it at runtime and remembers the choice in
+`settings.json` in your user configuration folder. On the command line,
+`--lang en` or `--lang de` (or the environment variable `VGM_LANG`)
+selects the language of the messages. The generated `server.cfg` and the
+cvar names always stay English, whatever the language.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (config-builder/); see its INDEX.md for how it was taken.
+.The config builder (v0.10.2): search field and tab list on the left, the fields of the selected tab in the middle with the colour preview under server name and MOTD lines, the live preview and validation on the right
+image::config-builder-identity.png[Config builder,pdfwidth=100%]
+
+// Facts from server-tools PR #52 (config-builder-v0.10.2): colour preview.
+[[config-builder-color-preview]]
+Since `config-builder-v0.10.2` every field whose text the game shows
+with colour codes (<<cvar.sv_hostname>>, <<cvar.g_motd>>, the MOTD lines
+`server_motd0` to `server_motd5`, <<cvar.sv_fullmsg>>,
+<<cvar.sv_tempbanmessage>>, <<cvar.sv_etltv_clientname>>) has a dark
+strip below it (*In game:*) that draws the text in the game's colours
+while you type: `^1Vanguard^7Mod` shows a red "Vanguard" and a white
+"Mod". The strip follows the engine's rules: the 32 colours of
+{etl-name} including the extended codes `^:` to `^O`, lower-case letters
+act like upper-case ones (`^a` = `^A`), `^^` shows a single `^`, `^*`
+returns to white, and a `^` before a space or at the end is shown as is.
+The admin level greeting uses the same preview (see
+<<config-builder-admin-levels>>).
+
+// Facts from server-tools PR #18/#19/#20/#22 (2026-12-05), released in
+// config-builder-v0.6.0. Tab list = categories in
+// config-builder/src/vanguard_config_builder/data/cvars.yaml. Keep it in
+// step with Appendix C, which uses the same groups.
+[[config-builder-tabs]]
+=== Tabs and fields
+
+Since `config-builder-v0.6.0` the editor covers every
+server-side cvar of {etl-name} 2.83.2, not only the ones this manual
+documents in <<cvars>>: about 490 cvars in 18 tabs (as of
+`config-builder-v0.10.0`), shown as a list on the
+left side of the window; the selected tab is highlighted. The tabs are _Server Identity_, _Network & Netcode_,
+_Security & Moderation_, _Server Admin_ (with the _Admin levels file_ editor
+below it, see <<config-builder-admin-levels>>), _Warmup & Match_, _Gameplay_, _Teams & Limits_,
+_Voting_, _Maps & Campaign_, _XP, Skills & Ratings_, _Logging, Demos &
+IRC_, _Downloads_, _Bots (Omni-bot)_, _Engine, Lua & Debug_, _Hitbox /
+Combat_, _Anti-Cheat & Dev_, _Fun Mode (vg_fun)_ and _WolfGuard_. <<etl-server-cvars>> explains every {etl-name} field, in the
+same groups.
+
+// Facts from server-tools PR #29 (config-builder-v0.8.0): the builder
+// marks these fields from the manual's reference.json (the same data
+// Appendix C is checked against by tools/gen_reference.py).
+[NOTE]
+====
+Some fields do nothing on a {vg-name} release build: `db_mode` and
+`db_uri` (_XP, Skills & Ratings_; {vg-name} uses its own database, see
+<<progress-engine-db>>) and `g_allowBotSwap` (_Bots (Omni-bot)_); the
+Omni-bot fields do nothing on linux-armv7. Up to mod v0.14.x this also
+applied to `lua_modules`, `lua_allowedModules`, `g_skillRating`,
+`g_prestige`, `g_xpSaver` and `g_xpSaverMaxAge`, which work since v0.15.0
+(<<progress>>, <<lua-scripts>>). Since `config-builder-v0.8.0`
+the builder shows their names in grey with an orange note (_Not
+available in {vg-name} release builds_, _No effect in {vg-name} release
+builds_ or _Not available in the {vg-name} release build for
+linux-armv7_), leaves them out of the file while they are at their
+defaults (also with *Write all cvars*), and validation warns when one
+is set. <<etl-server-cvars-release-builds>> explains why.
+====
+
+* Every field shows a short explanation under its input. Hovering over
+  the name or the explanation, or clicking the (i) button next to the
+  input, shows the full text with the default, the allowed range or
+  flags and the {vg-name} version that introduced the cvar. The form
+  scrolls with the mouse wheel.
+* A field that only has an effect while another cvar has a certain
+  value -- for example every `vg_fun_*` setting, which needs
+  <<cvar.vg_fun,`vg_fun 1`>> -- shows the condition under its name, such
+  as "needs vg_fun=1", in orange while it is not met. Since
+  `config-builder-v0.9.1` its name is also greyed then. The field stays
+  visible and editable; it is never hidden.
+* Password fields are empty when no password is set. For `g_password`,
+  `refereePassword` and `shoutcastPassword`, whose {etl-name} default
+  is `none`, an empty field means the same as `none` and does not end
+  up in the file.
+* Cvars that are a sum of flags (bit masks such as `g_misc`,
+  `sv_advert` or `vg_fun_doublejump_classes`) are a row of check boxes;
+  the file gets the resulting number.
+* The class and heavy-weapon limits (`team_maxSoldiers`,
+  `team_maxMortars`, ...) take a number or a share of the team, such as
+  `25%`.
+* The preview and the saved file contain only the cvars whose value
+  differs from the default, so the file stays short and shows what you
+  changed. Tick *Write all cvars (incl. defaults)* under the preview to
+  write every cvar instead.
+* Some cvars cannot be set from `server.cfg` at all: read-only status
+  values, command-line-only cvars, cheat-protected debug switches. The
+  editor does not offer them, and validating a file that sets one gives
+  the warning "_name_ cannot be set from a cfg" with the reason. The list
+  is in <<etl-server-cvars-not-configurable>>.
+* Importing a file matches cvar names without regard to case
+  (`SV_HOSTNAME` is `sv_hostname`), as the server does.
+
+// Facts from server-tools PR #22 (2026-12-05, config-builder-v0.6.0):
+// the 18 cvars of the mod's fun-mode feature pack (vanguard#44).
+[NOTE]
+====
+The _Fun Mode (vg_fun)_ tab also has the cvars of the fun-mode feature
+pack of {vg-name} v0.10.0:
+shove, goomba stomp, weapon wars, headshot-only, instagib, infinite
+sprint, low gravity, regeneration, knockback and body dragging (see
+<<etl-server-cvars-fun>> for the list). Like every `vg_fun_*` cvar they
+only work with <<cvar.vg_fun,`vg_fun 1`>>: validation warns when one
+of them is changed while `vg_fun` is `0` (the cup setting), because the
+server would ignore it. A misspelled <<cvar.vg_fun_weaponwar>> mode is
+an error, since the server would silently turn the weapon war off. A
+server that runs a mod release without the pack does not know these
+cvars; leave them at their defaults there.
+
+Since `config-builder-v0.8.0` the tab also has the map settings switch
+<<cvar.vg_fun_mapsettings,`vg_fun_mapsettings`>> (default `1`: apply the fun settings a map ships)
+and the free player gravity <<cvar.vg_fun_gravity,`vg_fun_gravity`>> (`0` = off, otherwise
+100–1600; validation reports values in between, because the server
+would silently change them). `vg_fun_weaponwar` also accepts `off` and
+`none`. Both cvars and the two spellings are new in {vg-name} v0.11.0; see
+<<etl-server-cvars-fun>>.
+====
+
+// Facts from server-tools config-builder/CHANGELOG.md [0.9.1] and [0.10.0]
+// (internal/gui/search.go, internal/search): search over all categories.
+[[config-builder-search]]
+=== Finding a cvar
+
+With about 490 cvars, scrolling is not a way to find one: the _Fun Mode
+(vg_fun)_ tab alone is a dozen screen heights long. Since
+`config-builder-v0.10.0` a search field sits above the tab list and is
+always visible. *Ctrl+F* (*Cmd+F* on macOS) or _File -> Find cvar..._
+puts the cursor into it. Type part of a cvar name or of its explanation:
+the search covers every tab at once and looks at the cvar name, the
+English and the German explanation, the labels of options and flags, and
+the tab name. All typed words must match; hits in the name come first.
+
+The hits replace the tab list while you search. Each hit shows the cvar
+name with the matching text highlighted, its tab and the start of its
+explanation.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (config-builder/); see its INDEX.md for how it was taken.
+.Searching for `tyranny`: eight hits from the _Fun Mode (vg_fun)_ tab (v0.10.0)
+image::config-builder-search.png[Config builder search,pdfwidth=100%]
+
+Click a hit, or press *Enter* for the first one: the editor opens that
+tab, scrolls to the field, flashes its name and puts the cursor into its
+input. *Esc* or the *X* button clears the search and brings the tab list
+back.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (config-builder/); see its INDEX.md for how it was taken.
+.After Enter: the editor jumped to `vg_fun_tyranny` and flashes its name. With `vg_fun 0` (cup profile) the fun fields are greyed with "needs vg_fun=1", but stay editable (v0.10.0)
+image::config-builder-search-jump.png[Config builder search result,pdfwidth=100%]
+
+`config-builder-v0.9.1` had a first version of the search in a separate
+window (_File -> Find cvar..._, Ctrl+F); the other keyboard shortcut is
+*Ctrl+Q* (*Cmd+Q*) to quit.
+
+// Facts from server-tools PR #25 (2026-12-05, config-builder-v0.7.0):
+// admin system cvars and the vg_adminlevels.cfg editor. Permission table
+// and default levels as in the mod (src/game/g_vg_admin_core.c,
+// docs/ADMIN.md); see also <<server-admin>>.
+[[config-builder-admin-levels]]
+=== Admin system and levels file
+
+The _Server Admin_ tab (since `config-builder-v0.7.0`, for {vg-name}
+v0.10.0) holds the cvars of the admin system described in
+<<server-admin>>: <<cvar.vg_admin>>, <<cvar.vg_adminlevels>>,
+<<cvar.vg_admindb>>, <<cvar.vg_adminlog>>, <<cvar.vg_admin_warnexpire>>
+and <<cvar.vg_admin_warnlimit>>, and since `config-builder-v0.8.0` the
+name history retention <<cvar.vg_admin_historyexpire>> (admin phase 2,
+{vg-name} v0.11.0).
+Validation reports a warning expiry
+without a unit (`7` instead of `7d`), a history retention that is
+neither a duration nor `perm` or `off`, and file names the server would
+replace with its default (absolute paths, `..`, `.pk3`) as errors.
+
+The entry *Admin levels file* below the tab edits the levels file
+(`vg_adminlevels.cfg`, see <<admin-files>>): a list of levels on the
+left; number, name and greeting of the selected level on the right, with
+a preview of the greeting (`[n]` becomes the player name, `[l]` the
+level name; since `config-builder-v0.10.2` drawn in the game's colours,
+see <<config-builder-color-preview>>); below them one check box per permission, labelled with its
+name and letter (`kick (k)`, `ban (b)`, ... `immune (!)`); hovering
+shows what it grants. Since `config-builder-v0.8.0` the list includes
+the phase 2 rights `finger (F)`, `seen (E)`, `adminchat (A)` and
+`report (T)`, and since `config-builder-v0.10.0` `bot (I)`, the
+Omni-bot control of {vg-name} v0.14.0 (see <<admin-bot-control>>), and
+since `config-builder-v0.10.2` `war (X)` and `insanity (N)`, the
+weapon war and insanity switches of the fun mode (see
+<<fun-mode-war-insanity>>). The
+editor starts with the six default levels of
+<<admin-default-levels>> (since `config-builder-v0.8.0` the phase 2
+template: Guest also has `report`, Regular `seen`, Moderator `finger`
+and `adminchat`); *Default levels* restores them. It checks the
+levels while you edit: duplicate level numbers, unknown permissions,
+more than 32 levels and texts longer than the server accepts are errors.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (config-builder/); see its INDEX.md for how it was taken.
+.Admin levels file: the Moderator level of the default template with its permissions (v0.10.0)
+image::config-builder-admin-levels.png[Config builder admin levels editor,pdfwidth=100%]
+
+*Export levels file...* saves the file anywhere; *Import levels
+file...* loads an existing one. When you export `server.cfg`, the
+builder also writes the levels file into the same folder, under the
+name in `vg_adminlevels` (untick *Also write it next to server.cfg on
+export* to stop that; it is also skipped with `vg_admin 0`). If a
+different file of that name is already there, it asks before replacing
+it. The admin database (`vg_admin.db`: admins, bans, mutes, warnings) is
+written by the server only; the builder never touches it.
+
+On the command line:
+
+[source,console]
+----
+vanguard-config-builder admin-levels generate -o vg_adminlevels.cfg
+vanguard-config-builder admin-levels generate --from old.cfg -o vg_adminlevels.cfg
+vanguard-config-builder admin-levels validate vg_adminlevels.cfg
+----
+
+`generate` writes the default levels, or with `--from` checks an
+existing file and writes it back sorted. `validate` reports problems
+like `validate` does for a `server.cfg`, with the same exit codes.
+
+[[_download]]
+=== Download
+
+The website's download page links the current version directly:
+{vg-website}/en/downloads#config-builder. All versions are published on
+the GitHub Releases page of the server-tools repository:
+
+{vg-tools-repo}/releases
+
+Pick the newest release whose tag starts with `config-builder-` (the
+repository holds more than one tool, so each tool's tags carry its name;
+the current version is `config-builder-v0.10.0`). Each release has one
+stand-alone file per platform, named
+`vanguard-config-builder-<platform>-v<version>` (plus `.exe` on Windows);
+there is nothing to install.
+
+// Platform list, GUI/CLI split and the required/optional split come from
+// server-tools .github/workflows/config-builder-release.yml (the "plan"
+// job's platform table: only linux-x64 and windows-x64 have "required":
+// true; "go_gui": false = CLI only) and config-builder/README.md
+// (Download), PR #44. The GUI needs cgo + OpenGL for the target; Linux
+// i386/armv7 and Windows ARM64 have no such toolchain in CI, so since
+// v0.10.0 they get static CLI-only builds. The Linux GUI builds run on
+// Ubuntu 22.04 (glibc 2.35). Keep the "Every release?" column so admins
+// do not expect a file that a given release may not have.
+[cols="2,1,1,3",options="header",frame=all]
+|===
+| Platform | Editor (GUI) | Every release? | Notes
+
+| `linux-x64`     | yes | yes | 64-bit PC/server Linux; glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+)
+| `linux-arm64`   | yes | if its build succeeded | 64-bit ARM Linux, for example a Raspberry Pi 3/4/5 with a 64-bit OS or an ARM server; glibc 2.35 or newer
+| `linux-x86`     | no, command line only | if its build succeeded | 32-bit PC Linux (i386/i686); static, any glibc
+| `linux-armv7`   | no, command line only | if its build succeeded | 32-bit ARM Linux (armhf), for example a Raspberry Pi with a 32-bit OS; static, any glibc
+| `windows-x64`   | yes | yes | 64-bit Windows
+| `windows-x86`   | yes | if its build succeeded | 32-bit Windows 10/11
+| `windows-arm64` | no, command line only | if its build succeeded | Windows 11 on ARM
+| `macos-arm64`   | yes | if its build succeeded | Macs with Apple silicon (M1 and newer), macOS 11 or newer
+| `macos-x64`     | yes | if its build succeeded | Macs with an Intel processor, macOS 11 or newer
+|===
+
+Only `linux-x64` and `windows-x64` are guaranteed in every release. The
+other files are built in the same release run and attached when their
+build succeeds; a missing one can be added to an existing release later.
+The release notes list exactly the files a release actually has.
+
+The three *command line only* files (since `config-builder-v0.10.0`)
+contain every subcommand of <<config-builder-cli>> -- what a server
+needs -- but not the graphical editor. Started without a subcommand they
+print "This build of the config builder has no GUI" and exit with code
+`3`. Up to `config-builder-v0.9.1` these platforms had the editor too.
+
+To use the editor on Linux you need glibc 2.35 or newer and the usual
+desktop libraries: OpenGL, X11 and the Wayland client library. On
+Debian and Ubuntu these are the packages `libgl1`, `libx11-6`,
+`libwayland-client0`, `libxcursor1`, `libxrandr2`, `libxinerama1` and
+`libxi6`; any desktop installation has them. On a server without a
+desktop use the subcommands, which need none of these libraries.
+
+On Linux and macOS, make the file executable after downloading, for
+example `chmod +x vanguard-config-builder-linux-x64-v0.10.0`. The macOS
+builds are not notarized by Apple; remove the download quarantine once
+with `xattr -d com.apple.quarantine <file>` before the first start (or
+allow the file under System Settings -> Privacy & Security).
+
+Started without arguments, the program opens the graphical editor; with a
+subcommand (see <<config-builder-cli>>) it runs on the command line and
+exits. On Windows the x64 and x86 `.exe` files are built as graphical
+programs: the subcommands work, but their output does not appear in an
+interactive `cmd` or PowerShell window. Redirecting it works, for example
+`vanguard-config-builder-windows-x64-v0.10.0.exe validate server.cfg > result.txt`.
+The command-line-only `windows-arm64` file is a normal console program.
+Releases before `config-builder-v0.10.0` also offered a Windows x64
+`.zip` "folder version" that started faster; the current `.exe` starts
+at once and the zip is gone.
+
+For any other system -- BSD, Alpine or other musl-based Linux, a Linux
+with an older glibc, other processors -- build the tool from source with
+Go 1.24 or newer; the repository's `config-builder/README.md` describes
+the commands, including a command-line-only build that needs no C
+compiler.
+
+[[_profiles]]
+=== Profiles
+
+A profile is a named set of cvar values. Three profiles are bundled; all
+three build on a shared base (`g_antilag 1`, `g_antiwarp 1`,
+<<cvar.vanguard_hitbox_strict,`vanguard_hitbox_strict 1`>>, standard
+speed and gravity) and change only what differs:
+
+[cols="1,3",options="header",frame=all]
+|===
+| Profile  | What you get
+
+| `cup`
+| Cup / tournament server, the {vg-name} default play style: `sv_fps 40`,
+  12 slots (6 vs 6), friendly fire on, 60-second warmup, per-team class
+  limits (1 soldier, 2 medics, 2 engineers, 1 field ops, 1 covert ops),
+  <<cvar.vanguard_netcode_profile,`vanguard_netcode_profile cup`>> and
+  <<cvar.vg_fun,`vg_fun 0`>> (Cup Mode, see <<cup-vs-fun-mode>>).
+
+| `public`
+| Public server: `sv_fps 20`, 32 slots, friendly fire off, no warmup, no
+  class limits, `vanguard_netcode_profile public`. Turns on Fun Mode
+  (`vg_fun 1`) with the public fall-damage suggestions from
+  <<cup-vs-fun-mode>>: 20{nbsp}% less fall damage and no gibbing from
+  falls (`vg_fun_falldmg_gib_health -300`).
+
+| `scrim`
+| Practice and scrims: `sv_fps 40`, 16 slots, friendly fire on, no
+  warmup (fast restarts), no class limits, `vanguard_netcode_profile cup`,
+  and diagnostics on: <<cvar.vanguard_hitbox_debug,`vanguard_hitbox_debug 1`>>
+  and <<cvar.vanguard_dev,`vanguard_dev 1`>>, so players can capture
+  `VG_DIAG` output during practice. Not meant for matches that count.
+|===
+
+The profiles are YAML files and you can add your own, for example a
+`league` profile that starts from `cup` and changes two values. The
+format, including inheritance with `extends:`, is described in
+`config-builder/docs/PROFILE_FORMAT.md` in the repository.
+
+// Facts from server-tools config-builder/CHANGELOG.md [0.10.0] and
+// internal/profiles/file.go (WriteProfile / LoadProfileFile).
+Since `config-builder-v0.10.0` the editor saves and loads such files
+itself: _Profile -> Save profile..._ asks for a name and a description
+and writes the values you entered -- only those that differ from the
+defaults -- as a profile file; _Profile -> Load profile file..._ applies
+one again. A file may also build on a bundled profile with
+`extends: cup`, so "the cup profile plus our server name" stays a short
+file. The three bundled profiles are built into the program and are
+always under _Profile -> Load: ..._ and in the _Quick Profile_ bar.
+
+A generated file contains only the cvars the profile sets. Since
+`config-builder-v0.6.0` all three profiles set the
+placeholder `sv_hostname "VanguardMod Server"`; replace it with your
+server's name. Secrets -- <<cvar.rconPassword,`rconPassword`>>,
+passwords -- and the map rotation still have to be filled in by you,
+in the editor or afterwards in the file. Compare the result with the annotated templates in
+<<config-walkthrough>>.
+
+// Screenshot from https://github.com/vanguardmod/vanguard-media (config-builder/); see its INDEX.md for how it was taken.
+.The cup profile with `g_antilag` unticked: validation warns about `sv_fps 40` without antilag, and the preview shows `g_antilag "0"` (v0.10.0)
+image::config-builder-validation.png[Config builder profile and validation,pdfwidth=100%]
+
+[[config-builder-cli]]
+=== Command line: generate and validate
+
+The command line has six subcommands; the two you need most are
+`generate` and `validate`. Every subcommand accepts `--help`.
+
+.Write a cup configuration
+[source,console]
+----
+vanguard-config-builder generate --profile cup -o server.cfg
+----
+
+`generate` resolves the profile, validates the result and writes it to
+the `-o` path, overwriting an existing file. The file starts with a short
+comment header (date, profile, tool version); `--no-header` leaves it out,
+which is useful for files kept in git. Validation is on by default
+(`--strict`): if it finds an *error*, nothing is written; *warnings* are
+printed and the file is still written. `--no-strict` skips validation
+and always writes the file.
+
+.Check an existing configuration
+[source,console]
+----
+vanguard-config-builder validate server.cfg
+----
+
+`validate` reads the file and reports every problem with a severity.
+*Errors* mean the configuration is broken: the engine or the mod would
+reject, clamp or misread the value, or gameplay would break. *Warnings*
+mean the configuration works but is probably not what you meant.
+
+[cols="1,3",options="header",frame=all]
+|===
+| Severity | Reported for
+
+| error
+| values of the wrong type or that cannot be read; numbers outside the
+  allowed range; options that do not exist; booleans other than `0`/`1`;
+  fall-damage thresholds that are not in ascending order
+  (`vg_fun_falldmg_delta_short` < `_10` < `_15` < `_25` < `_50` < `_die`),
+  because a band would become unreachable
+
+| warning
+| unknown cvars -- usually a typo, or an {etl-name} cvar the database does
+  not list; settings that have no effect because a prerequisite is
+  missing, for example a changed `vg_fun_*` value while
+  <<cvar.vg_fun,`vg_fun`>> is `0`, or `g_warmup` with `g_doWarmup 0`;
+  deprecated cvars that are still set; questionable combinations such as
+  `sv_fps 40` with `g_antilag 0`
+|===
+
+The text output starts with one summary line -- `OK (<n> cvars)`,
+`OK with warnings (...)` or `FAILED (...)` -- followed by one line per
+problem, errors first:
+
+[source]
+----
+server.cfg: FAILED (1 error, 1 warning):
+  - [error] sv_fps: value 9999 out of range [20..125]
+  - [warning] unknown cvar: my_engine_cvar
+----
+
+`--format json` prints the same result as JSON for tools such as `jq`:
+each issue is an object with `severity` and `message`, plus the counters
+`error_count` and `warning_count`; `valid` is `true` exactly when the
+exit code is `0`.
+
+The other subcommands are `list-profiles` (bundled profiles),
+`list-cvars` (the cvar database, filterable with `--category`),
+`diff A B` (compare two configs cvar by cvar) and `admin-levels` (the
+admin levels file, see <<config-builder-admin-levels>>).
+
+The exit code tells scripts what happened:
+
+[cols="1,4",options="header",frame=all]
+|===
+| Code | Meaning
+
+| `0` | Success. Warnings may have been printed; for `generate`, the file was written.
+| `1` | Wrong command-line usage.
+| `2` | Validation found at least one error (`validate`, or `generate` with the default `--strict`); `generate` wrote nothing.
+| `3` | A file or profile was not found, or the output path is not writable.
+|===
+
+`--warnings-as-errors` (for both `validate` and `generate`) makes warnings
+count as errors, so they also give exit code `2` and stop `generate`. Use
+it in CI pipelines that should fail on any problem; it is also the
+behaviour of config-builder v0.3.0 and older, where every problem was
+treated as an error.
+
+Since `config-builder-v0.10.0` the command line is part of the Go
+program; subcommands, options, messages and exit codes are the same as
+in the earlier versions, so existing scripts keep working. The
+command-line-only files (see <<_download>>) exit with `3` when started
+without a subcommand.
+
+The complete reference, with Ansible and CI examples, is
+`config-builder/docs/CLI_USAGE.md` in the repository.
+
+[NOTE]
+====
+The config builder checks a file against its own cvar database. A clean
+`validate` means the values are well-formed and consistent; it does not
+start a server. Always boot a changed configuration once and look at the
+start-up lines described in <<installation>> before you use it for a
+match.
+====
+
+// Source of truth: updater/README.md and updater/vanguard_update.py in the
+// server-tools repository (added in server-tools#15). Exit codes are a
+// public interface of the tool (EXIT_* constants), so the table below must
+// match them exactly; flags as in its argparse setup. Update from there,
+// do not guess.
+[[vanguard-update]]
+== Updater: vanguard-update
+
+The *updater* (`vanguard-update`) installs and updates the {vg-name} mod
+files of a server. It asks GitHub for the newest mod release, downloads
+the server archive `vanguard-vX.Y.Z-server.zip`, checks its SHA-256
+against the digest GitHub lists for the file, backs up every file it
+replaces and then installs the new version. One command rolls the last
+update back.
+
+It needs Python 3.10 or newer and nothing else (standard library only),
+and runs on Linux and Windows.
+
+[[_install]]
+=== Install
+
+Either install the command with https://pipx.pypa.io/[pipx]:
+
+[source,console]
+----
+$ pipx install "git+https://github.com/vanguardmod/vanguard-tools#subdirectory=updater"
+$ vanguard-update --version
+----
+
+or download the single file and run it with Python:
+
+[source,console]
+----
+$ curl -LO https://raw.githubusercontent.com/vanguardmod/vanguard-tools/main/updater/vanguard_update.py
+$ python3 vanguard_update.py --version
+----
+
+On Windows run it as `py vanguard_update.py`. Every example below works
+with either form.
+
+[[_updating_a_server]]
+=== Updating a server
+
+Run the updater as the operating-system user that owns the server files,
+**not as root**, in the {etl-name} server directory (the one that
+contains `vanguard/` and `etmain/`):
+
+. Stop the server.
+. Run `vanguard-update` in the server directory.
+. Start the server.
+
+[source,console]
+----
+$ cd /path/to/etlegacy-server
+$ vanguard-update --check     # installed vs. latest version
+$ vanguard-update --dry-run   # show what an update would change
+$ vanguard-update             # update (server stopped)
+----
+
+The updater refuses to run while it sees an `etlded` process that uses
+this directory (on Windows and macOS: any `etlded` process). A running
+server keeps the old game code loaded, and on Windows a loaded DLL
+cannot be replaced at all. Instead of `cd` you can pass
+`--etl-dir /path/to/etlegacy-server` or set the environment variable
+`VANGUARD_ETL_DIR`.
+
+The installed version is read from the PK3 name: the zero-padded name of
+v0.16.0 and later (`vanguard/vanguard_v000.016.000.pk3`, see
+<<upgrading-to-0.16.0>>) and the plain name of older releases
+(`vanguard/vanguard_v0.15.0.pk3`) both work. Release tags with three or
+four numbers (`v0.7.4`, `v0.7.2.3`) are supported.
+
+[cols="1,3",options="header",frame=all]
+|===
+| Option | Meaning
+
+| _(none)_ | Update to the latest stable release.
+| `--check` | Only compare the installed and the latest version (see the exit codes).
+| `--rollback` | Restore the newest backup, that is, undo the last update.
+| `--dry-run` | Download and verify, then list the changes without making them.
+| `--etl-dir DIR` | The {etl-name} server directory (default: `$VANGUARD_ETL_DIR`, then the current directory).
+| `--pre` | Also consider pre-releases (`-rc`, `-beta`, ...). A tag with such a suffix counts as a pre-release even if GitHub does not flag it.
+| `--tag vX.Y.Z` | Use this release instead of the latest: pin, downgrade or reinstall.
+| `--force` | Proceed although a server process seems to be running.
+| `--no-verify` | Install even if the release lists no SHA-256 digest. Not recommended.
+| `--keep-backups N` | Keep the `N` newest backups (default `3`, `0` keeps all).
+| `-q`, `--quiet` | With `--check`: print only when an update exists.
+| `-v`, `--verbose` | List every file of the plan, including the roughly 3,000 Omni-bot files.
+| `--version` | Print the updater's version.
+|===
+
+[[_exit_codes]]
+=== Exit codes
+
+[cols="1,4",options="header",frame=all]
+|===
+| Code | Meaning
+
+| `0`  | Up to date (`--check`), or the update or rollback succeeded or had nothing to do.
+| `10` | `--check` only: an update is available (also when the mod is not installed yet).
+| `1`  | Other error: wrong directory, filesystem error, another run holds the lock.
+| `2`  | Invalid command line.
+| `3`  | GitHub API or download failed: network, rate limit, release not found.
+| `4`  | Verification failed: SHA-256 mismatch, digest missing, unsafe or oversized archive. Nothing was changed.
+| `5`  | A server process seems to be running (`--force` overrides).
+| `6`  | `--rollback`: there is no backup to restore.
+|===
+
+[[_what_it_changes_and_what_it_never_touches]]
+=== What it changes and what it never touches
+
+Inside `vanguard/` the updater manages only the files the mod ships:
+
+* the versioned mod PK3 (`vanguard_v000.016.000.pk3`, before v0.16.0
+  `vanguard_v0.15.0.pk3`; other PK3s, such as your
+  own `vanguard_maps.pk3`, are left alone);
+* the game modules `+qagame*+` and `+tvgame*+` for all platforms, and the
+  loose `+cgame*+`/`+ui*+` modules of releases before v0.8.0;
+* `description.txt`;
+* the Omni-bot files under `omni-bot/` as shipped in the release.
+  `omni-bot/et/user/` and `omni-bot/et/logs/` are only created when they
+  are missing, never overwritten.
+
+Everything else -- `server.cfg`, other `.cfg` files, logs, your own waypoints -- is never written, moved or deleted, even
+if a release archive contained such a file.
+
+Files the new release no longer ships are removed into the backup: older
+`+vanguard_v*.pk3+` files (with the old or the zero-padded name) and stale
+modules, so exactly one mod PK3 is left. On the way to v0.8.0 that
+removes the loose `cgame`/`ui` modules (see <<upgrading-to-0.8.0>>). If you
+deleted the modules of platforms you do not run, an update brings them
+back; that is harmless.
+
+How an update runs:
+
+. Ask the GitHub API for the release and its `vanguard-vX.Y.Z-server.zip`.
+. Download it into a temporary folder inside the server directory.
+. Compare its SHA-256 with the digest GitHub lists for the file. No
+  digest: stop (unless `--no-verify`).
+. Check and extract the archive: no absolute paths, no `..`, no symlinks,
+  size and entry limits.
+. Move each file that is replaced or removed into
+  `vanguard-backup-<old version>-<timestamp>/` (next to `vanguard/`), then
+  move the new file into place. If a step fails, the files already
+  swapped are put back automatically.
+. Delete backups beyond `--keep-backups`.
+
+Nothing in `vanguard/` changes before steps 1 to 4 have succeeded.
+
+[[_rollback]]
+=== Rollback
+
+`vanguard-update --rollback` restores the newest backup: it deletes the
+files the update added (for example the new PK3), moves the old files
+back and marks the backup as restored. Running it again goes back one
+more update, as long as older backups exist. Restart the server
+afterwards.
+
+Each backup folder contains `backup.json` (versions and file lists) and a
+`files/` folder with the previous files, so you can also restore by hand.
+The full reference is `updater/README.md` in {vg-tools-repo}.
+
+[[_automatic_checks]]
+=== Automatic checks
+
+On Linux, a cron job can check every night and update only when needed
+(`stop-server.sh` and `start-server.sh` stand for however you run the
+server -- systemd unit, screen session, ...):
+
+[source]
+----
+# m h dom mon dow  command
+30 5 * * *  cd /srv/etlegacy && vanguard-update --check -q || { [ $? -eq 10 ] && ./stop-server.sh && vanguard-update && ./start-server.sh; }
+----
+
+For a notification only, drop the update part. cron mails the output,
+and `-q` keeps it silent while the server is up to date:
+
+[source]
+----
+0 * * * *  vanguard-update --etl-dir /srv/etlegacy --check -q
+----
+
+On Windows, create a basic task in the Task Scheduler, for example daily,
+that runs `python.exe` with the arguments
+`C:\etl\vanguard_update.py --etl-dir C:\etl --check -q` (or the
+`vanguard-update.exe` pipx put into `%USERPROFILE%\.local\bin`). The task
+history shows the exit code: `0x0` means up to date, `0xA` (= 10) means
+an update is available. Run the actual update while the server is
+stopped.
+
+[NOTE]
+====
+The anonymous GitHub API allows 60 requests per hour per IP address. If
+several servers share one IP, set the environment variable `GITHUB_TOKEN`
+for the updater; a token without any scopes is enough.
+====
+
+// Website side (vanguardmod.com, website repo staging branch:
+// App\Enums\ModVersionState, App\Services\Releases\ModVersionCheck,
+// resources/lang/en/servers.php "mod_status"). The state compares the
+// mod_version of the server's heartbeat with the latest stable mod release.
+// The public server list deliberately never shows "outdated".
+[[_update_status_on_the_website]]
+=== Update status on the website
+
+The website also tells you when a registered server is behind. It
+compares the mod version the server reports with the latest stable
+{vg-name} release. The server admin panel, {vg-website}/server-admin,
+shows for each of your servers one of:
+
+* *up to date*;
+* *update available: vX → vY*, together with the hint to stop the
+  server, run `vanguard-update` and restart it;
+* *unknown* -- no heartbeat yet, no readable version, a development
+  build, or the latest release could not be fetched.
+
+The panel's dashboard has a tile that counts your servers with an update
+available. For the {vg-name} team, the server list in the staff area
+(`/admin`) has a mod-version column and an *outdated* filter. The public
+server list shows only the version, never an update hint.
+
+// Source of truth: stats-shipper/README.md in the server-tools repository
+// (tool), the website's App\Http\Controllers\Api\V1\MatchesController
+// (API contract, website repo staging branch), the pterodactyl repo
+// (egg variable STATS_KEY, egg-v1.2.0) and official-servers/systemd/
+// vanguard-stats@.service. The VG_Player / VG_Match log lines are the
+// mod's contract in docs/VG_FUN_MODE.md of the vanguard repository.
+[[stats-shipper]]
+== Match stats: stats-shipper
+
+The *stats-shipper* (`vanguard-stats-shipper`) sends every finished match
+of your server to {vg-website}. The matches then appear on the fun
+leaderboard, on the player profiles and, for official servers, on the
+server cards of the home page. Without it the website shows no match
+statistics for your server.
+
+It is a small companion program next to the server. It only reads
+`games.log`; the mod itself never talks to the network and holds no
+secrets. It is one static file for Linux x86_64 and aarch64 with no
+dependencies.
+
+How it works, in short:
+
+* It follows `games.log` (log rotation and restarts are handled) and
+  puts each match together from map start to map end. Only a match that
+  really ended counts: warmup, `map_restart` and a map vote in the middle
+  of a map send nothing.
+* A finished match is written to a local spool first and sent from
+  there. If the website cannot be reached, the shipper retries later
+  with growing pauses. A website outage or a server restart loses no
+  match, and a match is never counted twice.
+
+[[stats-shipper-key]]
+=== Getting a stats key
+
+. Register your server on {vg-website} and get it *verified*. The website refuses stats from
+  unverified servers, because they would land on public leaderboards.
+. In the server admin panel, {vg-website}/server-admin, open your server,
+  then *API keys* -> *Create key*. Tick the ability *`matches.submit`*
+  ("send match stats").
+. Copy the key (`vgm_...`). It is shown only once. Treat it like a
+  password: whoever has it can send matches in your server's name. If it
+  leaks, revoke it in the same list and create a new one.
+
+[[stats-shipper-pterodactyl]]
+=== Pterodactyl panel
+
+Since egg-v1.2.0 the program is part of the `ghcr.io/vanguardmod/gameserver`
+image. Paste the key into the startup variable *Stats key* (`STATS_KEY`)
+and restart the server. The console then shows:
+
+[source]
+----
+[vanguard-start] stats: sending finished matches to https://vanguardmod.com (log: stats-shipper.log)
+----
+
+The shipper runs in the background next to `etlded` and stops together
+with the server. Its own log is `stats-shipper.log` in the server
+directory. Leave `STATS_KEY` empty to switch it off. Problems with the
+key or the website never stop the game server; they only show up in
+that log.
+
+[[stats-shipper-systemd]]
+=== systemd servers
+
+For servers set up with the official-servers package (systemd units),
+install the binary from the server-tools releases (`stats-shipper-v*`,
+check it against `SHA256SUMS`) as `/usr/local/bin/vanguard-stats-shipper`,
+store the key root-only and enable the unit of the instance:
+
+[source,console]
+----
+$ sudo install -d -m 0755 /etc/vanguard-official
+$ sudo sh -c 'umask 077; cat > /etc/vanguard-official/fun.stats-key'
+$ sudo systemctl enable --now vanguard-stats@fun
+$ journalctl -u vanguard-stats@fun -f
+----
+
+`vanguard-stats@<instance>` starts after `vanguard-official@<instance>`,
+stops when the server stops and restarts with it. Without the key file it
+does not start. Any other setup runs the program by hand:
+
+[source,console]
+----
+$ export STATS_KEY=vgm_...
+$ vanguard-stats-shipper -log /path/to/server/vanguard/games.log
+----
+
+The server must write `games.log` (`set g_log "games.log"`; the official
+profiles and the egg do).
+
+[[stats-shipper-privacy]]
+=== What is sent
+
+Per finished match: map, mode (cup or fun), gametype, start and end time,
+duration, team scores, winner and the exit reason. Per player: the GUID
+*hash*, name, team, kills, deaths, XP, time played, shots, hits,
+headshots, damage and, on servers with dog tags, collected and denied
+tags. Bots are marked as bots; the website does not store them.
+
+* The GUID hash is the `guid_sha256` the mod writes into `games.log`
+  (the line `VG_Player: client=<n> guid=<hash> team=<team>`, since mod
+  v0.15.0). It is the same value `/vg_link` (<<website-player-link>>) and
+  {wg-name} use. The raw `cl_guid` is never logged and never sent.
+* No IP addresses are sent, not even the server's own (the website knows
+  the server from its key).
+* A player without a hash (older mod version, client without a valid
+  GUID) is not stored on the website: the match still counts as a round,
+  that player does not.
+* The data is public on the website: leaderboards and profiles show the
+  name and the numbers, never the hash. Tell your players, for example in
+  the MOTD or your server rules, that match stats go to {vg-website}.
+
+[[stats-shipper-troubleshooting]]
+=== Troubleshooting
+
+[cols="2,3",options="header"]
+|===
+| Log line | Meaning
+
+| `HTTP 401 ... check STATS_KEY`
+| The key is wrong, revoked or expired, or lacks `matches.submit`.
+
+| `HTTP 403 ... server is verified`
+| The server is not verified on the website yet. The matches wait in the
+  spool and are sent once it is.
+
+| `rejected ... (moved to rejected/)`
+| The website refused one match as invalid; the `.reason` file next to it
+  says why. Other matches are not affected.
+
+| `match finished: ... 0 with GUID hash`
+| The server runs a mod without the `VG_Player` line (before v0.15.0):
+  rounds count, players do not. Update the mod.
+
+| nothing after `following ...`
+| `games.log` is not written (check `g_log`) or no match has ended yet.
+|===
+
+The full reference (all options, the exact data format, the files it
+writes) is in the README of the tool:
+{vg-tools-repo}/tree/main/stats-shipper.

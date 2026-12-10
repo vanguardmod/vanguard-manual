@@ -1,0 +1,44 @@
+// Source: vanguard fun mode, trip mines, pliers arming (vanguard PR
+// feat/tripmine-pliers-arm, mod v0.17.0):
+// src/game/bg_vg_tripmine.c (vg_tm_settings last row: name, default,
+// clamp; vg_TM_State / vg_TM_PliersAction / vg_TM_ArmStep /
+// vg_TM_UnarmedExpired: the life cycle and the stock landmine numbers),
+// src/game/g_vg_fun_tripmine.c (placement, pliers, unarmed timeout) and
+// docs/VG_FUN_MODE.md "Arming with the pliers (v0.17.0)". Defaults and
+// ranges are copied from the settings table, which is the only place
+// the game reads them from.
+[[cvar.vg_fun_tripmines_pliers,`vg_fun_tripmines_pliers`]]
+=== vg_fun_tripmines_pliers
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default     | `1`
+| Type        | int (0/1)
+| Flags       | `CVAR_ARCHIVE`
+| Origin      | {vg-name}
+| In cup mode | ignored; trip mines are off while <<cvar.vg_fun>> is `0`
+| Range       | `0` – `1` (clamped)
+| Since       | v0.17.0
+| Scope       | server
+|===
+
+Whether a placed trip mine has to be armed with the pliers, like a landmine. `1`: the mine is a dud (no wire, never goes off) until an engineer of its team holds the pliers on it for about a second (stock pliers cursor and progress bar, twice as fast with the explosives skill level 3); then the <<cvar.vg_fun_tripmines_arm>> beep runs and the wire goes live. A mine nobody arms is removed after 15 seconds, and it counts towards <<cvar.vg_fun_tripmines_per_player>> and <<cvar.vg_fun_tripmines_per_team>> until then. Enemies can defuse it in every state. `0`: the mine arms itself <<cvar.vg_fun_tripmines_arm>> ms after placing, as in v0.15.0 and v0.16.0. A change applies to mines placed afterwards.
+
+A map can set this value (<<fun-mode-map-settings>>).
+
+More in <<fun-mode-tripmines-pliers>>.
+
+[[vg_fun_tripmines_pliers-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun_tripmines_pliers 0   // trip mines arm themselves again
+----
+
+[[vg_fun_tripmines_pliers-see-also]]
+==== See also
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_tripmines>>
+* <<cvar.vg_fun_tripmines_arm>>
