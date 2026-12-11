@@ -89,6 +89,12 @@ jobs:
           cp build/vanguardmod-manual-de.pdf  dist/vanguardmod-manual-v${{ steps.ver.outputs.version }}-de.pdf
           cp build/vanguardmod-manual-de.html dist/vanguardmod-manual-v${{ steps.ver.outputs.version }}-de.html
           cp build/vanguardmod-manual-v${{ steps.ver.outputs.version }}-de-web.zip dist/
+          # Appendix B provenance: mod_ref + the commit the generated cvar/
+          # command reference was built from. The mod release's packaging job
+          # (vanguard-mod, scripts/ci/fetch-manual.sh) downloads this asset and,
+          # for a final mod tag, FAILS if it is missing — so every manual
+          # release must publish it. "make reference" wrote it here.
+          cp build/generated/reference.json dist/vanguardmod-manual-v${{ steps.ver.outputs.version }}-reference.json
           ls -la dist/
 
       - name: Extract release notes from CHANGELOG.md
@@ -123,3 +129,4 @@ jobs:
             dist/vanguardmod-manual-v${{ steps.ver.outputs.version }}-de.pdf
             dist/vanguardmod-manual-v${{ steps.ver.outputs.version }}-de.html
             dist/vanguardmod-manual-v${{ steps.ver.outputs.version }}-de-web.zip
+            dist/vanguardmod-manual-v${{ steps.ver.outputs.version }}-reference.json
