@@ -37,7 +37,9 @@ the release workflow uses it as the GitHub Release description.
   systemd timer). The manual download now uses the working URL
   `https://vanguardmod.com/api/v1/banlist` with an atomic move; the old
   `/banlist.txt` and `/banlist.serial` URLs do not exist. It also says
-  not to copy `banlist.serial`. `vg_banlist_refresh` is now described as
+  not to copy `banlist.serial` or `banlist.good` (the server's own copy
+  of the last valid list, which keeps bans across a map change when
+  `banlist.txt` is bad). `vg_banlist_refresh` is now described as
   optional. This describes the mod change from the next release; merge
   with that release.
   *Deutsch:* Kapitel „Globale Bannliste“, Abschnitt „Die Liste aktuell
@@ -45,4 +47,4 @@ the release workflow uses it as the GitHub Release description.
   einer Minute und trennt neu gelistete Spieler ohne Kartenwechsel. Das
   Kapitel nennt Egg und `fetch-banlist.sh`, zeigt die funktionierende URL
   `https://vanguardmod.com/api/v1/banlist` und sagt, dass
-  `banlist.serial` nicht kopiert wird.
+  `banlist.serial` und `banlist.good` nicht kopiert werden.

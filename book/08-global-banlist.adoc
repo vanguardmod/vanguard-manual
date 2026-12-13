@@ -22,7 +22,10 @@ of the new file landing on disk, without a map change.
 
 A missing, damaged, older or expired file never unbans anyone: the list
 in force stays in force until a valid newer list replaces it (or it
-expires itself).
+expires itself). That holds across a map change or restart too: the
+server keeps its own copy of the last valid list (`banlist.good`) and,
+after checking it again, enforces it whenever `banlist.txt` is missing
+or unusable.
 
 The list holds only SHA-256 hashes of player GUIDs and public ban ids --
 no names, no IP addresses, no reasons. Nothing about your server's
@@ -33,7 +36,7 @@ players ever leaves the server.
 | Cvar       | <<cvar.vg_banlist>> (`1` = on, the default)
 | Serverinfo | <<cvar.vg_bl>> (serial of the enforced list)
 | Commands   | <<cmd.vg_banlist_status>>, <<cmd.vg_banlist_refresh>>
-| On disk    | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`, written by the server)
+| On disk    | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial` and `banlist.good`, written by the server)
 |===
 
 [[global-banlist-refresh]]
@@ -67,9 +70,10 @@ curl -fsS --proto =https https://vanguardmod.com/api/v1/banlist \
            "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
 ----
 
-Do not copy `banlist.serial`: the server writes it itself. It remembers
-the highest serial the server accepted, so an older list is refused even
-after a restart.
+Do not copy `banlist.serial` or `banlist.good`: the server writes both
+itself. `banlist.serial` remembers the highest serial the server
+accepted, so an older list is refused even after a restart;
+`banlist.good` is its copy of the last valid list.
 
 To apply a new file at once instead of within the next minute, run
 <<cmd.vg_banlist_refresh>> on the server console or over rcon.

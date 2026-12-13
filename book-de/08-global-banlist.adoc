@@ -25,7 +25,10 @@ Minute nachdem die neue Datei auf der Platte liegt, ohne Kartenwechsel.
 
 Eine fehlende, beschädigte, ältere oder abgelaufene Datei entsperrt
 niemanden: Die geltende Liste bleibt in Kraft, bis eine gültige neuere
-Liste sie ersetzt (oder sie selbst abläuft).
+Liste sie ersetzt (oder sie selbst abläuft). Das gilt auch über einen
+Kartenwechsel oder Neustart hinweg: Der Server hält eine eigene Kopie der
+letzten gültigen Liste (`banlist.good`) und setzt sie nach erneuter
+Prüfung durch, wenn `banlist.txt` fehlt oder unbrauchbar ist.
 
 Die Liste enthält nur SHA-256-Hashes von Spieler-GUIDs und öffentliche
 Bann-IDs -- keine Namen, keine IP-Adressen, keine Gründe. Nichts über
@@ -36,7 +39,7 @@ die Spieler deines Servers verlässt jemals den Server.
 | Cvar       | <<cvar.vg_banlist>> (`1` = an, Standard)
 | Serverinfo | <<cvar.vg_bl>> (Seriennummer der durchgesetzten Liste)
 | Befehle    | <<cmd.vg_banlist_status>>, <<cmd.vg_banlist_refresh>>
-| Auf Platte | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`, schreibt der Server)
+| Auf Platte | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial` und `banlist.good`, schreibt der Server)
 |===
 
 [[global-banlist-refresh]]
@@ -69,9 +72,11 @@ curl -fsS --proto =https https://vanguardmod.com/api/v1/banlist \
            "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
 ----
 
-`banlist.serial` nicht kopieren: Die Datei schreibt der Server selbst. Sie
-merkt sich die höchste Seriennummer, die der Server angenommen hat, damit
-eine ältere Liste auch nach einem Neustart abgewiesen wird.
+`banlist.serial` und `banlist.good` nicht kopieren: Beide schreibt der
+Server selbst. `banlist.serial` merkt sich die höchste Seriennummer, die
+der Server angenommen hat, damit eine ältere Liste auch nach einem
+Neustart abgewiesen wird; `banlist.good` ist seine Kopie der letzten
+gültigen Liste.
 
 Soll eine neue Datei sofort statt innerhalb der nächsten Minute gelten,
 führe <<cmd.vg_banlist_refresh>> auf der Serverkonsole oder per rcon aus.
