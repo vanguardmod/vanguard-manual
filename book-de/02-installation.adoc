@@ -1193,6 +1193,85 @@ Wenn dir Abweichungen zwischen diesem Kapitel und der Beispieldatei im Haupt-Rep
 auffallen, gilt die Beispieldatei – melde dann ein Issue bei {vg-docs-repo}, damit
 die Listings hier wieder angeglichen werden können.
 
+// Engine anti-wallhack recommendation: owner decision 2026-12-13, tested
+// on the official fun server with a normal client. The numbers come from
+// a test server with ETLegacy 2.86.2 (MG gunner spots and all player
+// spots on battery and oasis, viewer/target pairs in the PVS). Engine
+// defaults and limits: ETLegacy src/server/sv_init.c, identical in
+// v2.83.2 and v2.86.2. The cvar pages sv_wh_active / sv_wh_bbox_horz /
+// sv_wh_bbox_vert repeat the key numbers: keep them in sync. German
+// edition of the section in book/02-installation.adoc: same ids.
+[[anti-wallhack]]
+== Anti-Wallhack der Engine: empfohlene Einstellungen
+
+{etl-name} hat einen Anti-Wallhack in der Engine eingebaut
+(<<cvar.sv_wh_active>>). Ist er an, schickt der Server einem Client die
+echte Position eines Gegners nur, wenn der Client ihn sehen könnte; alle
+anderen werden aus dem Blickfeld verschoben, mit gleichem Abstand, damit
+Schritte weiter richtig klingen. Ein Wallhack hat hinter Wänden dann
+nichts zu zeichnen. {vg-name} empfiehlt ihn, mit einer Box in
+Spielergröße:
+
+[source]
+----
+set sv_wh_active    1
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+**Warum die Box wichtig ist.** Um zu entscheiden, ob du einen Gegner
+sehen kannst, zieht die Engine Strahlen von deinen Augen zu den Ecken
+einer Box um ihn. Ihre Standard-Box (<<cvar.sv_wh_bbox_horz>> `60`,
+<<cvar.sv_wh_bbox_vert>> `100`) ist größer als ein Spieler, der 36
+Einheiten breit und 72 hoch ist. Hinter einem Bunkerschlitz oder neben
+einer Kante liegen diese Ecken in der Wand oder über dem Schlitz, jeder
+Strahl trifft Beton, und der Gegner bleibt verborgen, obwohl sein Kopf
+gut zu sehen ist. Am schlimmsten trifft es einen MG-Schützen hinter
+einem Bunkerschlitz, etwa auf battery: Er kann dich beschießen, du
+siehst ihn aber nicht. Eine Box von 36 × 68 passt zum Spieler, lässt
+den Schutz an und behebt das größtenteils.
+
+**Gemessene Wirkung** auf einem Testserver mit {etl-name} 2.86.2, als
+Anteil der Positionen, in denen der Gegner dich beschießen konnte, dir
+aber nicht geschickt wurde:
+
+[cols="3,2,2",options="header",frame=all,grid=rows]
+|===
+| Fall | Standard-Box 60 × 100 | Box 36 × 68
+| battery, MG-Schütze hinter einem Bunkerschlitz | 6,1 % | 1,2 %
+| battery, alle Spieler | 1,0 % | 0,5 %
+| oasis, alle Spieler | 1,0 % | 0,3 %
+|===
+
+Die kleinere Box schickt außerdem weniger verdeckte Spieler fälschlich
+(battery: 217 → 67 Positionspaare, oasis: 295 → 103); der Schutz wird
+also stärker, nicht schwächer. Laut Quellcode von {etl-name} kann eine
+Box, die kleiner als der Standard ist, einen Spieler einen Moment später
+erscheinen lassen, wenn er um eine Ecke kommt; im Test auf dem
+offiziellen Fun-Server spielte sich die Box in Spielergröße besser.
+// "nach v0.22.1": name the real config-builder tag once it is released.
+Das Public-Server-Preset des Config Builders schreibt die drei Zeilen oben
+(Builder-Releases nach v0.22.1); seine Presets Cup und Training schalten
+den Anti-Wallhack mit der Standard-Box ein, bis die kleinere im
+Cup-Spiel getestet ist.
+
+**Alternative: `sv_wh_active 0`.** Ohne Anti-Wallhack wird nie jemand
+fälschlich verborgen, aber jeder Client bekommt die Position jedes
+Gegners in der Umgebung, und ein Wallhack kann sie zeichnen. Nicht
+empfohlen.
+
+**Bekannter Fehler der Engine (durch diese Werte nicht behoben).**
+Während sich ein Spieler bei eingeschaltetem Anti-Wallhack zur Seite
+lehnt (Q/E), arbeitet die Engine für diesen Spieler mit einer Position,
+die um 140–168 Einheiten seitlich verschoben ist (gemessen). Was ein
+lehnender Spieler angezeigt bekommt und wem er angezeigt wird, kann dann
+falsch sein. Das ist ein Fehler in {etl-name} selbst; die Boxgröße
+ändert daran nichts.
+
+Die Engine liest alle drei Cvars bei jeder Prüfung: Trag sie in deine
+`server.cfg` ein oder probiere sie sofort mit
+`/rcon sv_wh_bbox_horz 36` und `/rcon sv_wh_bbox_vert 68` aus.
+
 [[verifying-the-installation]]
 == Installation prüfen
 
