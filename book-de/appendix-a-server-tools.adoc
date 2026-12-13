@@ -94,14 +94,13 @@ nutzt dieselbe Vorschau (siehe <<config-builder-admin-levels>>).
 
 Seit `config-builder-v0.6.0` deckt der Editor jede
 serverseitige Cvar von {etl-name} 2.83.2 ab, nicht nur die, die dieses Handbuch
-in <<cvars>> dokumentiert: rund 490 Cvars in 18 Tabs (Stand
-`config-builder-v0.10.0`), als Liste auf der
+in <<cvars>> dokumentiert: rund 670 Cvars in 17 Tabs, als Liste auf der
 linken Seite des Fensters angezeigt; der ausgewählte Tab ist hervorgehoben. Die Tabs heißen _Server Identity_, _Network & Netcode_,
 _Security & Moderation_, _Server Admin_ (darunter der Editor _Admin levels file_,
 siehe <<config-builder-admin-levels>>), _Warmup & Match_, _Gameplay_, _Teams & Limits_,
 _Voting_, _Maps & Campaign_, _XP, Skills & Ratings_, _Logging, Demos &
 IRC_, _Downloads_, _Bots (Omni-bot)_, _Engine, Lua & Debug_, _Hitbox /
-Combat_, _Anti-Cheat & Dev_, _Fun Mode (vg_fun)_ und _WolfGuard_. <<etl-server-cvars>> erklärt jedes Feld von {etl-name} in
+Combat_, _Anti-Cheat & Dev_ und _Fun Mode (vg_fun)_. <<etl-server-cvars>> erklärt jedes Feld von {etl-name} in
 denselben Gruppen.
 
 // See the English edition (fields without effect on release builds).
@@ -861,7 +860,7 @@ Website speichert sie nicht.
 * Der GUID-Hash ist die `guid_sha256`, die die Mod in `games.log`
   schreibt (die Zeile `VG_Player: client=<n> guid=<hash> team=<team>`,
   seit Mod v0.15.0). Es ist derselbe Wert, den `/vg_link`
-  (<<website-player-link>>) und {wg-name} verwenden. Die rohe `cl_guid`
+  (<<website-player-link>>) und die globale Bannliste verwenden. Die rohe `cl_guid`
   wird nie geloggt und nie gesendet.
 * Es werden keine IP-Adressen gesendet, nicht einmal die des Servers (die
   Website erkennt den Server an seinem Schlüssel).

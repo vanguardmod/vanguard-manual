@@ -173,7 +173,7 @@ Match-Einstellungen funktionieren also weiter. Was sich ändert:
 | —
 | `vg_banlist`, `vg_bl`
 | nur {vg-name}
-| Globale Bannliste von {wg-name} (<<global-banlist>>).
+| Signierte globale Bannliste (<<global-banlist>>).
 |===
 
 Falls du Client-Cvars mit eigenen `sv_cvar`-Zeilen eingeschränkt hast:

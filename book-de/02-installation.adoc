@@ -45,9 +45,8 @@ PK3 der Mod, die Clients beim Verbinden herunterladen.
 
 | Netzwerk
 | Die üblichen {et-name}-Serverports (UDP). Weitere eingehende Ports sind
-  nicht nötig. Sobald der {wg-name}-Agent verfügbar ist, braucht ein Server,
-  der ihn nutzt, ausgehendes HTTPS zu {vg-website} (Anti-Cheat-Handshake,
-  Abgleich der Bannliste) – siehe <<global-banlist>>.
+  nicht nötig. Damit die globale Bannliste aktuell bleibt, braucht der Host
+  ausgehendes HTTPS zu {vg-website} – siehe <<global-banlist>>.
 |===
 
 {vg-name} wird gegen die Quellcode-Linie `2.83.x` von {etl-name} gebaut und
@@ -241,7 +240,7 @@ Server-Meldungen wechseln sofort; Menüs zeigen die neue Sprache nach
 `/vid_restart` (oder einem Neustart des Clients). Jeder Text ohne
 Übersetzung bleibt Englisch. Einige Texte bleiben immer Englisch: Kick- und
 Bann-Gründe im Dialog „Server Disconnected“ (die Engine zeigt sie an, nicht
-die Mod), WolfGuard-Bann-Meldungen und Texte, die ein Server-Admin selbst
+die Mod), Meldungen der globalen Bannliste und Texte, die ein Server-Admin selbst
 schreibt (Begrüßungen, Gründe).
 
 [[key-bindings]]
@@ -446,7 +445,7 @@ jedem Start in `vanguard/secrets.cfg` und erscheinen nie in der Konsole.
 *Settings → Reinstall Server* bringt {etl-name}, den Mod und die
 Profildateien auf die Versionen aus `ETL_VERSION` und `VG_VERSION`
 (`latest` oder eine feste Nummer wie `2.86.2` und `0.13.1`).
-`vanguard/local.cfg`, die Admin-Datenbank, die {wg-name}-Dateien und die
+`vanguard/local.cfg`, die Admin-Datenbank, die Bannlisten-Dateien und die
 Logs bleiben erhalten. Zum Profilwechsel `SERVER_PROFILE` ändern und neu
 installieren. Variablen, Dateizuständigkeiten und Fehlersuche beschreibt das
 README des Repositorys.
@@ -1016,7 +1015,7 @@ standardmäßig strikt.
 // Audience:  ESL / league cup matches, paired teams
 // Mode:      Cup Mode (vg_fun 0) — sub-cvars locked to cup-defaults
 // Stats:     cup-leaderboard
-// Assumes:   running under fs_game vanguard; WolfGuard agent once available
+// Assumes:   running under fs_game vanguard
 // =============================================================
 
 // --- SERVER IDENTITY ---------------------------------------------
@@ -1218,7 +1217,7 @@ funktionierenden {vg-name}-Server.
 +
 Seit v0.10.0 endet das Banner mit einer weiteren Zeile,
 `Ban list:`, zum Beispiel `Ban list:     serial 1042 (311 entries)`: die
-signierte globale {wg-name}-Bannliste, die jeder Server durchsetzt
+signierte globale Bannliste, die jeder Server durchsetzt
 (<<global-banlist>>). Beim allerersten Start steht dort `not loaded`, bis
 eine signierte Listendatei geladen ist.
 +
@@ -1504,7 +1503,7 @@ VG_DogTag: stats end players=<number of stats lines>
   begrenzt. Ein Spieler, der vor dem Ende gegangen ist, fehlt;
   Zuschauer fehlen ebenfalls.
 * `guid` ist der 64-stellige Hex-Wert `guid_sha256`, derselbe Schlüssel,
-  den {wg-name} und <<cmd.vg_link,`/vg_link`>> verwenden; `bot` für Bots,
+  den die globale Bannliste und <<cmd.vg_link,`/vg_link`>> verwenden; `bot` für Bots,
   `-` für einen Spieler ohne gültige `cl_guid`.
 * `name` ist das letzte Feld und reicht bis zum Zeilenende, ein Name mit
   Leerzeichen braucht also keine Anführungszeichen.

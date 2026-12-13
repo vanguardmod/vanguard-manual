@@ -7,7 +7,7 @@ Source of the manual for [VanguardMod](https://github.com/vanguardmod/vanguard-m
 the competitive Wolfenstein: Enemy Territory mod for ETLegacy. It is
 written for server admins and players: installation, server
 administration, the multi-region hitbox, cup vs. fun mode, every cvar
-and command, WolfGuard (bans and appeals), migrating from other mods and
+and command, the global ban list (bans and appeals), migrating from other mods and
 your vanguardmod.com account and clan.
 
 Written in [AsciiDoc](https://asciidoc.org/), rendered to PDF with
@@ -71,7 +71,7 @@ override it with `make pdf VERSION=0.5.0`.
       01-intro.adoc … 10-website.adoc
                                  chapters: intro, installation, server admin,
                                  multi-region hitbox, cup vs fun mode, cvars,
-                                 commands, WolfGuard, migration, website
+                                 commands, global ban list, migration, website
                                  (account and clans)
       appendix-a-server-tools.adoc
                                  appendix A: the config builder (server-tools repo)
@@ -332,7 +332,7 @@ What changed: [`CHANGELOG.md`](CHANGELOG.md). In short:
 | [vanguardmod/vanguard-tools](https://github.com/vanguardmod/vanguard-tools) | Tools for server operators: the config builder (GUI + CLI for `server.cfg`), the updater `vanguard-update`, the stats-shipper (finished matches to vanguardmod.com) and the configuration of the official servers |
 | [vanguardmod/vanguard-egg](https://github.com/vanguardmod/vanguard-egg) | Pterodactyl egg and Docker image (`ghcr.io/vanguardmod/gameserver`) for VanguardMod game servers. MIT |
 | [vanguardmod/vanguard-media](https://github.com/vanguardmod/vanguard-media) | Screenshots and GIFs used by the manual, the website and these READMEs, plus the asset guide and check scripts for model, texture and sound makers. All rights reserved (check scripts: MIT) |
-| [vanguardmod.com](https://vanguardmod.com) | Website. Downloads, online manual, public server list and WolfGuard ban list are being rolled out (the live site still shows "coming soon") |
+| [vanguardmod.com](https://vanguardmod.com) | Website. Downloads, online manual, public server list and the global ban list are being rolled out (the live site still shows "coming soon") |
 
 ## License
 

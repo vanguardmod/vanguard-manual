@@ -29,7 +29,8 @@ or map change, never in the middle of a running match.
 
 [IMPORTANT]
 ====
-{wg-name} is **active in both modes**. There is no "fun" without anti-cheat.
+The global ban list (<<global-banlist>>) is **enforced in both modes**.
+Fun Mode switches off no protection.
 ====
 
 [[_how_the_mode_is_visible]]

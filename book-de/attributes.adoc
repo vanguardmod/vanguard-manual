@@ -4,4 +4,5 @@
 // that are prose. Add a shared constant to book/attributes.adoc, not here.
 include::../book/attributes.adoc[]
 
-:wg-tagline:       Der integrierte Anti-Cheat von VanguardMod
+// No prose overrides at the moment: every attribute in book/attributes.adoc
+// is a name, a URL or a fallback that is the same in both editions.
