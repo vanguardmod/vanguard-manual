@@ -2604,6 +2604,264 @@ set by a map (<<fun-mode-map-settings>>).
 | <<cvar.vg_fun_hns_bots>> | `1` | `0` – `2` | Omni-bots `0` kicked, `1` seekers, `2` both
 |===
 
+// Source: vanguard game mode Freeze Tag (mod v0.25.0, dev line first,
+// branch feat/freezetag of the dev repository): src/game/bg_vg_freezetag.{c,h}
+// (settings table: names, defaults, clamps; thaw maths, syringe rule,
+// auto-thaw and sudden-death timing, win limit, overkill clamp, "vgf"
+// configstring, games.log format), src/game/g_vg_mode_freezetag.c (rounds,
+// freezing, hold-down, thaw scan, hazards, XP, logs),
+// src/cgame/cg_vg_freezetag.c (HUD, ice tint, markers, orbit camera) and
+// docs/GAME_MODES.md "Freeze Tag". Defaults and ranges are copied from the
+// settings table, the only place the game reads them from. The owner's
+// choices of 2026-12-13 (syringe boost, objectives off, full-reset rounds)
+// are the defaults below and stay cvars. Screenshots follow with the QA
+// pass (vanguard-media, fun-modes/fun-modes-ft-*).
+[[fun-mode-freezetag]]
+=== Freeze Tag
+
+Since mod v0.25.0 a fun server can play *Freeze Tag*: team rounds in
+which a killed player is not dead but *frozen*, and his team mates thaw
+him by standing next to him. The team that freezes every enemy wins the
+round. The mode is {vg-name}'s own: freeze tag is a playground game, and
+no code, text, art or sound of another game's or mod's Freeze Tag was
+used.
+
+Freeze Tag is a *game mode*: it replaces how the map is won, and only
+one mode runs at a time. Start it with any of these:
+
+* the server cvar `vg_mode freezetag` (archived; `vg_mode none` is the
+  normal game again);
+* `!mode freezetag` in the chat (permission `mode`, <<privileges>>),
+  or the *FREEZE TAG* button in the GAME MODE row of the admin FUN panel
+  (<<admin-fun-panel>>); `!mode none` or *NORMAL GAME* ends it;
+* a vote: `/callvote mode freezetag`, or *ESC → VOTE → MISC → GAME
+  MODE → FREEZE TAG*. The server allows mode votes with
+  `vg_vote_allow_mode 1` (default) and can limit them to a list of modes
+  with `vg_vote_modes`;
+* a map: `vg_mode freezetag` in its worldspawn or `.vgfun` file
+  (<<fun-mode-map-settings>>).
+
+Fun servers only: on a cup server (<<cvar.vg_fun>> `0`) no game mode
+ever runs. Freeze Tag does not run under the stock Last Man Standing
+gametype.
+
+[[fun-mode-freezetag-round]]
+==== A round
+
+. *Waiting:* a round needs `vg_mode_ft_minplayers` players (default 2,
+  bots count) on Axis and Allies, at least one on each team.
+. *Countdown* (`vg_mode_ft_preptime`, default 8 s): everybody respawns
+  at his team's spawn, and nobody can hurt anybody. Landmines, dynamite,
+  satchels, smoke and pending air and artillery strikes left over from
+  the last round are removed.
+. *Fight:* nobody respawns. A player whose health drops to 0, *for any
+  reason* (an enemy, a team mate, a fall, his own grenade, `/kill`), is
+  *frozen* where he fell.
+. *Round win:* the moment a team has *nobody standing*, the other team
+  wins the round. If both teams lose their last standing player in the
+  same moment, it is a draw.
+. *Sudden death:* in the last `vg_mode_ft_suddendeath` seconds (60) of
+  the round clock (`vg_mode_ft_roundtime`, 300 s) nobody thaws any more.
+  A red line on the HUD and a message announce it. So every round ends.
+. *Clock end:* when the round clock runs out, the team with more players
+  standing wins; the same number is a draw (`vg_mode_ft_timewin 0`:
+  always a draw). The map's timelimit during a round ends it the same
+  way.
+. *Banner* (`vg_mode_ft_endtime`, 6 s), then the next countdown.
+
+*The map* ends after `vg_mode_ft_rounds` rounds (9) or as soon as a team
+has `vg_mode_ft_wins` round wins (5): a best of 9. The team with more
+round wins wins the map; on a tie the map's own winner stays. By default
+the map's timelimit still applies (`vg_mode_ft_maptime -1`); `0` turns
+the map clock off while the mode runs (the rounds end the map), a
+number of minutes sets an own map clock. Objectives cannot end the map
+while Freeze Tag runs. Doors and constructions keep their state from
+round to round: ET cannot reset them without restarting the map.
+
+[[fun-mode-freezetag-frozen]]
+==== Frozen
+
+A frozen player lies where he fell, in ET's wounded pose, with a pale
+ice tint.
+
+* He *cannot give up*: jumping, `/forcetapout` and `/kill` only answer
+  "You are frozen: only a team mate can thaw you". He does not bleed
+  out.
+* *No damage* reaches a frozen body, and nobody is ever gibbed: a direct
+  panzer hit, dynamite or an artillery strike leaves a body too, so every
+  frozen player can be thawed.
+* The body does not block anybody.
+* He can chat and call "Medic!", which in this mode means "thaw me".
+* Instead of the stock "tap out" text he sees a light frost veil, "You
+  are FROZEN - a team mate must stand next to you" and the time until he
+  thaws by himself. He can circle the camera around his own body: the
+  mouse turns it, the mouse wheel zooms (the player option
+  `cg_vgFtCam 1`, default; the server allows it with
+  `vg_mode_ft_frozenview 1`, default).
+* Nobody stays frozen forever: after `vg_mode_ft_autothaw` seconds (90)
+  he thaws by himself (not in sudden death).
+* A body that falls into water, lava or a death zone is moved to his
+  team's spawn after `vg_mode_ft_hazarddelay` seconds (3), still frozen
+  (`vg_mode_ft_hazard 1`: thawed there). So a team never loses a player
+  nobody can reach.
+
+[[fun-mode-freezetag-thaw]]
+==== Thawing a team mate
+
+* *Stand next to the body.* Every standing team mate within
+  `vg_mode_ft_thawradius` (100 units, also in height, so nobody thaws
+  through a floor) who *can see the body* (`vg_mode_ft_thawsight 1`)
+  thaws it. Nothing has to be pressed, and you may move and shoot
+  while you thaw.
+* One team mate needs `vg_mode_ft_thawtime` (3000 ms). Every further
+  team mate adds `vg_mode_ft_thawstack` (50 %) speed, up to
+  `vg_mode_ft_thawmax` (3) thawers: two need 2 s, three 1.5 s.
+* When nobody is near, the bar drops by `vg_mode_ft_thawdecay` (33 %) of
+  a full bar per second, so a short break does not lose everything.
+* *Medics:* a syringe jab on a frozen team mate adds
+  `vg_mode_ft_syringeboost` (50 %) to his bar (`vg_mode_ft_syringe 2`,
+  default); a jab that fills the bar thaws him. `1` makes a jab thaw at
+  once (the stock revive), `0` gives the syringe no effect on frozen
+  players.
+* A thawed player stands up *at his body* (`vg_mode_ft_thawspot 0`;
+  `1` = at the team spawn) with full health (`vg_mode_ft_thawhealth`,
+  100 %), keeps his weapons and ammo and is protected for
+  `vg_mode_ft_thawprotect` seconds (2); the protection ends early when
+  he fires.
+* Each thawer gets `vg_mode_ft_xp_thaw` battle-sense XP (3) when the
+  bar completes.
+
+A light-blue bar under the crosshair shows the progress to both sides:
+"Thawing 45%" for the frozen player, "Thawing <name> 45%" for each
+thawer. Every class sees frozen team mates, by the stock revive sprite
+above the body and the icon on the command map, not only medics
+(`vg_mode_ft_markers 1`).
+
+[[fun-mode-freezetag-play]]
+==== Weapons, teams and XP
+
+* *Loadout:* the normal class loadout (`vg_mode_ft_weapon class`), or a
+  weapon-war word such as `smg`, `pistol` or `rifle` for everybody.
+  Landmines are taken away (`vg_mode_ft_mines 0`): a mine next to a
+  frozen body would be the cheapest trap. Air strikes and artillery
+  stay (`vg_mode_ft_airstrikes 1`): the smoke warns the thawers.
+* *Team damage* follows the server's `g_friendlyFire`
+  (`vg_mode_ft_teamdamage -1`; `0` never, `1` always).
+* *Teams:* during a round nobody can switch between Axis and Allies; a
+  move to the spectators is allowed and counts as leaving the round.
+  Whoever joins during a round plays from the next one
+  (`vg_mode_ft_latejoin 0`; `1` = he joins frozen at his team's spawn).
+* *XP* (battle sense): `vg_mode_ft_xp_thaw` (3) per completed thaw for
+  each thawer, `vg_mode_ft_xp_win` (10) for every member of the winning
+  team, `vg_mode_ft_xp_survive` (5) more for every winner still
+  standing at the end. The normal kill XP stays.
+* *Bots* freeze, count and are thawed like players. Medic bots go to
+  frozen team mates (the stock revive goal) and thaw them; other bots
+  thaw only when they pass a body.
+
+The HUD shows the shared round line ("Freeze Tag round 3 of 9 Axis 2 : 1
+Allies 4:12") and below it "Axis 4/6 standing Allies 2/6 standing". The
+round banner names the winner and why: "all Allies frozen", "all Axis
+frozen", "both teams frozen at once" (a draw) or "time is up" with the
+players standing; the intermission bar shows the map result. The player option
+`cg_vgFtHud` (bits, default `7`) switches the parts off: `1` thaw bar,
+`2` frost veil and text, `4` team line.
+
+[[fun-mode-freezetag-admin]]
+==== Admin and log
+
+`!mode` shows the running mode and its state; `!mode restart` restarts
+the running round. `games.log` gets `VG_FT:` lines with slots, fixed
+words and integers (never a name): `begin` with the main settings,
+`round=N start`, `freeze victim=N attacker=N mod=N`, `thaw client=N
+how=team|syringe|auto|hazard by=N,N frozenms=N`, `hazard`,
+`suddendeath`, `lastone`, `left`, `end winner=axis|allies|draw|none
+reason=frozen|wiped|time|maptime|abort`, one `score client=N freezes=N
+thaws=N frozen=N xp=N` line per player and round, and `stop`. At the
+intermission the line `VG_Mode: mode=freezetag ...` sums up the map
+(rounds, round wins, freezes, thaws, auto-thaws, syringe thaws). Slots
+map to GUID hashes through the `VG_Player:` lines. The full format is
+in the mod's `docs/GAME_MODES.md`.
+
+[[fun-mode-freezetag-settings]]
+==== Settings
+
+Every value is clamped to its range and can be set by a map
+(<<fun-mode-map-settings>>). The defaults are the project owner's
+choices; every one of them can be changed per server or per map.
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Default | Range | What
+| `vg_mode_ft_rounds` | `9` | `0` – `100` | rounds per map, `0` = until the timelimit or the win limit
+| `vg_mode_ft_wins` | `5` | `0` – `100` | a team with this many round wins ends the map early, `0` = off
+| `vg_mode_ft_roundtime` | `300` | `0` – `3600` | round clock in seconds, `0` = none
+| `vg_mode_ft_suddendeath` | `60` | `0` – `600` | last seconds of the round clock without any thawing, `0` = off
+| `vg_mode_ft_timewin` | `1` | `0` – `1` | clock end: `1` more players standing wins, `0` always a draw
+| `vg_mode_ft_preptime` | `8` | `3` – `60` | seconds of countdown before each round
+| `vg_mode_ft_endtime` | `6` | `3` – `60` | seconds of the winner banner
+| `vg_mode_ft_minplayers` | `2` | `2` – `64` | players on Axis and Allies needed, at least one per team (bots count)
+| `vg_mode_ft_maptime` | `-1` | `-1` – `1440` | map clock: `-1` the map's timelimit, `0` none (the rounds end the map), N minutes
+| `vg_mode_ft_thawtime` | `3000` | `250` – `30000` | ms one team mate needs to thaw a body
+| `vg_mode_ft_thawradius` | `100` | `32` – `512` | units around the body in which team mates thaw it
+| `vg_mode_ft_thawsight` | `1` | `0` – `1` | `1` a thawer must see the body (no thawing through walls)
+| `vg_mode_ft_thawstack` | `50` | `0` – `200` | percent extra speed per additional thawer, `0` = no stacking
+| `vg_mode_ft_thawmax` | `3` | `1` – `8` | most thawers that count at once
+| `vg_mode_ft_thawdecay` | `33` | `0` – `500` | percent of a full bar lost per second while nobody thaws, `0` = kept
+| `vg_mode_ft_autothaw` | `90` | `0` – `600` | seconds until a frozen player thaws by himself, `0` = never
+| `vg_mode_ft_thawhealth` | `100` | `1` – `100` | health after a thaw, percent of max health
+| `vg_mode_ft_thawprotect` | `2` | `0` – `10` | seconds of protection after a thaw (ends when he fires), `0` = none
+| `vg_mode_ft_thawspot` | `0` | `0` – `1` | `0` stand up at the body, `1` respawn at the team spawn
+| `vg_mode_ft_syringe` | `2` | `0` – `2` | medic syringe on a frozen mate: `0` no effect, `1` instant thaw, `2` boost
+| `vg_mode_ft_syringeboost` | `50` | `1` – `100` | percent of a full bar one jab adds (syringe `2`)
+| `vg_mode_ft_hazard` | `0` | `0` – `1` | body in water, lava or a death zone: `0` moved to the team spawn still frozen, `1` thawed there
+| `vg_mode_ft_hazarddelay` | `3` | `0` – `30` | seconds before the hazard rule applies
+| `vg_mode_ft_frozenview` | `1` | `0` – `2` | views for frozen players: `0` body view, `1` also orbit around the own body; `2` (follow team mates) is planned and acts like `1`
+| `vg_mode_ft_latejoin` | `0` | `0` – `1` | joining during a round: `0` wait for the next round, `1` join frozen at the team spawn
+| `vg_mode_ft_mines` | `0` | `0` – `1` | `1` engineers keep their landmines
+| `vg_mode_ft_airstrikes` | `1` | `0` – `1` | `1` air strikes and artillery are allowed
+| `vg_mode_ft_teamdamage` | `-1` | `-1` – `1` | damage between team mates: `-1` as `g_friendlyFire`, `0` never, `1` always
+| `vg_mode_ft_cleanup` | `1` | `0` – `1` | `1` remove mines, dynamite, satchels, smoke and pending strikes at every round start
+| `vg_mode_ft_xp_thaw` | `3` | `0` – `100` | XP for each thawer when a thaw completes
+| `vg_mode_ft_xp_win` | `10` | `0` – `100` | XP for each member of the team that wins the round
+| `vg_mode_ft_xp_survive` | `5` | `0` – `100` | extra XP for each winner still standing at the end
+| `vg_mode_ft_tint` | `1` | `0` – `1` | `1` frozen players get the ice look
+| `vg_mode_ft_markers` | `1` | `0` – `1` | `1` every class sees frozen team mates (sprite and command map)
+| `vg_mode_ft_weapon` | `class` | `class` or a weapon-war word (<<cvar.vg_fun_weaponwar>>) | loadout; a typo means `class`
+|===
+
+Player options (client cvars, saved in the player's config):
+
+[cols="3,1,4",options="header"]
+|===
+| Cvar | Default | What
+| `cg_vgFtHud` | `7` | HUD parts, bits: `1` thaw bar, `2` frost veil and text, `4` team line; `0` = none
+| `cg_vgFtCam` | `1` | while frozen: `0` body view, `1` orbit around the own body (if the server allows it)
+|===
+
+[[fun-mode-freezetag-defaults]]
+==== Why these defaults
+
+The defaults follow what the genre agrees on (thawing by standing next
+to a body for about 3 s, a team wipe ends the round, something that
+stops endless rounds) and fit ET's slower movement:
+
+* *Syringe boost instead of an instant thaw:* medics stay useful, but
+  everybody can rescue everybody; an instant thaw would make medics
+  mandatory.
+* *Rounds instead of objectives:* the rounds decide the map. A version
+  in which objectives win rounds is a separate design for later.
+* *Everybody respawns each round* (full reset): the fairest start on
+  ET's large maps. A variant in which only the frozen team respawns is
+  planned as an option.
+* *Auto-thaw 90 s and sudden death 60 s:* nobody waits a whole round,
+  and every round ends.
+* *Mines off, strikes on:* a mine next to a frozen body is a trap the
+  thawer cannot see; a strike is announced by its smoke.
+* *Thaw at the body with 2 s protection:* the fight stays where it was,
+  and a thawed player is not shot again at once; the protection ends
+  when he fires, so nobody snipes from it.
+
 [[fun-mode-pack-info]]
 === Which features are on?
 
