@@ -20,6 +20,21 @@ the release workflow uses it as the GitHub Release description.
 
 ## [Unreleased]
 
+### Changed
+- FastDL (chapter "FastDL", EN + DE; cvar pages `sv_wwwBaseURL`,
+  `sv_wwwDownload`): the web space must serve **plain HTTP without a
+  redirect**, and every example uses `http://`. Stock ET 2.60b clients ship
+  libcurl 7.12.2 without SSL and follow no redirects, so with `https://`
+  (or an HTTP-to-HTTPS redirect) they got `wwwdl fail` and fell back to the
+  slow UDP download, or an error with `sv_wwwDlDisconnected 1`. The old
+  text ("HTTPS is recommended; a redirect does no harm") held for ET:
+  Legacy clients only. New section "Plain HTTP, no redirect", two new
+  troubleshooting rows, and the egg v1.3.4 behaviour (http for the game,
+  start-time check). / FastDL (Kapitel „FastDL“, EN + DE; Cvar-Seiten): der
+  Webspace muss **normales HTTP ohne Weiterleitung** ausliefern, alle
+  Beispiele nutzen `http://`; 2.60b-Clients haben kein TLS und folgen
+  keinen Weiterleitungen.
+
 ### Added
 - Public baseline of the VanguardMod manual, English and German: the mod
   overview and installation, the multi-region hitbox, Cup and Fun Mode,
