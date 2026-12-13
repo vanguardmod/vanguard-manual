@@ -2742,8 +2742,9 @@ above the body and the icon on the command map, not only medics
 
 * *Loadout:* the normal class loadout (`vg_mode_ft_weapon class`), or a
   weapon-war word such as `smg`, `pistol` or `rifle` for everybody.
-  Landmines are taken away (`vg_mode_ft_mines 0`): a mine next to a
-  frozen body would be the cheapest trap. Air strikes and artillery
+  Landmines are taken away from the countdown to the round banner
+  (`vg_mode_ft_mines 0`): a mine next to a frozen body would be the
+  cheapest trap. Air strikes and artillery
   stay (`vg_mode_ft_airstrikes 1`): the smoke warns the thawers.
 * *Team damage* follows the server's `g_friendlyFire`
   (`vg_mode_ft_teamdamage -1`; `0` never, `1` always).

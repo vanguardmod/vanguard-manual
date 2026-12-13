@@ -2848,9 +2848,9 @@ am Symbol auf der Kommandokarte, nicht nur Sanitäter
 
 * *Ausrüstung:* die normale Klassen-Ausrüstung
   (`vg_mode_ft_weapon class`) oder ein Waffenkrieg-Wort wie `smg`,
-  `pistol` oder `rifle` für alle. Landminen werden weggenommen
-  (`vg_mode_ft_mines 0`): eine Mine neben einem eingefrorenen Körper
-  wäre die billigste Falle. Luftangriffe und Artillerie bleiben
+  `pistol` oder `rifle` für alle. Landminen werden vom Countdown bis
+  zum Rundenbanner weggenommen (`vg_mode_ft_mines 0`): eine Mine neben
+  einem eingefrorenen Körper wäre die billigste Falle. Luftangriffe und Artillerie bleiben
   (`vg_mode_ft_airstrikes 1`): der Rauch warnt die Auftauenden.
 * *Schaden im Team* richtet sich nach `g_friendlyFire` des Servers
   (`vg_mode_ft_teamdamage -1`; `0` nie, `1` immer).
