@@ -45,9 +45,8 @@ mod PK3 that clients download on connect.
 
 | Network
 | Standard {et-name} server ports (UDP). No additional inbound ports are
-  required. Once the {wg-name} agent is available, a server that runs it
-  needs outbound HTTPS to {vg-website} (anti-cheat handshake, ban-list
-  sync) — see <<global-banlist>>.
+  required. Keeping the global ban list current needs outbound HTTPS
+  from the host to {vg-website} — see <<global-banlist>>.
 |===
 
 {vg-name} is built against the {etl-name} `2.83.x` source line and tested
@@ -233,7 +232,7 @@ Server messages change at once; menus show the new language after
 `/vid_restart` (or a client restart). Every text without a translation
 stays English. Some texts always stay English: kick and ban reasons in the
 "Server Disconnected" dialog (the engine shows them, not the mod),
-WolfGuard ban messages, and texts that a server admin writes (greetings,
+global ban messages, and texts that a server admin writes (greetings,
 reasons).
 
 [[key-bindings]]
@@ -438,7 +437,7 @@ start and never appear in the console.
 *Settings → Reinstall Server* updates {etl-name}, the mod and the profile
 files to the versions in `ETL_VERSION` and `VG_VERSION` (`latest` or a
 pinned number such as `2.86.2` and `0.13.1`). `vanguard/local.cfg`, the
-admin database, the {wg-name} files and the logs are kept. To switch the
+admin database, the ban-list files and the logs are kept. To switch the
 profile, change `SERVER_PROFILE` and reinstall. Variables, file ownership and
 troubleshooting are described in the repository's README.
 
@@ -981,7 +980,7 @@ strict by default.
 // Audience:  ESL / league cup matches, paired teams
 // Mode:      Cup Mode (vg_fun 0) — sub-cvars locked to cup-defaults
 // Stats:     cup-leaderboard
-// Assumes:   running under fs_game vanguard; WolfGuard agent once available
+// Assumes:   running under fs_game vanguard
 // =============================================================
 
 // --- SERVER IDENTITY ---------------------------------------------
@@ -1183,7 +1182,7 @@ Four smoke tests, in order. If all four pass, you have a working
 +
 Since v0.10.0 the banner ends with one more line,
 `Ban list:`, for example `Ban list:     serial 1042 (311 entries)`: the
-signed global {wg-name} ban list that every server enforces
+signed global ban list that every server enforces
 (<<global-banlist>>). On the very first start it reads `not loaded` until
 a signed list file is loaded.
 +
@@ -1463,8 +1462,8 @@ VG_DogTag: stats end players=<number of stats lines>
   `map_restart` resets them, and both are clamped to `0` – `9999`.
   A player who left before the end is not listed; spectators are not
   listed either.
-* `guid` is the 64-character hex `guid_sha256`, the same key {wg-name}
-  and <<cmd.vg_link,`/vg_link`>> use; `bot` for bots, `-` for a player
+* `guid` is the 64-character hex `guid_sha256`, the same key the global
+  ban list and <<cmd.vg_link,`/vg_link`>> use; `bot` for bots, `-` for a player
   without a valid `cl_guid`.
 * `name` is the last field and runs to the end of the line, so a name
   with blanks needs no quoting.

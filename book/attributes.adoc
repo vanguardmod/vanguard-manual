@@ -21,9 +21,13 @@
 // Provide a fallback so local one-off builds without git tags still render.
 :vg-version: dev
 
-// --- WolfGuard --------------------------------------------------------------
-:wg-name:          WolfGuard
-:wg-tagline:       The integrated VanguardMod anti-cheat
+// --- Official-server protection ---------------------------------------------
+// Deliberately no attribute here. Official VanguardMod servers run
+// additional protection that is not part of the public mod; the public
+// manual mentions it only in that neutral sentence and never names or
+// describes it. The global ban list keeps its public names (vg_banlist,
+// vg_bl, chapter "Global ban list"). The repository's leak guard
+// (.github/workflows/leak-guard.yml) fails CI on anything more.
 
 // --- Wolfenstein: Enemy Territory -------------------------------------------
 :et-name:          Wolfenstein: Enemy Territory

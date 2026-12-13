@@ -51,7 +51,7 @@ Was du bekommst:
 
 Admins und gebannte Spieler werden an ihrer `guid_sha256` erkannt: einem
 SHA-256-Hash der `cl_guid` (etkey) des Spielers. Es ist derselbe Wert,
-den {wg-name} und die Kontoverknüpfung (<<cmd.vg_link>>) verwenden. Die
+den die globale Bannliste und die Kontoverknüpfung (<<cmd.vg_link>>) verwenden. Die
 rohe `cl_guid` schreibt das Admin-System nie in eine Datei oder ein Log.
 
 * Die Listen im Spiel zeigen eine **Kurz-ID**: die ersten 8 Hex-Zeichen
@@ -1092,7 +1092,7 @@ Tab: `/vg_adminpanel bans`). Es hat drei Tabs:
   (Bann-Nummer, kurze ID, Restzeit, Name, gebannt von, Grund), mit
   VORIGE SEITE, NÄCHSTE SEITE, NEU LADEN und ENTBANNEN für die
   ausgewählte Zeile. Braucht das Recht `showbans` (ENTBANNEN: `unban`).
-  {wg-name}-Banns stehen nicht darin: Die kann kein Admin aufheben
+  Globale Banns stehen nicht darin: Die kann kein Server-Admin aufheben
   (<<admin-local-bans>>).
 * **ADMIN-CHAT:** Admin-Chat (`/ac`) und Spielermeldungen (`!report`)
   mit der Uhrzeit, zu der sie ankamen, und ein Feld zum Antworten (AN
@@ -1131,15 +1131,15 @@ präparierter Name darf keinen Befehl in deiner Konsole ausführen
 können); nimm für sie die Slot-Nummer.
 
 [[admin-local-bans]]
-== Lokale Bans und {wg-name}-Bans
+== Lokale Bans und globale Bans
 
 Ein Server kann einen Spieler aus zwei verschiedenen Gründen abweisen. Sie
 bleiben streng getrennt:
 
 [cols="1,2,2",options="header",frame=all]
 |===
-| | Lokaler Ban | {wg-name}-Ban
-| Wer entscheidet | ein Admin **dieses** Servers (`!ban`) | {wg-name}: die signierte globale Bannliste (<<global-banlist>>)
+| | Lokaler Ban | Globaler Ban
+| Wer entscheidet | ein Admin **dieses** Servers (`!ban`) | das {vg-name}-Projekt, veröffentlicht als signierte globale Bannliste (<<global-banlist>>)
 | Wo er gilt | auf diesem Server (seiner Admin-Datenbank) | auf jedem {vg-name}-Server
 | Gespeichert in | <<cvar.vg_admindb>> | der signierten globalen Bannliste (<<global-banlist>>)
 | Aufgehoben durch | `!unban` auf diesem Server | nur über einen Einspruch auf {vg-website}
@@ -1147,7 +1147,7 @@ bleiben streng getrennt:
 
 Beide werden im selben Moment geprüft, wenn der Spieler verbindet und
 bevor im Spiel irgendetwas von ihm sichtbar ist: zuerst der lokale Ban,
-dann {wg-name}. Der Ablehnungstext sagt, welcher greift, damit der
+dann die globale Bannliste. Der Ablehnungstext sagt, welcher greift, damit der
 Spieler weiß, an wen er sich wenden muss:
 
 [source]
@@ -1155,13 +1155,13 @@ Spieler weiß, an wen er sich wenden muss:
 You are banned from this server (local ban #12) until 2026-12-12 18:00 UTC. Reason: wallhack
 ----
 
-Das Admin-System liest oder ändert nie Daten von {wg-name}, und
-{wg-name} fasst lokale Bans nie an. Mit <<cvar.vg_admin>> `0` werden
+Das Admin-System liest oder ändert nie die globale Bannliste, und die
+globale Bannliste fasst lokale Bans nie an. Mit <<cvar.vg_admin>> `0` werden
 lokale Bans nicht geprüft.
 
 Ein lokaler Ban hängt an der `guid_sha256` des Spielers. Ein
-entschlossener Cheater kann seine `cl_guid` ändern; dafür ist {wg-name}
-das stärkere Werkzeug. IP-Bans gibt es weiterhin über die
+entschlossener Cheater kann seine `cl_guid` ändern. IP-Bans gibt es
+weiterhin über die
 {etl-name}-Befehle `addip` und `removeip`, absichtlich nicht automatisch
 (geteilte und wechselnde IPs).
 

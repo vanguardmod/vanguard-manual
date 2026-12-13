@@ -24,8 +24,7 @@ austauscht. Jede cup-taugliche Konfiguration **muss** das auf `1` lassen.
 ====
 Wenn du `sv_pure` deaktivierst, können verbindende Clients veränderte Assets
 verwenden, die der Server nicht prüfen kann. Betrachte `sv_pure 0` als reine
-Debugging-Einstellung. {wg-name} (der Anti-Cheat von {vg-name}) ersetzt
-`sv_pure` nicht — beides greift.
+Debugging-Einstellung. Nichts anderes in {vg-name} ersetzt diese Prüfung.
 ====
 
 [[_examples_21]]

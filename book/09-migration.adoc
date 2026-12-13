@@ -176,7 +176,7 @@ therefore keep working. What changes:
 | —
 | `vg_banlist`, `vg_bl`
 | {vg-name}-only
-| {wg-name} global ban list (<<global-banlist>>).
+| Signed global ban list (<<global-banlist>>).
 |===
 
 If you restricted client cvars with your own `sv_cvar` lines: with the

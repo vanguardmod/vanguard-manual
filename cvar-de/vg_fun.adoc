@@ -30,7 +30,8 @@ oder Mapwechsel, nie mitten in einem laufenden Match.
 
 [IMPORTANT]
 ====
-{wg-name} ist **in beiden Modi aktiv**. Es gibt keinen „Fun“ ohne Anti-Cheat.
+Die globale Bannliste (<<global-banlist>>) gilt **in beiden Modi**. Der
+Fun-Mode schaltet keinen Schutz ab.
 ====
 
 [[_how_the_mode_is_visible]]

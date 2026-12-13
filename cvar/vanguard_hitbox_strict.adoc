@@ -30,7 +30,7 @@ axis-aligned bounding box (AABB).
 ====
 Cup matches **must** run with `vanguard_hitbox_strict 1`. Running a cup
 match with strict mode disabled invalidates the match for the cup
-leaderboard and may trigger an admin warning in {wg-name} logs.
+leaderboard.
 ====
 
 [[_examples_4]]

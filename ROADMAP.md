@@ -13,8 +13,12 @@ next and what is planned across the public `vanguardmod` repositories.
        list matches the merged and open PRs.
      - Build it from facts (gh release list, gh pr list --state all,
        RELEASE_NOTES.md "Unreleased", the CHANGELOGs), not from memory.
-     - Public repository: describe WolfGuard only at the level the mod
-       README and the org profile already do; nothing from private repos. -->
+     - Public repository: the protection of the official servers is
+       mentioned only in neutral words ("official servers run additional
+       protection that is not part of the public mod"), never by name and
+       never how it works; the public global ban list keeps its public
+       names. Nothing from private repos. The leak guard in CI enforces
+       this. -->
 
 **How this roadmap is maintained:** it is updated with every release and
 checked by the README sweep that runs after each batch of changes, so the
@@ -31,9 +35,9 @@ yet) · ⏳ waiting for assets · ⬜ planned · 💤 idea / deferred · ❌ rej
 | Milestone | Target | Status |
 |---|---|---|
 | Phase 0: foundation (build and release pipeline, branding) | 2026 | ✅ |
-| Phase 1: playable mod and anti-cheat groundwork (Cup and Fun mode, admin system, manual, server tools, WolfGuard) | 2026 | 🚧 we are here |
+| Phase 1: playable mod (Cup and Fun mode, admin system, global ban list, manual, server tools) | 2026 | 🚧 we are here |
 | Public alpha | Q4 2026 | ⬜ |
-| Public beta with WolfGuard | 2027 | ⬜ |
+| Public beta with the official-server protection | 2027 | ⬜ |
 
 The mod stays at v0.x (alpha) until the public release.
 
@@ -58,11 +62,11 @@ and the [GitHub Releases](https://github.com/vanguardmod/vanguard-mod/releases).
 | [v0.11.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.11.1) | 2026-12-05 | Admin menu fixes |
 | [v0.11.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.11.0) | 2026-12-05 | Admin menu, German language, map-defined fun settings |
 | [v0.10.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.10.0) | 2026-12-05 | Fun-mode feature pack, admin system, global ban list |
-| [v0.9.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.9.0) | 2026-12-05 | WolfGuard anti-cheat, throwing knives |
+| [v0.9.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.9.0) | 2026-12-05 | Throwing knives |
 | [v0.8.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.8.1) | 2026-12-04 | Cup cvar rules, banner |
-| [v0.8.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.8.0) | 2026-12-04 | WolfGuard anti-cheat and builds for every platform |
+| [v0.8.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.8.0) | 2026-12-04 | Builds for every platform |
 | [v0.7.4](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.7.4) | 2026-12-04 | Double-jump fixed, tunable fall damage, fast reload |
-| v0.1.0 – v0.7.2.3 | 2026-04 – 2026-05 | Multi-region hitbox, Cup Mode foundation, WolfGuard anti-cheat groundwork, `vg_fun` foundation, fall-damage profile, double-jump, hotfixes |
+| v0.1.0 – v0.7.2.3 | 2026-04 – 2026-05 | Multi-region hitbox, Cup Mode foundation, `vg_fun` foundation, fall-damage profile, double-jump, hotfixes |
 
 ### Manual ([docs](https://github.com/vanguardmod/vanguard-manual))
 
@@ -77,7 +81,7 @@ Changes per version: [`CHANGELOG.md`](CHANGELOG.md).
 | [v0.10.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.10.0) | 2026-12-06 | Mod v0.14.0: weapon wars, cameras, `!war` / `!insanity`, Venom, `!bot`, poison vignette, own models; Pterodactyl, FastDL and automatic updates |
 | [v0.9.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.9.0) | 2026-12-06 | Mod v0.13.0 fun features and QA fixes |
 | [v0.8.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.8.0) | 2026-12-05 | Admin panel (mod v0.12.0) |
-| v0.1.0 – v0.7.1 | 2026-12-04 – 2026-12-05 | Book in English and German, cvar and command pages, hitbox, fun mode, admin system, WolfGuard, migration tables, website chapter |
+| v0.1.0 – v0.7.1 | 2026-12-04 – 2026-12-05 | Book in English and German, cvar and command pages, hitbox, fun mode, admin system, migration tables, website chapter |
 
 ### Server tools ([server-tools](https://github.com/vanguardmod/vanguard-tools))
 
@@ -154,15 +158,15 @@ The next mod release after v0.17.0 (number not fixed yet). Items are on
   as registered in the mod source (coverage warnings for their cvar
   pages).
 
-### WolfGuard
+### Global ban list and official-server protection
 
-WolfGuard is the VanguardMod anti-cheat. Its design and internals are kept
-in the private WolfGuard project; this public roadmap tracks only what
-reaches players and server operators.
+Official VanguardMod servers run additional protection that is not part
+of the public mod; this public roadmap tracks only what reaches players
+and server operators.
 
 - ✅ Global ban list: every server enforces a signed global ban list
   (v0.10.0). See the manual's "Global ban list" chapter.
-- ⬜ Public beta with WolfGuard (2027).
+- ⬜ Public beta with the official-server protection (2027).
 
 ### Website (vanguardmod.com)
 
@@ -177,9 +181,8 @@ reaches players and server operators.
 
 ### Manual
 
-- ⬜ Open owner items in the book: the WolfGuard agent's log lines, the
-  stats dispatcher release, default temp-ban durations, appeal response
-  times, data retention periods.
+- ⬜ Open owner items in the book: the stats dispatcher release, default
+  temp-ban durations, appeal response times, data retention periods.
 
 ---
 

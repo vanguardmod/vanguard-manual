@@ -15,8 +15,9 @@ inspirieren ({mod-noquarter}, {mod-jaymod}, {mod-silent}, {mod-etpub},
 * Eine saubere Trennung zwischen **Cup-Mode** – streng, orthodox, ESL-tauglich – und
   **Fun-Mode** – dem verspielten Funktionsumfang für Public-Server
   (siehe <<cup-vs-fun-mode>>).
-* Ein integrierter, serverseitiger Anti-Cheat – {wg-name} – mit einer zentralen,
-  globalen Bannliste (siehe <<global-banlist>>).
+* Eine signierte, zentrale globale Bannliste, die jeder {vg-name}-Server
+  durchsetzen kann (siehe <<global-banlist>>). Offizielle {vg-name}-Server
+  nutzen zusätzlichen Schutz, der nicht Teil der öffentlichen Mod ist.
 * Eine eigene Begleit-Website unter {vg-website} mit Live-Server-Stats,
   Spielerprofilen, Ranglisten und einer öffentlichen Bannliste. Jede Seite gibt
   es auf Englisch (`/en/...`) und Deutsch (`/de/...`):

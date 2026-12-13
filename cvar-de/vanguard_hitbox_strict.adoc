@@ -30,8 +30,7 @@ achsenparallele Bounding Box (AABB) zurückfallen.
 [WARNING]
 ====
 Cup-Matches **müssen** mit `vanguard_hitbox_strict 1` laufen. Ein Cup-Match
-mit deaktiviertem Strict-Modus ist für das Cup-Leaderboard ungültig und kann
-eine Admin-Warnung in den {wg-name}-Logs auslösen.
+mit deaktiviertem Strict-Modus ist für das Cup-Leaderboard ungültig.
 ====
 
 [[_examples_4]]

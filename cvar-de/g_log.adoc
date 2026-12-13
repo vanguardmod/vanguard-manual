@@ -14,7 +14,7 @@
 Pfad der Gameplay-Log-Datei relativ zum `fs_game`-Verzeichnis der Mod.
 Ist sie gesetzt, hängt der Gamecode pro Spielereignis (Kills, Eroberungen,
 Chat, Admin-Befehle) eine strukturierte Ereigniszeile an — die maßgebliche
-Eingabe für Stats-Parser nach dem Match und für {wg-name}.
+Eingabe für Stats-Parser nach dem Match.
 
 Leer deaktiviert das Logging vollständig. Ein echter Dateiname pro Server ist
 der richtige Standardwert für jeden Server, der Stats oder eine Audit-Historie
