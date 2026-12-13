@@ -11,10 +11,11 @@
 | Geltung       | Server
 |===
 
-Liest die signierte globale Bannlisten-Datei jetzt neu von der Platte,
-statt bis zum nächsten Map-Start zu warten. Benutze es, nachdem du die
-Datei auf der Platte aktualisiert hast (<<global-banlist>>). Das Ergebnis
-geht ins Server-Log:
+Liest die signierte globale Bannlisten-Datei jetzt neu von der Platte.
+Ohne den Befehl bemerkt der Server eine geänderte Datei innerhalb einer
+Minute selbst (und bei jedem Map-Start); du brauchst ihn also nur, damit
+eine von Hand abgelegte Datei sofort gilt (<<global-banlist>>). Das
+Ergebnis geht ins Server-Log:
 
 [source]
 ----

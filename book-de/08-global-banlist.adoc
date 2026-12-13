@@ -5,21 +5,27 @@
 Cheatens gesperrte Spieler (globale Banns kommen von {wg-name}, dem
 {vg-name}-Anti-Cheat) werden auf jedem Server abgewiesen, der die Liste
 führt. Dieses Kapitel ist die Sicht des Betreibers: wie man die Liste
-einschaltet, wo sie auf der Platte liegt und wie man sie aktualisiert.
+einschaltet, wo sie auf der Platte liegt und wie sie aktuell bleibt.
 Es beschreibt nicht, wie Banns zustande kommen.
 
 [[global-banlist-how]]
 == So funktioniert sie auf deinem Server
 
-Die Mod trägt den öffentlichen Schlüssel der Liste in sich und liest bei
-jedem Map-Start eine *signierte Listendatei von der Platte*. Vor dem
-Vertrauen prüft sie deren Ed25519-Signatur, das Ablaufdatum und die
-Seriennummer. Nur eine korrekt signierte, nicht abgelaufene Liste, deren
-Seriennummer mindestens so hoch wie die letzte ist, wird verwendet --
-die Datei braucht also keinen sicheren Transportweg. Ein gelisteter
-Spieler wird beim Verbinden mit einer Bann-Meldung abgewiesen (siehe
-unten); ein bereits verbundener Spieler wird entfernt, sobald eine neu
-geladene Liste ihn führt.
+Die Mod trägt den öffentlichen Schlüssel der Liste in sich. Bei jedem
+Map-Start und, solange der Server läuft, einmal pro Minute schaut sie auf
+eine *signierte Listendatei auf der Platte*; ist die Datei neu oder
+geändert, prüft sie vor dem Vertrauen deren Ed25519-Signatur, das
+Ablaufdatum und die Seriennummer. Nur eine korrekt signierte, nicht
+abgelaufene Liste, deren Seriennummer mindestens so hoch wie die letzte
+ist, wird verwendet -- die Datei braucht also keinen sicheren
+Transportweg. Ein gelisteter Spieler wird beim Verbinden mit einer
+Bann-Meldung abgewiesen (siehe unten); ein bereits verbundener Spieler
+wird entfernt, sobald eine neu geladene Liste ihn führt -- etwa eine
+Minute nachdem die neue Datei auf der Platte liegt, ohne Kartenwechsel.
+
+Eine fehlende, beschädigte, ältere oder abgelaufene Datei entsperrt
+niemanden: Die geltende Liste bleibt in Kraft, bis eine gültige neuere
+Liste sie ersetzt (oder sie selbst abläuft).
 
 Die Liste enthält nur SHA-256-Hashes von Spieler-GUIDs und öffentliche
 Bann-IDs -- keine Namen, keine IP-Adressen, keine Gründe. Nichts über
@@ -30,33 +36,47 @@ die Spieler deines Servers verlässt jemals den Server.
 | Cvar       | <<cvar.vg_banlist>> (`1` = an, Standard)
 | Serverinfo | <<cvar.vg_bl>> (Seriennummer der durchgesetzten Liste)
 | Befehle    | <<cmd.vg_banlist_status>>, <<cmd.vg_banlist_refresh>>
-| Auf Platte | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`)
+| Auf Platte | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`, schreibt der Server)
 |===
 
 [[global-banlist-refresh]]
-== Die Liste aktualisieren
+== Die Liste aktuell halten
 
-Die öffentliche Mod lädt nichts von selbst herunter. Um die Liste zu
-aktualisieren, holst du die signierte Datei von {vg-website} in den
-Home-Pfad der Mod und weist den Server an, sie neu einzulesen:
+Die Mod lädt nichts von selbst herunter. Etwas außerhalb des Spiels legt
+die signierte Datei von {vg-website} in den Home-Pfad der Mod; die Mod
+übernimmt sie innerhalb einer Minute.
 
+Pterodactyl::
+  Das {vg-name}-Egg erledigt das selbst, solange `VG_BANLIST` `1` ist
+  (Standard): beim Start und danach alle 5 Minuten. Die versteckte
+  Egg-Variable `VG_BANLIST_URL` legt die Quelle fest; Standard ist die
+  offizielle Liste.
+Jeder andere Host::
+  Starte `banlist/fetch-banlist.sh` aus dem Repository
+  https://github.com/vanguardmod/vanguard-tools/tree/main/banlist[vanguard-tools]
+  alle 5 Minuten, per Cron oder mit dem mitgelieferten systemd-Timer. Es
+  lädt die Liste, prüft, dass die Antwort wirklich eine Bannliste ist,
+  und ersetzt die Datei atomar; bei jedem Fehler bleibt die alte Datei.
+Von Hand::
+  In eine temporäre Datei laden und dann an ihren Platz verschieben,
+  damit der Server nie eine halbe Datei sieht:
++
 [source,console]
 ----
-curl -fsSL https://vanguardmod.com/banlist.txt    -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
-curl -fsSL https://vanguardmod.com/banlist.serial -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.serial"
+curl -fsS --proto =https https://vanguardmod.com/api/v1/banlist \
+     -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt.tmp" \
+  && mv -f "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt.tmp" \
+           "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
 ----
 
-Dann auf der Serverkonsole oder per rcon:
+`banlist.serial` nicht kopieren: Die Datei schreibt der Server selbst. Sie
+merkt sich die höchste Seriennummer, die der Server angenommen hat, damit
+eine ältere Liste auch nach einem Neustart abgewiesen wird.
 
-[source,console]
-----
-vg_banlist_refresh
-----
-
+Soll eine neue Datei sofort statt innerhalb der nächsten Minute gelten,
+führe <<cmd.vg_banlist_refresh>> auf der Serverkonsole oder per rcon aus.
 <<cmd.vg_banlist_status>> zeigt, welche Liste durchgesetzt wird, wie
-viele Einträge sie hat und wann sie abläuft. Praktisch hält man Server
-mit einem Cron-Job aktuell, der die zwei Downloads ausführt und danach
-`vg_banlist_refresh` per rcon sendet.
+viele Einträge sie hat und wann sie abläuft.
 
 [[global-banlist-banned-view]]
 == Was ein gesperrter Spieler sieht

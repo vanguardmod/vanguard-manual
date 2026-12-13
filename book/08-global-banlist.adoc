@@ -5,18 +5,24 @@
 cheating (global bans come from {wg-name}, the {vg-name} anti-cheat) are
 refused on every server that runs the list. This chapter is the
 operator's view: how to switch the list on, where it lives on disk, and
-how to refresh it. It does not describe how bans are decided.
+how it is kept current. It does not describe how bans are decided.
 
 [[global-banlist-how]]
 == How it works on your server
 
-The mod carries the public key of the list and, on every map start,
-reads a *signed list file from disk* and checks its Ed25519 signature,
+The mod carries the public key of the list. On every map start, and
+once a minute while the server runs, it looks at a *signed list file on
+disk*; when the file is new or changed, it checks its Ed25519 signature,
 its expiry and its serial before it trusts it. Only a correctly signed,
 unexpired list whose serial is at least as high as the last one is used,
 so the file needs no secure transport. A listed player is refused at
 connect with a ban message (see below); a player already on the server
-is removed when a newly loaded list lists them.
+is removed when a newly loaded list lists them -- within about a minute
+of the new file landing on disk, without a map change.
+
+A missing, damaged, older or expired file never unbans anyone: the list
+in force stays in force until a valid newer list replaces it (or it
+expires itself).
 
 The list holds only SHA-256 hashes of player GUIDs and public ban ids --
 no names, no IP addresses, no reasons. Nothing about your server's
@@ -27,33 +33,48 @@ players ever leaves the server.
 | Cvar       | <<cvar.vg_banlist>> (`1` = on, the default)
 | Serverinfo | <<cvar.vg_bl>> (serial of the enforced list)
 | Commands   | <<cmd.vg_banlist_status>>, <<cmd.vg_banlist_refresh>>
-| On disk    | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`)
+| On disk    | `<fs_homepath>/<fs_game>/vanguardmod/banlist.txt` (+ `banlist.serial`, written by the server)
 |===
 
 [[global-banlist-refresh]]
-== Refreshing the list
+== Keeping the list current
 
-The public mod does not download anything itself. To update the list,
-fetch the signed file from {vg-website} into the mod's home path and
-tell the server to re-read it:
+The mod does not download anything itself. Something outside the game
+puts the signed file from {vg-website} into the mod's home path; the
+mod picks it up within a minute.
 
+Pterodactyl::
+  The {vg-name} egg does it for you while `VG_BANLIST` is `1` (the
+  default): at start-up and then every 5 minutes. The hidden
+  egg variable `VG_BANLIST_URL` sets the source; its default is the
+  official list.
+Any other host::
+  Run `banlist/fetch-banlist.sh` from the
+  https://github.com/vanguardmod/vanguard-tools/tree/main/banlist[vanguard-tools]
+  repository every 5 minutes, from cron or with the systemd timer that
+  comes with it. It downloads the list, checks that the answer really is
+  a ban list and replaces the file atomically; on any error it keeps the
+  old file.
+By hand::
+  Download to a temporary file and move it into place, so the server
+  never sees half a file:
++
 [source,console]
 ----
-curl -fsSL https://vanguardmod.com/banlist.txt    -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
-curl -fsSL https://vanguardmod.com/banlist.serial -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.serial"
+curl -fsS --proto =https https://vanguardmod.com/api/v1/banlist \
+     -o "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt.tmp" \
+  && mv -f "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt.tmp" \
+           "$HOME/.etlegacy/vanguard/vanguardmod/banlist.txt"
 ----
 
-Then, on the server console or over rcon:
+Do not copy `banlist.serial`: the server writes it itself. It remembers
+the highest serial the server accepted, so an older list is refused even
+after a restart.
 
-[source,console]
-----
-vg_banlist_refresh
-----
-
+To apply a new file at once instead of within the next minute, run
+<<cmd.vg_banlist_refresh>> on the server console or over rcon.
 <<cmd.vg_banlist_status>> shows which list is enforced, how many entries
-it has and when it expires. A convenient way to keep servers current is
-a cron job that runs the two downloads and then sends
-`vg_banlist_refresh` over rcon.
+it has and when it expires.
 
 [[global-banlist-banned-view]]
 == What a banned player sees

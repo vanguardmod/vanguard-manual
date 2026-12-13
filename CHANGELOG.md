@@ -27,3 +27,22 @@ the release workflow uses it as the GitHub Release description.
   list (chapter "Global ban list"; cvars `vg_banlist` / `vg_bl`, commands
   `vg_banlist_status` / `vg_banlist_refresh`), the website chapter, the
   server tools appendix and the generated reference (Appendix B).
+
+### Changed
+- Global ban list chapter (English and German), "Keeping the list
+  current": the server now notices a changed list file within a minute
+  and drops newly listed players without a map change. The chapter names
+  the fetchers (the Pterodactyl egg with `VG_BANLIST` / `VG_BANLIST_URL`,
+  and `banlist/fetch-banlist.sh` from vanguard-tools for cron or a
+  systemd timer). The manual download now uses the working URL
+  `https://vanguardmod.com/api/v1/banlist` with an atomic move; the old
+  `/banlist.txt` and `/banlist.serial` URLs do not exist. It also says
+  not to copy `banlist.serial`. `vg_banlist_refresh` is now described as
+  optional. This describes the mod change from the next release; merge
+  with that release.
+  *Deutsch:* Kapitel „Globale Bannliste“, Abschnitt „Die Liste aktuell
+  halten“: Der Server übernimmt eine geänderte Listendatei innerhalb
+  einer Minute und trennt neu gelistete Spieler ohne Kartenwechsel. Das
+  Kapitel nennt Egg und `fetch-banlist.sh`, zeigt die funktionierende URL
+  `https://vanguardmod.com/api/v1/banlist` und sagt, dass
+  `banlist.serial` nicht kopiert wird.
