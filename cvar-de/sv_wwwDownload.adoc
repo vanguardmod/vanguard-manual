@@ -13,7 +13,7 @@
 
 Aktiviert den HTTP-Redirect-Weg des Auto-Download-Systems. Bei `1` weist
 der Server einen Client, dem ein Pak fehlt, an, die Datei über
-HTTP oder HTTPS von der URL in <<cvar.sv_wwwBaseURL>> zu holen, statt sie über den
+HTTP von der URL in <<cvar.sv_wwwBaseURL>> zu holen (normales `http://` für unveränderte 2.60b-Clients, siehe <<fastdl-http>>), statt sie über den
 langsamen UDP-Kanal im Spielprotokoll zu streamen. Anleitung: <<fastdl>>.
 
 Das erfordert <<cvar.sv_allowDownload>> = `1` und eine funktionierende
@@ -29,7 +29,7 @@ gesetzt; das schickt ihn stattdessen auf eine Webseite und beendet sein Spiel).
 ----
 set sv_allowDownload  1
 set sv_wwwDownload    1
-set sv_wwwBaseURL     "https://dl.example.org"
+set sv_wwwBaseURL     "http://dl.example.org"
 ----
 
 [[_see_also_76]]

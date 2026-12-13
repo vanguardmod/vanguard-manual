@@ -478,7 +478,8 @@ A player who misses a PK3 (a new {vg-name} version, a custom map)
 downloads it from the game server itself, through the game's UDP channel
 at a few hundred KB/s; a 20 MB mod PK3 takes minutes. With *FastDL* the
 server redirects the client to a web space instead, and the client fetches
-the file over HTTP or HTTPS at full speed. Any static web hosting works
+the file over plain HTTP at full speed (see <<fastdl-http>> for why not
+HTTPS). Any static web hosting works
 (a subdomain of an ordinary web package, Apache, nginx, object storage);
 no PHP and no {etl-name}-aware backend is needed.
 
@@ -487,9 +488,9 @@ no PHP and no {etl-name}-aware backend is needed.
 
 When a client asks for a missing file, for example `etmain/mymap.pk3`,
 the server answers with the URL `<sv_wwwBaseURL>/etmain/mymap.pk3`, plus
-the size of its own copy. The client downloads that URL with libcurl
-(TLS 1.2 or newer, up to five redirects followed), then reconnects and
-the pure check compares checksums. Two rules follow from this:
+the size of its own copy. The client downloads that URL with libcurl,
+then reconnects and the pure check compares checksums. Two rules follow
+from this:
 
 * The file must exist on the web space under *exactly* the name and folder
   it has on the game server. Web servers and {etl-name} on Linux are
@@ -501,6 +502,31 @@ the pure check compares checksums. Two rules follow from this:
 The stock paks (`pak0.pk3` to `pak2.pk3`) are never downloaded, with or
 without FastDL; players must own them.
 
+// Source for the 2.60b limits: Enemy-Territory (id Software GPL release)
+// src/SConscript.curl configures curl 7.12.2 "--without-ssl" (Windows:
+// src/wolf.vcproj with curl's Makefile.vc6, no SSL), and
+// src/qcommon/dl_main_curl.c never sets CURLOPT_FOLLOWLOCATION.
+[[fastdl-http]]
+=== Plain HTTP, no redirect
+
+{etl-name} clients download over HTTPS (TLS 1.2 or newer) and follow up
+to five redirects. Stock {et-name} 2.60b clients do neither: 2.60b ships
+libcurl 7.12.2 built without SSL and does not follow redirects. Given an
+`https://` URL, or an `http://` URL that redirects to `https://`, a 2.60b
+player gets `wwwdl fail` and falls back to the slow UDP download; with
+<<cvar.sv_wwwDlDisconnected>> `1` the download ends with an error
+instead. So:
+
+* Write <<cvar.sv_wwwBaseURL>> with `http://`.
+* Make the web space answer plain HTTP requests with the file itself, not
+  with a redirect to HTTPS. Many hosts switch on "force HTTPS" by
+  default; switch it off for the download host or folder.
+* Check it: `curl -I http://dl.example.org/vanguard/<mod pk3>` must print
+  `200` and no `Location:` header.
+
+{etl-name} clients work over plain HTTP as well, so `http://` is right
+for everyone.
+
 [[fastdl-layout]]
 === Web space layout
 
@@ -508,9 +534,9 @@ Mirror the server's folders below one base URL:
 
 [source]
 ----
-https://dl.example.org/vanguard/vanguard_v000.016.000.pk3   the mod PK3 (and zzz_vanguard_modules_v000.016.000.pk3 if the release has it)
-https://dl.example.org/etmain/mymap.pk3               custom maps
-https://dl.example.org/etmain/maps.txt                optional: manifest for the Pterodactyl map sync
+http://dl.example.org/vanguard/vanguard_v000.016.000.pk3    the mod PK3 (and zzz_vanguard_modules_v000.016.000.pk3 if the release has it)
+http://dl.example.org/etmain/mymap.pk3                custom maps
+http://dl.example.org/etmain/maps.txt                 optional: manifest for the Pterodactyl map sync
 ----
 
 Keep the mod PK3s of the previous releases for a while: a server you have
@@ -518,8 +544,8 @@ not updated yet still offers the old version, and its players must still
 be able to fetch it. Releases up to v0.15.0 keep their old file names
 (`vanguard_v0.15.0.pk3`); from v0.16.0 the name is zero-padded
 (<<upgrading-to-0.16.0>>). The web space file must be named exactly like the
-one on the game server. HTTPS is recommended; an HTTP-to-HTTPS redirect on
-the web space does no harm, because the client follows redirects.
+one on the game server. Serve it over plain HTTP without a redirect
+(<<fastdl-http>>).
 
 [[fastdl-cvars]]
 === Server settings
@@ -528,13 +554,14 @@ the web space does no harm, because the client follows redirects.
 ----
 set sv_allowDownload     "1"                        // required, see below
 set sv_wwwDownload       "1"                        // redirect downloads to the web space
-set sv_wwwBaseURL        "https://dl.example.org"   // no trailing slash
+set sv_wwwBaseURL        "http://dl.example.org"    // plain http, no trailing slash
 set sv_wwwDlDisconnected "1"                        // disconnect while downloading (see below)
 ----
 
 * <<cvar.sv_allowDownload>> `1` is required: without it the server refuses
   every download before it even looks at <<cvar.sv_wwwDownload>>.
-* <<cvar.sv_wwwBaseURL>> without a trailing `/`; the engine inserts the
+* <<cvar.sv_wwwBaseURL>> with `http://` (stock 2.60b clients, see
+  <<fastdl-http>>) and without a trailing `/`; the engine inserts the
   slash itself, and a double slash in the path breaks some web servers.
 // Changed from "0" in mod v0.16.0 / Pterodactyl egg v1.3.0: with 0 players
 // were dropped after long pk3 downloads (vanguard RELEASE_NOTES, PR #116).
@@ -576,7 +603,11 @@ and copies every listed map that is missing or changed into its
 `etmain/`. Each file is checked against its SHA-256 before it replaces
 anything; unsafe file names (paths, anything but `.pk3`), the stock paks
 and the mod's own PK3s are refused. Problems only print
-`WARNING: FastDL: ...` in the console; the server always starts.
+`WARNING: FastDL: ...` in the console; the server always starts. Since
+egg v1.3.4 the game always gets the `http://` form of `FASTDL_URL` (the
+map sync keeps the URL as entered), and every start checks that the
+`http://` URL serves the mod PK3 without a redirect
+(<<fastdl-http>>).
 
 `maps.txt` is plain `sha256sum` output, one line per map:
 
@@ -616,6 +647,14 @@ official servers regenerate it automatically with a scheduled workflow.
   with the maps it has.
 | `WARNING: FastDL: ... checksum mismatch` (egg)
 | `maps.txt` is older than the map file; regenerate it and restart.
+| Players on stock {et-name} 2.60b get `wwwdl fail` and download slowly
+  (or get an error with `sv_wwwDlDisconnected 1`); {etl-name} players are fine
+| `sv_wwwBaseURL` is `https://`, or the web space redirects plain HTTP to
+  HTTPS. 2.60b has no TLS and follows no redirects (<<fastdl-http>>).
+  Use `http://` and switch off the redirect for the download host.
+| `WARNING: FastDL: plain-http check of ... failed (HTTP 301, redirect to https://...)` (egg)
+| Same cause: the web space redirects plain HTTP. Serve the files over
+  plain HTTP without the redirect, then restart.
 |===
 
 // Source: vanguard v0.15.0 (PR #100): src/game/g_db.c (own database,
