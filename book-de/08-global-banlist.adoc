@@ -2,8 +2,8 @@
 = Globale Bannliste
 
 {vg-name}-Server setzen eine signierte *globale Bannliste* durch. Wegen
-Cheatens gesperrte Spieler (globale Banns kommen von {wg-name}, dem
-{vg-name}-Anti-Cheat) werden auf jedem Server abgewiesen, der die Liste
+Cheatens global gesperrte Spieler werden auf jedem Server
+abgewiesen, der die Liste
 führt. Dieses Kapitel ist die Sicht des Betreibers: wie man die Liste
 einschaltet, wo sie auf der Platte liegt und wie sie aktuell bleibt.
 Es beschreibt nicht, wie Banns zustande kommen.

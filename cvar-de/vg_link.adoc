@@ -34,9 +34,9 @@ Eintrag hat die Form `<c>.<g>`:
   Leerzeichen, `I`/`L` als `1`, `O` als `0`; 8 Zeichen).
 `g`::
   Der `guid_sha256` des Spielers: der SHA-256 von `cl_guid` als 64
-  hexadezimale Kleinbuchstaben-Zeichen, berechnet genau wie in der
-  {wg-name}-Bridge (dieselbe Funktion in der Mod), also derselbe
-  Spielerschlüssel, den die Website schon für Banns und Stats verwendet.
+  hexadezimale Kleinbuchstaben-Zeichen, derselbe Wert, den die Mod mit
+  der globalen Bannliste abgleicht, also derselbe Spielerschlüssel, den
+  die Website schon für Banns und Stats verwendet.
 
 Beispiel mit einer Anfrage (Code `ABCD-1234`, `cl_guid`
 `0123456789ABCDEF0123456789ABCDEF`):

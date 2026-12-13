@@ -2,7 +2,7 @@
 = Global ban list
 
 {vg-name} servers enforce a signed *global ban list*. Players banned for
-cheating (global bans come from {wg-name}, the {vg-name} anti-cheat) are
+cheating on the global list are
 refused on every server that runs the list. This chapter is the
 operator's view: how to switch the list on, where it lives on disk, and
 how it is kept current. It does not describe how bans are decided.

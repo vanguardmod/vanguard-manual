@@ -45,9 +45,8 @@ mod PK3 that clients download on connect.
 
 | Network
 | Standard {et-name} server ports (UDP). No additional inbound ports are
-  required. Once the {wg-name} agent is available, a server that runs it
-  needs outbound HTTPS to {vg-website} (anti-cheat handshake, ban-list
-  sync) — see <<global-banlist>>.
+  required. Keeping the global ban list current needs outbound HTTPS
+  from the host to {vg-website} — see <<global-banlist>>.
 |===
 
 {vg-name} is built against the {etl-name} `2.83.x` source line and tested
@@ -233,7 +232,7 @@ Server messages change at once; menus show the new language after
 `/vid_restart` (or a client restart). Every text without a translation
 stays English. Some texts always stay English: kick and ban reasons in the
 "Server Disconnected" dialog (the engine shows them, not the mod),
-WolfGuard ban messages, and texts that a server admin writes (greetings,
+global ban messages, and texts that a server admin writes (greetings,
 reasons).
 
 [[key-bindings]]
@@ -438,7 +437,7 @@ start and never appear in the console.
 *Settings → Reinstall Server* updates {etl-name}, the mod and the profile
 files to the versions in `ETL_VERSION` and `VG_VERSION` (`latest` or a
 pinned number such as `2.86.2` and `0.13.1`). `vanguard/local.cfg`, the
-admin database, the {wg-name} files and the logs are kept. To switch the
+admin database, the ban-list files and the logs are kept. To switch the
 profile, change `SERVER_PROFILE` and reinstall. Variables, file ownership and
 troubleshooting are described in the repository's README.
 
@@ -479,7 +478,8 @@ A player who misses a PK3 (a new {vg-name} version, a custom map)
 downloads it from the game server itself, through the game's UDP channel
 at a few hundred KB/s; a 20 MB mod PK3 takes minutes. With *FastDL* the
 server redirects the client to a web space instead, and the client fetches
-the file over HTTP or HTTPS at full speed. Any static web hosting works
+the file over plain HTTP at full speed (see <<fastdl-http>> for why not
+HTTPS). Any static web hosting works
 (a subdomain of an ordinary web package, Apache, nginx, object storage);
 no PHP and no {etl-name}-aware backend is needed.
 
@@ -488,9 +488,9 @@ no PHP and no {etl-name}-aware backend is needed.
 
 When a client asks for a missing file, for example `etmain/mymap.pk3`,
 the server answers with the URL `<sv_wwwBaseURL>/etmain/mymap.pk3`, plus
-the size of its own copy. The client downloads that URL with libcurl
-(TLS 1.2 or newer, up to five redirects followed), then reconnects and
-the pure check compares checksums. Two rules follow from this:
+the size of its own copy. The client downloads that URL with libcurl,
+then reconnects and the pure check compares checksums. Two rules follow
+from this:
 
 * The file must exist on the web space under *exactly* the name and folder
   it has on the game server. Web servers and {etl-name} on Linux are
@@ -502,6 +502,31 @@ the pure check compares checksums. Two rules follow from this:
 The stock paks (`pak0.pk3` to `pak2.pk3`) are never downloaded, with or
 without FastDL; players must own them.
 
+// Source for the 2.60b limits: Enemy-Territory (id Software GPL release)
+// src/SConscript.curl configures curl 7.12.2 "--without-ssl" (Windows:
+// src/wolf.vcproj with curl's Makefile.vc6, no SSL), and
+// src/qcommon/dl_main_curl.c never sets CURLOPT_FOLLOWLOCATION.
+[[fastdl-http]]
+=== Plain HTTP, no redirect
+
+{etl-name} clients download over HTTPS (TLS 1.2 or newer) and follow up
+to five redirects. Stock {et-name} 2.60b clients do neither: 2.60b ships
+libcurl 7.12.2 built without SSL and does not follow redirects. Given an
+`https://` URL, or an `http://` URL that redirects to `https://`, a 2.60b
+player gets `wwwdl fail` and falls back to the slow UDP download; with
+<<cvar.sv_wwwDlDisconnected>> `1` the download ends with an error
+instead. So:
+
+* Write <<cvar.sv_wwwBaseURL>> with `http://`.
+* Make the web space answer plain HTTP requests with the file itself, not
+  with a redirect to HTTPS. Many hosts switch on "force HTTPS" by
+  default; switch it off for the download host or folder.
+* Check it: `curl -I http://dl.example.org/vanguard/<mod pk3>` must print
+  `200` and no `Location:` header.
+
+{etl-name} clients work over plain HTTP as well, so `http://` is right
+for everyone.
+
 [[fastdl-layout]]
 === Web space layout
 
@@ -509,9 +534,9 @@ Mirror the server's folders below one base URL:
 
 [source]
 ----
-https://dl.example.org/vanguard/vanguard_v000.016.000.pk3   the mod PK3 (and zzz_vanguard_modules_v000.016.000.pk3 if the release has it)
-https://dl.example.org/etmain/mymap.pk3               custom maps
-https://dl.example.org/etmain/maps.txt                optional: manifest for the Pterodactyl map sync
+http://dl.example.org/vanguard/vanguard_v000.016.000.pk3    the mod PK3 (and zzz_vanguard_modules_v000.016.000.pk3 if the release has it)
+http://dl.example.org/etmain/mymap.pk3                custom maps
+http://dl.example.org/etmain/maps.txt                 optional: manifest for the Pterodactyl map sync
 ----
 
 Keep the mod PK3s of the previous releases for a while: a server you have
@@ -519,8 +544,8 @@ not updated yet still offers the old version, and its players must still
 be able to fetch it. Releases up to v0.15.0 keep their old file names
 (`vanguard_v0.15.0.pk3`); from v0.16.0 the name is zero-padded
 (<<upgrading-to-0.16.0>>). The web space file must be named exactly like the
-one on the game server. HTTPS is recommended; an HTTP-to-HTTPS redirect on
-the web space does no harm, because the client follows redirects.
+one on the game server. Serve it over plain HTTP without a redirect
+(<<fastdl-http>>).
 
 [[fastdl-cvars]]
 === Server settings
@@ -529,13 +554,14 @@ the web space does no harm, because the client follows redirects.
 ----
 set sv_allowDownload     "1"                        // required, see below
 set sv_wwwDownload       "1"                        // redirect downloads to the web space
-set sv_wwwBaseURL        "https://dl.example.org"   // no trailing slash
+set sv_wwwBaseURL        "http://dl.example.org"    // plain http, no trailing slash
 set sv_wwwDlDisconnected "1"                        // disconnect while downloading (see below)
 ----
 
 * <<cvar.sv_allowDownload>> `1` is required: without it the server refuses
   every download before it even looks at <<cvar.sv_wwwDownload>>.
-* <<cvar.sv_wwwBaseURL>> without a trailing `/`; the engine inserts the
+* <<cvar.sv_wwwBaseURL>> with `http://` (stock 2.60b clients, see
+  <<fastdl-http>>) and without a trailing `/`; the engine inserts the
   slash itself, and a double slash in the path breaks some web servers.
 // Changed from "0" in mod v0.16.0 / Pterodactyl egg v1.3.0: with 0 players
 // were dropped after long pk3 downloads (vanguard RELEASE_NOTES, PR #116).
@@ -577,7 +603,11 @@ and copies every listed map that is missing or changed into its
 `etmain/`. Each file is checked against its SHA-256 before it replaces
 anything; unsafe file names (paths, anything but `.pk3`), the stock paks
 and the mod's own PK3s are refused. Problems only print
-`WARNING: FastDL: ...` in the console; the server always starts.
+`WARNING: FastDL: ...` in the console; the server always starts. Since
+egg v1.3.4 the game always gets the `http://` form of `FASTDL_URL` (the
+map sync keeps the URL as entered), and every start checks that the
+`http://` URL serves the mod PK3 without a redirect
+(<<fastdl-http>>).
 
 `maps.txt` is plain `sha256sum` output, one line per map:
 
@@ -617,6 +647,14 @@ official servers regenerate it automatically with a scheduled workflow.
   with the maps it has.
 | `WARNING: FastDL: ... checksum mismatch` (egg)
 | `maps.txt` is older than the map file; regenerate it and restart.
+| Players on stock {et-name} 2.60b get `wwwdl fail` and download slowly
+  (or get an error with `sv_wwwDlDisconnected 1`); {etl-name} players are fine
+| `sv_wwwBaseURL` is `https://`, or the web space redirects plain HTTP to
+  HTTPS. 2.60b has no TLS and follows no redirects (<<fastdl-http>>).
+  Use `http://` and switch off the redirect for the download host.
+| `WARNING: FastDL: plain-http check of ... failed (HTTP 301, redirect to https://...)` (egg)
+| Same cause: the web space redirects plain HTTP. Serve the files over
+  plain HTTP without the redirect, then restart.
 |===
 
 // Source: vanguard v0.15.0 (PR #100): src/game/g_db.c (own database,
@@ -981,7 +1019,7 @@ strict by default.
 // Audience:  ESL / league cup matches, paired teams
 // Mode:      Cup Mode (vg_fun 0) — sub-cvars locked to cup-defaults
 // Stats:     cup-leaderboard
-// Assumes:   running under fs_game vanguard; WolfGuard agent once available
+// Assumes:   running under fs_game vanguard
 // =============================================================
 
 // --- SERVER IDENTITY ---------------------------------------------
@@ -1159,6 +1197,79 @@ If you spot drift between this chapter and the example file in the main
 repo, the example file wins — file an issue against {vg-docs-repo} so
 the listings here can be brought back in line.
 
+// Engine anti-wallhack recommendation: owner decision 2026-12-13, tested
+// on the official fun server with a normal client. The numbers come from
+// a test server with ETLegacy 2.86.2 (MG gunner spots and all player
+// spots on battery and oasis, viewer/target pairs in the PVS). Engine
+// defaults and limits: ETLegacy src/server/sv_init.c, identical in
+// v2.83.2 and v2.86.2. The cvar pages sv_wh_active / sv_wh_bbox_horz /
+// sv_wh_bbox_vert repeat the key numbers: keep them in sync.
+[[anti-wallhack]]
+== Engine anti-wallhack: recommended settings
+
+{etl-name} has an anti-wallhack built into the engine
+(<<cvar.sv_wh_active>>). With it on, the server sends a client the real
+position of an opponent only if the client could see him; everyone else
+is moved out of sight, at the same distance so that footsteps still
+sound right. A wallhack then has nothing to draw behind walls.
+{vg-name} recommends it, with a box the size of a player:
+
+[source]
+----
+set sv_wh_active    1
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+**Why the box matters.** To decide whether you can see an opponent, the
+engine traces from your eyes to the corners of a box around him. Its
+default box (<<cvar.sv_wh_bbox_horz>> `60`, <<cvar.sv_wh_bbox_vert>>
+`100`) is bigger than a player, who is 36 units wide and 72 tall. Behind
+a bunker slit or next to an edge those corners sit inside the wall or
+above the slit, every trace hits concrete, and the opponent stays hidden
+although his head is in plain view. The worst case is a machine gunner
+behind a bunker slit, for example on battery: he can shoot you, and you
+cannot see him. A box of 36 × 68 matches the player, keeps the
+protection on and fixes most of it.
+
+**Measured effect** on a test server with {etl-name} 2.86.2, as the
+share of positions in which the opponent could shoot you but was not
+sent to you:
+
+[cols="3,2,2",options="header",frame=all,grid=rows]
+|===
+| Case | Default box 60 × 100 | Box 36 × 68
+| battery, MG gunner behind a bunker slit | 6.1 % | 1.2 %
+| battery, all players | 1.0 % | 0.5 %
+| oasis, all players | 1.0 % | 0.3 %
+|===
+
+The smaller box also sends fewer hidden players by mistake (battery:
+217 → 67 position pairs, oasis: 295 → 103), so the protection gets
+stronger, not weaker. The {etl-name} source notes that a box smaller
+than its default can make a player appear a moment later when he comes
+around a corner; in the test on the official fun server the
+player-sized box played better.
+// "after v0.22.1": name the real config-builder tag once it is released.
+The config builder's Public Server preset writes the three lines above
+(builder releases after v0.22.1); its Cup and Practice presets turn the
+anti-wallhack on with the default box until the smaller one is tested in
+cup play.
+
+**Alternative: `sv_wh_active 0`.** Without the anti-wallhack nobody is
+ever hidden by mistake, but every client gets the position of every
+opponent in the area, and a wallhack can draw them. Not recommended.
+
+**Known engine issue (not fixed by these values).** While a player
+leans (Q/E) with the anti-wallhack on, the engine works with a position
+for that player that is shifted sideways by 140–168 units (measured), so
+what a leaning player is shown, and who is shown him, can be wrong. This
+is a bug in {etl-name} itself; the box size does not change it.
+
+The engine reads all three cvars on every check: put them into your
+`server.cfg`, or try them at once with `/rcon sv_wh_bbox_horz 36` and
+`/rcon sv_wh_bbox_vert 68`.
+
 [[verifying-the-installation]]
 == Verifying the installation
 
@@ -1183,7 +1294,7 @@ Four smoke tests, in order. If all four pass, you have a working
 +
 Since v0.10.0 the banner ends with one more line,
 `Ban list:`, for example `Ban list:     serial 1042 (311 entries)`: the
-signed global {wg-name} ban list that every server enforces
+signed global ban list that every server enforces
 (<<global-banlist>>). On the very first start it reads `not loaded` until
 a signed list file is loaded.
 +
@@ -1463,8 +1574,8 @@ VG_DogTag: stats end players=<number of stats lines>
   `map_restart` resets them, and both are clamped to `0` – `9999`.
   A player who left before the end is not listed; spectators are not
   listed either.
-* `guid` is the 64-character hex `guid_sha256`, the same key {wg-name}
-  and <<cmd.vg_link,`/vg_link`>> use; `bot` for bots, `-` for a player
+* `guid` is the 64-character hex `guid_sha256`, the same key the global
+  ban list and <<cmd.vg_link,`/vg_link`>> use; `bot` for bots, `-` for a player
   without a valid `cl_guid`.
 * `name` is the last field and runs to the end of the line, so a name
   with blanks needs no quoting.

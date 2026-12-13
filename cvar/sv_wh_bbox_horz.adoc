@@ -1,0 +1,53 @@
+// Width of the anti-wallhack box (ETLegacy src/server/sv_init.c:
+// default 60, set to 20 / 100 when the server starts with a smaller /
+// larger value; src/server/sv_wallhack.c re-reads it on every check).
+// Read in the ETLegacy v2.83.2 and v2.86.2 source (identical). The
+// recommendation 36 is the owner decision of 2026-12-13
+// (<<anti-wallhack>>).
+[[cvar.sv_wh_bbox_horz,`sv_wh_bbox_horz`]]
+=== sv_wh_bbox_horz
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `60`
+| Type          | int (units), `20`–`100`
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | Engine ({et-name} / {etl-name})
+| In cup mode   | tunable
+| Scope         | server
+|===
+
+Width (and depth) of the box that the engine anti-wallhack
+(<<cvar.sv_wh_active>>) checks around every opponent: the engine traces
+to its corners, and if any corner is in view, the opponent is sent. A
+player is 36 units wide.
+
+**Recommended: `36`**, together with <<cvar.sv_wh_bbox_vert>> `68`. The
+default `60` reaches 12 units past the player on each side; behind a
+bunker slit or next to an edge those corners sit inside the wall, every
+trace hits it, and an opponent whose head is in plain view stays hidden.
+With 36 the box matches the player: on the test server ({etl-name}
+2.86.2) machine gunners behind the bunker slits on battery were hidden
+in 1.2 % instead of 6.1 % of the positions they could shoot from, and
+fewer hidden players were sent by mistake. Details: <<anti-wallhack>>.
+
+Only used while <<cvar.sv_wh_active>> is `1`. The engine reads the value
+on every check, so a change works at once. A value below `20` or above
+`100` is set to that limit when the server starts.
+
+[[sv_wh_bbox_horz-example]]
+==== Examples
+
+.Recommended box
+[source]
+----
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+[[sv_wh_bbox_horz-see-also]]
+==== See also
+
+* <<anti-wallhack>>
+* <<cvar.sv_wh_active>>
+* <<cvar.sv_wh_bbox_vert>>

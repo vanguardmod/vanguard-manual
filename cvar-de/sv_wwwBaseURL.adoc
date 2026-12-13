@@ -21,8 +21,12 @@ nach `vanguard/vanguard_v000.016.000.pk3` (die Mod-PK3 von v0.16.0; bis
 v0.15.0 waren die Namen nicht aufgefüllt, z.{nbsp}B. `vanguard_v0.15.0.pk3`,
 siehe <<upgrading-to-0.16.0>>) auf eine echte Datei zeigt, genau so
 geschrieben wie die Datei auf dem Gameserver (Groß-/Kleinschreibung zählt).
-Die URL ohne abschließendes `/` schreiben; die Engine hängt es an. HTTPS
-funktioniert. Anleitung: <<fastdl>>. Einfaches
+Die URL ohne abschließendes `/` schreiben; die Engine hängt es an.
+Normales `http://` verwenden und einen Webspace, der darauf ohne
+Weiterleitung antwortet: unveränderte {et-name}-2.60b-Clients haben kein
+TLS (libcurl 7.12.2 ohne SSL) und folgen keinen Weiterleitungen, mit
+`https://` fallen sie auf den langsamen UDP-Download zurück;
+{etl-name}-Clients können beides (<<fastdl-http>>). Anleitung: <<fastdl>>. Einfaches
 Hosting statischer Dateien (Apache, nginx, S3) genügt — ein spezielles,
 {etl-name}-fähiges Backend ist nicht nötig.
 
@@ -33,7 +37,7 @@ Hosting statischer Dateien (Apache, nginx, S3) genügt — ein spezielles,
 [source]
 ----
 set sv_wwwDownload 1
-set sv_wwwBaseURL  "https://dl.example.org"
+set sv_wwwBaseURL  "http://dl.example.org"
 ----
 
 [[_see_also_77]]

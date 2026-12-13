@@ -1,0 +1,50 @@
+// Height of the anti-wallhack box (ETLegacy src/server/sv_init.c:
+// default 100, set to 40 / 150 when the server starts with a smaller /
+// larger value; src/server/sv_wallhack.c re-reads it on every check and
+// lifts the box by 6 units). Read in the ETLegacy v2.83.2 and v2.86.2
+// source (identical). The recommendation 68 is the owner decision of
+// 2026-12-13 (<<anti-wallhack>>).
+[[cvar.sv_wh_bbox_vert,`sv_wh_bbox_vert`]]
+=== sv_wh_bbox_vert
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `100`
+| Type          | int (units), `40`–`150`
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | Engine ({et-name} / {etl-name})
+| In cup mode   | tunable
+| Scope         | server
+|===
+
+Height of the box that the engine anti-wallhack
+(<<cvar.sv_wh_active>>) checks around every opponent: the engine traces
+to its corners, and if any corner is in view, the opponent is sent. A
+standing player is 72 units tall.
+
+**Recommended: `68`**, together with <<cvar.sv_wh_bbox_horz>> `36`. With
+the default `100` the upper corners sit above a standing player's head,
+so behind a bunker slit they end in the concrete above the slit, and a
+gunner whose head is in plain view stays hidden. With 68 the upper
+corners are at eye height. Measured effect: <<anti-wallhack>>.
+
+Only used while <<cvar.sv_wh_active>> is `1`. The engine reads the value
+on every check, so a change works at once. A value below `40` or above
+`150` is set to that limit when the server starts.
+
+[[sv_wh_bbox_vert-example]]
+==== Examples
+
+.Recommended box
+[source]
+----
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+[[sv_wh_bbox_vert-see-also]]
+==== See also
+
+* <<anti-wallhack>>
+* <<cvar.sv_wh_active>>
+* <<cvar.sv_wh_bbox_horz>>

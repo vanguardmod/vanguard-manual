@@ -45,9 +45,8 @@ PK3 der Mod, die Clients beim Verbinden herunterladen.
 
 | Netzwerk
 | Die üblichen {et-name}-Serverports (UDP). Weitere eingehende Ports sind
-  nicht nötig. Sobald der {wg-name}-Agent verfügbar ist, braucht ein Server,
-  der ihn nutzt, ausgehendes HTTPS zu {vg-website} (Anti-Cheat-Handshake,
-  Abgleich der Bannliste) – siehe <<global-banlist>>.
+  nicht nötig. Damit die globale Bannliste aktuell bleibt, braucht der Host
+  ausgehendes HTTPS zu {vg-website} – siehe <<global-banlist>>.
 |===
 
 {vg-name} wird gegen die Quellcode-Linie `2.83.x` von {etl-name} gebaut und
@@ -241,7 +240,7 @@ Server-Meldungen wechseln sofort; Menüs zeigen die neue Sprache nach
 `/vid_restart` (oder einem Neustart des Clients). Jeder Text ohne
 Übersetzung bleibt Englisch. Einige Texte bleiben immer Englisch: Kick- und
 Bann-Gründe im Dialog „Server Disconnected“ (die Engine zeigt sie an, nicht
-die Mod), WolfGuard-Bann-Meldungen und Texte, die ein Server-Admin selbst
+die Mod), Meldungen der globalen Bannliste und Texte, die ein Server-Admin selbst
 schreibt (Begrüßungen, Gründe).
 
 [[key-bindings]]
@@ -446,7 +445,7 @@ jedem Start in `vanguard/secrets.cfg` und erscheinen nie in der Konsole.
 *Settings → Reinstall Server* bringt {etl-name}, den Mod und die
 Profildateien auf die Versionen aus `ETL_VERSION` und `VG_VERSION`
 (`latest` oder eine feste Nummer wie `2.86.2` und `0.13.1`).
-`vanguard/local.cfg`, die Admin-Datenbank, die {wg-name}-Dateien und die
+`vanguard/local.cfg`, die Admin-Datenbank, die Bannlisten-Dateien und die
 Logs bleiben erhalten. Zum Profilwechsel `SERVER_PROFILE` ändern und neu
 installieren. Variablen, Dateizuständigkeiten und Fehlersuche beschreibt das
 README des Repositorys.
@@ -490,8 +489,8 @@ Ein Spieler, dem eine PK3 fehlt (eine neue {vg-name}-Version, eine eigene
 Map), lädt sie vom Gameserver selbst, über den UDP-Kanal des Spiels mit
 ein paar hundert KB/s; eine 20 MB große Mod-PK3 dauert Minuten. Mit
 *FastDL* leitet der Server den Client stattdessen zu einem Webspace um,
-und der Client holt die Datei über HTTP oder HTTPS mit voller
-Geschwindigkeit. Jedes Hosting für statische Dateien genügt (eine
+und der Client holt die Datei über normales HTTP mit voller
+Geschwindigkeit (warum nicht HTTPS: <<fastdl-http>>). Jedes Hosting für statische Dateien genügt (eine
 Subdomain eines normalen Webpakets, Apache, nginx, Object Storage); PHP
 oder ein {etl-name}-fähiges Backend sind nicht nötig.
 
@@ -501,9 +500,8 @@ oder ein {etl-name}-fähiges Backend sind nicht nötig.
 Fragt ein Client nach einer fehlenden Datei, zum Beispiel
 `etmain/mymap.pk3`, antwortet der Server mit der URL
 `<sv_wwwBaseURL>/etmain/mymap.pk3` und der Größe seiner eigenen Kopie.
-Der Client lädt diese URL mit libcurl (TLS 1.2 oder neuer, bis zu fünf
-Weiterleitungen), verbindet sich neu, und der Pure-Check vergleicht die
-Prüfsummen. Daraus folgen zwei Regeln:
+Der Client lädt diese URL mit libcurl, verbindet sich neu, und der
+Pure-Check vergleicht die Prüfsummen. Daraus folgen zwei Regeln:
 
 * Die Datei muss auf dem Webspace unter *genau* dem Namen und Ordner
   liegen, die sie auf dem Gameserver hat. Webserver und {etl-name} unter
@@ -516,6 +514,33 @@ Prüfsummen. Daraus folgen zwei Regeln:
 Die Original-Paks (`pak0.pk3` bis `pak2.pk3`) werden nie heruntergeladen,
 mit oder ohne FastDL; Spieler müssen sie besitzen.
 
+// Source for the 2.60b limits: Enemy-Territory (id Software GPL release)
+// src/SConscript.curl configures curl 7.12.2 "--without-ssl" (Windows:
+// src/wolf.vcproj with curl's Makefile.vc6, no SSL), and
+// src/qcommon/dl_main_curl.c never sets CURLOPT_FOLLOWLOCATION.
+[[fastdl-http]]
+=== Normales HTTP, keine Weiterleitung
+
+{etl-name}-Clients laden über HTTPS (TLS 1.2 oder neuer) und folgen bis
+zu fünf Weiterleitungen. Unveränderte {et-name}-2.60b-Clients können
+beides nicht: 2.60b bringt libcurl 7.12.2 ohne SSL mit und folgt keinen
+Weiterleitungen. Bei einer `https://`-URL oder einer `http://`-URL, die
+auf `https://` weiterleitet, bekommt ein 2.60b-Spieler `wwwdl fail` und
+fällt auf den langsamen UDP-Download zurück; mit
+<<cvar.sv_wwwDlDisconnected>> `1` endet der Download stattdessen mit
+einer Fehlermeldung. Deshalb:
+
+* <<cvar.sv_wwwBaseURL>> mit `http://` schreiben.
+* Den Webspace normale HTTP-Anfragen mit der Datei selbst beantworten
+  lassen, nicht mit einer Weiterleitung auf HTTPS. Viele Hoster schalten
+  „HTTPS erzwingen“ standardmäßig ein; für den Download-Host oder -Ordner
+  abschalten.
+* Prüfen: `curl -I http://dl.example.org/vanguard/<Mod-pk3>` muss `200`
+  und keinen `Location:`-Header zeigen.
+
+{etl-name}-Clients funktionieren über normales HTTP ebenso, `http://` ist
+also für alle richtig.
+
 [[fastdl-layout]]
 === Aufbau des Webspace
 
@@ -523,9 +548,9 @@ Spiegle die Ordner des Servers unter einer Basis-URL:
 
 [source]
 ----
-https://dl.example.org/vanguard/vanguard_v000.016.000.pk3   the mod PK3 (and zzz_vanguard_modules_v000.016.000.pk3 if the release has it)
-https://dl.example.org/etmain/mymap.pk3               custom maps
-https://dl.example.org/etmain/maps.txt                optional: manifest for the Pterodactyl map sync
+http://dl.example.org/vanguard/vanguard_v000.016.000.pk3    the mod PK3 (and zzz_vanguard_modules_v000.016.000.pk3 if the release has it)
+http://dl.example.org/etmain/mymap.pk3                custom maps
+http://dl.example.org/etmain/maps.txt                 optional: manifest for the Pterodactyl map sync
 ----
 
 Behalte die Mod-PK3s der vorigen Releases eine Weile: Ein Server, den du
@@ -533,9 +558,8 @@ noch nicht aktualisiert hast, bietet weiter die alte Version an, und
 seine Spieler müssen sie noch laden können. Releases bis v0.15.0 behalten
 ihre alten Dateinamen (`vanguard_v0.15.0.pk3`); ab v0.16.0 ist der Name
 mit Nullen aufgefüllt (<<upgrading-to-0.16.0>>). Die Datei auf dem
-Webspace muss genau so heißen wie die auf dem Gameserver. HTTPS ist empfohlen; eine
-HTTP-zu-HTTPS-Weiterleitung auf dem Webspace schadet nicht, weil der
-Client Weiterleitungen folgt.
+Webspace muss genau so heißen wie die auf dem Gameserver. Über normales
+HTTP ohne Weiterleitung ausliefern (<<fastdl-http>>).
 
 [[fastdl-cvars]]
 === Server-Einstellungen
@@ -544,14 +568,15 @@ Client Weiterleitungen folgt.
 ----
 set sv_allowDownload     "1"                        // required, see below
 set sv_wwwDownload       "1"                        // redirect downloads to the web space
-set sv_wwwBaseURL        "https://dl.example.org"   // no trailing slash
+set sv_wwwBaseURL        "http://dl.example.org"    // plain http, no trailing slash
 set sv_wwwDlDisconnected "1"                        // disconnect while downloading (see below)
 ----
 
 * <<cvar.sv_allowDownload>> `1` ist Pflicht: Ohne lehnt der Server jeden
   Download ab, bevor er überhaupt auf <<cvar.sv_wwwDownload>> schaut.
-* <<cvar.sv_wwwBaseURL>> ohne abschließendes `/`; die Engine setzt den
-  Schrägstrich selbst, und ein doppelter Schrägstrich im Pfad stört
+* <<cvar.sv_wwwBaseURL>> mit `http://` (unveränderte 2.60b-Clients,
+  siehe <<fastdl-http>>) und ohne abschließendes `/`; die Engine setzt
+  den Schrägstrich selbst, und ein doppelter Schrägstrich im Pfad stört
   manche Webserver.
 // Changed from "0" in mod v0.16.0 / Pterodactyl egg v1.3.0: with 0 players
 // were dropped after long pk3 downloads (vanguard RELEASE_NOTES, PR #116).
@@ -596,7 +621,10 @@ oder sich geändert hat, in sein `etmain/`. Jede Datei wird gegen ihren
 SHA-256 geprüft, bevor sie etwas ersetzt; unsichere Dateinamen (Pfade,
 alles außer `.pk3`), die Original-Paks und die PK3s der Mod selbst werden
 abgelehnt. Probleme erzeugen nur `WARNING: FastDL: ...` in der Konsole;
-der Server startet immer.
+der Server startet immer. Ab Egg v1.3.4 bekommt das Spiel immer die
+`http://`-Form von `FASTDL_URL` (der Map-Abgleich nutzt die URL wie
+eingetragen), und jeder Start prüft, ob die `http://`-URL die Mod-PK3
+ohne Weiterleitung ausliefert (<<fastdl-http>>).
 
 `maps.txt` ist schlichte `sha256sum`-Ausgabe, eine Zeile pro Map:
 
@@ -637,6 +665,16 @@ Workflow.
   Der Server startet mit den Maps, die er hat.
 | `WARNING: FastDL: ... checksum mismatch` (Egg)
 | `maps.txt` ist älter als die Map-Datei; neu erzeugen und neu starten.
+| Spieler mit unverändertem {et-name} 2.60b bekommen `wwwdl fail` und laden
+  langsam (oder bekommen mit `sv_wwwDlDisconnected 1` eine Fehlermeldung);
+  {etl-name}-Spieler nicht
+| `sv_wwwBaseURL` ist `https://`, oder der Webspace leitet normales HTTP
+  auf HTTPS weiter. 2.60b hat kein TLS und folgt keinen Weiterleitungen
+  (<<fastdl-http>>). `http://` nutzen und die Weiterleitung für den
+  Download-Host abschalten.
+| `WARNING: FastDL: plain-http check of ... failed (HTTP 301, redirect to https://...)` (Egg)
+| Dieselbe Ursache: der Webspace leitet normales HTTP weiter. Die Dateien
+  über normales HTTP ohne Weiterleitung ausliefern, dann neu starten.
 |===
 
 // Source: vanguard v0.15.0 (PR #100): src/game/g_db.c (own database,
@@ -1016,7 +1054,7 @@ standardmäßig strikt.
 // Audience:  ESL / league cup matches, paired teams
 // Mode:      Cup Mode (vg_fun 0) — sub-cvars locked to cup-defaults
 // Stats:     cup-leaderboard
-// Assumes:   running under fs_game vanguard; WolfGuard agent once available
+// Assumes:   running under fs_game vanguard
 // =============================================================
 
 // --- SERVER IDENTITY ---------------------------------------------
@@ -1194,6 +1232,85 @@ Wenn dir Abweichungen zwischen diesem Kapitel und der Beispieldatei im Haupt-Rep
 auffallen, gilt die Beispieldatei – melde dann ein Issue bei {vg-docs-repo}, damit
 die Listings hier wieder angeglichen werden können.
 
+// Engine anti-wallhack recommendation: owner decision 2026-12-13, tested
+// on the official fun server with a normal client. The numbers come from
+// a test server with ETLegacy 2.86.2 (MG gunner spots and all player
+// spots on battery and oasis, viewer/target pairs in the PVS). Engine
+// defaults and limits: ETLegacy src/server/sv_init.c, identical in
+// v2.83.2 and v2.86.2. The cvar pages sv_wh_active / sv_wh_bbox_horz /
+// sv_wh_bbox_vert repeat the key numbers: keep them in sync. German
+// edition of the section in book/02-installation.adoc: same ids.
+[[anti-wallhack]]
+== Anti-Wallhack der Engine: empfohlene Einstellungen
+
+{etl-name} hat einen Anti-Wallhack in der Engine eingebaut
+(<<cvar.sv_wh_active>>). Ist er an, schickt der Server einem Client die
+echte Position eines Gegners nur, wenn der Client ihn sehen könnte; alle
+anderen werden aus dem Blickfeld verschoben, mit gleichem Abstand, damit
+Schritte weiter richtig klingen. Ein Wallhack hat hinter Wänden dann
+nichts zu zeichnen. {vg-name} empfiehlt ihn, mit einer Box in
+Spielergröße:
+
+[source]
+----
+set sv_wh_active    1
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+**Warum die Box wichtig ist.** Um zu entscheiden, ob du einen Gegner
+sehen kannst, zieht die Engine Strahlen von deinen Augen zu den Ecken
+einer Box um ihn. Ihre Standard-Box (<<cvar.sv_wh_bbox_horz>> `60`,
+<<cvar.sv_wh_bbox_vert>> `100`) ist größer als ein Spieler, der 36
+Einheiten breit und 72 hoch ist. Hinter einem Bunkerschlitz oder neben
+einer Kante liegen diese Ecken in der Wand oder über dem Schlitz, jeder
+Strahl trifft Beton, und der Gegner bleibt verborgen, obwohl sein Kopf
+gut zu sehen ist. Am schlimmsten trifft es einen MG-Schützen hinter
+einem Bunkerschlitz, etwa auf battery: Er kann dich beschießen, du
+siehst ihn aber nicht. Eine Box von 36 × 68 passt zum Spieler, lässt
+den Schutz an und behebt das größtenteils.
+
+**Gemessene Wirkung** auf einem Testserver mit {etl-name} 2.86.2, als
+Anteil der Positionen, in denen der Gegner dich beschießen konnte, dir
+aber nicht geschickt wurde:
+
+[cols="3,2,2",options="header",frame=all,grid=rows]
+|===
+| Fall | Standard-Box 60 × 100 | Box 36 × 68
+| battery, MG-Schütze hinter einem Bunkerschlitz | 6,1 % | 1,2 %
+| battery, alle Spieler | 1,0 % | 0,5 %
+| oasis, alle Spieler | 1,0 % | 0,3 %
+|===
+
+Die kleinere Box schickt außerdem weniger verdeckte Spieler fälschlich
+(battery: 217 → 67 Positionspaare, oasis: 295 → 103); der Schutz wird
+also stärker, nicht schwächer. Laut Quellcode von {etl-name} kann eine
+Box, die kleiner als der Standard ist, einen Spieler einen Moment später
+erscheinen lassen, wenn er um eine Ecke kommt; im Test auf dem
+offiziellen Fun-Server spielte sich die Box in Spielergröße besser.
+// "nach v0.22.1": name the real config-builder tag once it is released.
+Das Public-Server-Preset des Config Builders schreibt die drei Zeilen oben
+(Builder-Releases nach v0.22.1); seine Presets Cup und Training schalten
+den Anti-Wallhack mit der Standard-Box ein, bis die kleinere im
+Cup-Spiel getestet ist.
+
+**Alternative: `sv_wh_active 0`.** Ohne Anti-Wallhack wird nie jemand
+fälschlich verborgen, aber jeder Client bekommt die Position jedes
+Gegners in der Umgebung, und ein Wallhack kann sie zeichnen. Nicht
+empfohlen.
+
+**Bekannter Fehler der Engine (durch diese Werte nicht behoben).**
+Während sich ein Spieler bei eingeschaltetem Anti-Wallhack zur Seite
+lehnt (Q/E), arbeitet die Engine für diesen Spieler mit einer Position,
+die um 140–168 Einheiten seitlich verschoben ist (gemessen). Was ein
+lehnender Spieler angezeigt bekommt und wem er angezeigt wird, kann dann
+falsch sein. Das ist ein Fehler in {etl-name} selbst; die Boxgröße
+ändert daran nichts.
+
+Die Engine liest alle drei Cvars bei jeder Prüfung: Trag sie in deine
+`server.cfg` ein oder probiere sie sofort mit
+`/rcon sv_wh_bbox_horz 36` und `/rcon sv_wh_bbox_vert 68` aus.
+
 [[verifying-the-installation]]
 == Installation prüfen
 
@@ -1218,7 +1335,7 @@ funktionierenden {vg-name}-Server.
 +
 Seit v0.10.0 endet das Banner mit einer weiteren Zeile,
 `Ban list:`, zum Beispiel `Ban list:     serial 1042 (311 entries)`: die
-signierte globale {wg-name}-Bannliste, die jeder Server durchsetzt
+signierte globale Bannliste, die jeder Server durchsetzt
 (<<global-banlist>>). Beim allerersten Start steht dort `not loaded`, bis
 eine signierte Listendatei geladen ist.
 +
@@ -1504,7 +1621,7 @@ VG_DogTag: stats end players=<number of stats lines>
   begrenzt. Ein Spieler, der vor dem Ende gegangen ist, fehlt;
   Zuschauer fehlen ebenfalls.
 * `guid` ist der 64-stellige Hex-Wert `guid_sha256`, derselbe Schlüssel,
-  den {wg-name} und <<cmd.vg_link,`/vg_link`>> verwenden; `bot` für Bots,
+  den die globale Bannliste und <<cmd.vg_link,`/vg_link`>> verwenden; `bot` für Bots,
   `-` für einen Spieler ohne gültige `cl_guid`.
 * `name` ist das letzte Feld und reicht bis zum Zeilenende, ein Name mit
   Leerzeichen braucht also keine Anführungszeichen.

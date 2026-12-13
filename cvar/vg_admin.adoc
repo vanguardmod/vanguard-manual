@@ -24,7 +24,7 @@ Master switch of the admin system (<<server-admin>>).
   Everything is off: no `!` commands (chat lines starting with `!` are
   normal chat), `/!command`, `vg_adm` and `vg_admin_setlevel` answer that
   the system is disabled, and **local bans are not checked**. The files on
-  disk stay untouched. {wg-name} bans are not affected.
+  disk stay untouched. Global bans (<<global-banlist>>) are not affected.
 
 Read at map start: after changing the value, change the map (or
 `map_restart`) to apply it.

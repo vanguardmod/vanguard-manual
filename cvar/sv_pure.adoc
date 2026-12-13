@@ -24,8 +24,7 @@ configuration **must** keep this `1`.
 ====
 Disabling `sv_pure` lets connecting clients use modified assets the
 server cannot verify. Treat `sv_pure 0` as a debugging-only setting.
-{wg-name} (the {vg-name} anti-cheat) does not substitute for `sv_pure`
-— both apply.
+Nothing else in {vg-name} replaces this check.
 ====
 
 [[_examples_21]]

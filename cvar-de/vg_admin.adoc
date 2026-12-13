@@ -25,7 +25,7 @@ Hauptschalter des Admin-Systems (<<server-admin>>).
   Alles ist aus: keine `!`-Befehle (Chatzeilen mit `!` sind normaler
   Chat), `/!befehl`, `vg_adm` und `vg_admin_setlevel` antworten, dass das
   System abgeschaltet ist, und **lokale Bans werden nicht geprüft**. Die
-  Dateien bleiben unangetastet. {wg-name}-Bans sind davon nicht betroffen.
+  Dateien bleiben unangetastet. Globale Bans (<<global-banlist>>) sind davon nicht betroffen.
 
 Wird beim Mapstart gelesen: Nach dem Ändern die Map wechseln (oder
 `map_restart`), damit der Wert gilt.

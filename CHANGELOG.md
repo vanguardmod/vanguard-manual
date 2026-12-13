@@ -11,24 +11,28 @@ Every change to the book, the cvar pages or the build adds a line under
 `[Unreleased]`. On release, that section is renamed to the new version and
 the release workflow uses it as the GitHub Release description.
 
-> This is the public edition of the manual. It is WolfGuard-free: it
-> documents the global ban list under its public names only (`vg_banlist`,
-> `vg_bl`, `vg_banlist_status`, `vg_banlist_refresh`) and carries no
-> WolfGuard anti-cheat architecture. The WolfGuard admin manual is kept in
-> the private WolfGuard project. This changelog starts fresh at the public
-> baseline.
+> This is the public edition of the manual. It documents the global ban
+> list under its public names (`vg_banlist`, `vg_bl`, `vg_banlist_status`,
+> `vg_banlist_refresh`). Official VanguardMod servers run additional
+> protection that is not part of the public mod and not described here.
+> This changelog starts fresh at the public baseline.
 
 ## [Unreleased]
 
-### Added
-- Public baseline of the VanguardMod manual, English and German: the mod
-  overview and installation, the multi-region hitbox, Cup and Fun Mode,
-  the full cvar and command reference, the admin system, the global ban
-  list (chapter "Global ban list"; cvars `vg_banlist` / `vg_bl`, commands
-  `vg_banlist_status` / `vg_banlist_refresh`), the website chapter, the
-  server tools appendix and the generated reference (Appendix B).
-
 ### Changed
+- FastDL (chapter "FastDL", EN + DE; cvar pages `sv_wwwBaseURL`,
+  `sv_wwwDownload`): the web space must serve **plain HTTP without a
+  redirect**, and every example uses `http://`. Stock ET 2.60b clients ship
+  libcurl 7.12.2 without SSL and follow no redirects, so with `https://`
+  (or an HTTP-to-HTTPS redirect) they got `wwwdl fail` and fell back to the
+  slow UDP download, or an error with `sv_wwwDlDisconnected 1`. The old
+  text ("HTTPS is recommended; a redirect does no harm") held for ET:
+  Legacy clients only. New section "Plain HTTP, no redirect", two new
+  troubleshooting rows, and the egg v1.3.4 behaviour (http for the game,
+  start-time check). / FastDL (Kapitel „FastDL“, EN + DE; Cvar-Seiten): der
+  Webspace muss **normales HTTP ohne Weiterleitung** ausliefern, alle
+  Beispiele nutzen `http://`; 2.60b-Clients haben kein TLS und folgen
+  keinen Weiterleitungen.
 - Global ban list chapter (English and German), "Keeping the list
   current": the server now notices a changed list file within a minute
   and drops newly listed players without a map change. The chapter names
@@ -48,3 +52,34 @@ the release workflow uses it as the GitHub Release description.
   Kapitel nennt Egg und `fetch-banlist.sh`, zeigt die funktionierende URL
   `https://vanguardmod.com/api/v1/banlist` und sagt, dass
   `banlist.serial` und `banlist.good` nicht kopiert werden.
+
+### Added
+- Engine anti-wallhack, English and German: new section "Engine
+  anti-wallhack: recommended settings" in the installation chapter
+  (`sv_wh_active 1`, `sv_wh_bbox_horz 36`, `sv_wh_bbox_vert 68`; why the
+  engine's default box 60 x 100 hides players behind bunker slits, the
+  measured effect on battery and oasis with ETLegacy 2.86.2, the
+  alternative `sv_wh_active 0` and the engine's lean bug), new cvar
+  pages `sv_wh_active`, `sv_wh_bbox_horz`, `sv_wh_bbox_vert` (group
+  "Anti-wallhack" in the inherited cvars), and Appendix C rows with the
+  engine's real range (20–100 / 40–150, it said 10–200), the
+  recommendation and links to the new pages.
+  *Deutsch:* Anti-Wallhack der Engine: neuer Abschnitt mit den
+  empfohlenen Einstellungen, Begründung, Messwerten, Alternative und
+  dem Lehnen-Fehler der Engine; neue Cvar-Seiten für die drei Cvars;
+  Anhang C mit dem echten Wertebereich und Links.
+- Neutral wording for the protection of the official servers, English
+  and German: the book says only that official VanguardMod servers run
+  additional protection that is not part of the public mod. Ban texts
+  speak of the global ban list and global bans. The config builder tab
+  list in Appendix A matches the public builder (17 tabs). The leak
+  guard in CI is now strict.
+  *Deutsch:* neutrale Formulierung für den Schutz der offiziellen
+  Server; Bann-Texte sprechen von der globalen Bannliste und globalen
+  Banns; Tab-Liste des Config-Builders (17 Tabs); strenger Leak-Guard.
+- Public baseline of the VanguardMod manual, English and German: the mod
+  overview and installation, the multi-region hitbox, Cup and Fun Mode,
+  the full cvar and command reference, the admin system, the global ban
+  list (chapter "Global ban list"; cvars `vg_banlist` / `vg_bl`, commands
+  `vg_banlist_status` / `vg_banlist_refresh`), the website chapter, the
+  server tools appendix and the generated reference (Appendix B).

@@ -12,8 +12,8 @@
 
 [IMPORTANT]
 ====
-{wg-name} (the anti-cheat) is **active in both modes**. Fun Mode does not
-disable cheat detection.
+The global ban list (<<global-banlist>>) is **enforced in both modes**.
+Fun Mode does not switch off any protection.
 ====
 
 [[_the_master_switch]]
@@ -2790,7 +2790,7 @@ and `WB` (bit is set).
 ====
 The rules are **honest-client enforcement**: the player's own game
 polices itself. They stop old configs, accidents and naive scripts, not
-a modified client. They are not a {wg-name} detection. The server only
+a modified client. They are not cheat detection. The server only
 sees and logs violations of `rate` and `snaps` (since v0.9.0, see
 <<cup-cvar-rules-violations>>).
 ====

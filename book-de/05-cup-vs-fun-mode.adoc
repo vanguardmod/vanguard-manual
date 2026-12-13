@@ -13,8 +13,8 @@ Haupt-Cvar geschaltet werden:
 
 [IMPORTANT]
 ====
-{wg-name} (der Anti-Cheat) ist **in beiden Modi aktiv**. Der Fun-Mode
-schaltet die Cheat-Erkennung nicht ab.
+Die globale Bannliste (<<global-banlist>>) gilt **in beiden Modi**. Der
+Fun-Mode schaltet keinen Schutz ab.
 ====
 
 [[_the_master_switch]]
@@ -2903,8 +2903,8 @@ Modi sind `EQ` (gleich), `GE` / `LE` (mindestens / höchstens), `IN` /
 ====
 Die Regeln sind eine **Durchsetzung beim ehrlichen Client**: Das Spiel des
 Spielers kontrolliert sich selbst. Sie stoppen alte Configs, Versehen und
-naive Skripte, aber keinen modifizierten Client. Sie sind keine Erkennung
-durch {wg-name}. Der Server sieht und protokolliert nur Verstöße bei `rate`
+naive Skripte, aber keinen modifizierten Client. Sie sind keine
+Cheat-Erkennung. Der Server sieht und protokolliert nur Verstöße bei `rate`
 und `snaps` (seit v0.9.0, siehe <<cup-cvar-rules-violations>>).
 ====
 

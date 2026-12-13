@@ -33,9 +33,9 @@ otherwise one to three entries separated by `,`. Each entry is
   `I`/`L` as `1`, `O` as `0`; 8 characters).
 `g`::
   The player's `guid_sha256`: the SHA-256 of `cl_guid` as 64 lower-case
-  hex characters, computed exactly like the {wg-name} bridge does (same
-  function in the mod), so it is the same player key the website already
-  uses for bans and stats.
+  hex characters, the same value the mod checks against the global ban
+  list, so it is the same player key the website already uses for bans
+  and stats.
 
 Example with one request (code `ABCD-1234`, `cl_guid`
 `0123456789ABCDEF0123456789ABCDEF`):

@@ -1,0 +1,55 @@
+// Width of the anti-wallhack box (ETLegacy src/server/sv_init.c:
+// default 60, set to 20 / 100 when the server starts with a smaller /
+// larger value; src/server/sv_wallhack.c re-reads it on every check).
+// Read in the ETLegacy v2.83.2 and v2.86.2 source (identical). The
+// recommendation 36 is the owner decision of 2026-12-13
+// (<<anti-wallhack>>). German edition of cvar/sv_wh_bbox_horz.adoc.
+[[cvar.sv_wh_bbox_horz,`sv_wh_bbox_horz`]]
+=== sv_wh_bbox_horz
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `60`
+| Typ           | int (Einheiten), `20`–`100`
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | Engine ({et-name} / {etl-name})
+| Im Cup-Mode   | einstellbar
+| Bereich       | Server
+|===
+
+Breite (und Tiefe) der Box, die der Anti-Wallhack der Engine
+(<<cvar.sv_wh_active>>) um jeden Gegner prüft: Die Engine zieht
+Strahlen zu ihren Ecken, und ist irgendeine Ecke sichtbar, wird der
+Gegner geschickt. Ein Spieler ist 36 Einheiten breit.
+
+**Empfohlen: `36`**, zusammen mit <<cvar.sv_wh_bbox_vert>> `68`. Der
+Standardwert `60` reicht auf jeder Seite 12 Einheiten über den Spieler
+hinaus; hinter einem Bunkerschlitz oder neben einer Kante liegen diese
+Ecken in der Wand, jeder Strahl trifft sie, und ein Gegner, dessen Kopf
+gut zu sehen ist, bleibt verborgen. Mit 36 passt die Box zum Spieler:
+Auf dem Testserver ({etl-name} 2.86.2) waren MG-Schützen hinter den
+Bunkerschlitzen auf battery in 1,2 % statt 6,1 % der Positionen
+verborgen, aus denen sie schießen konnten, und es wurden weniger
+verdeckte Spieler fälschlich geschickt. Details: <<anti-wallhack>>.
+
+Wird nur verwendet, solange <<cvar.sv_wh_active>> auf `1` steht. Die
+Engine liest den Wert bei jeder Prüfung, eine Änderung wirkt also
+sofort. Ein Wert unter `20` oder über `100` wird beim Serverstart auf
+diese Grenze gesetzt.
+
+[[sv_wh_bbox_horz-example]]
+==== Beispiele
+
+.Empfohlene Box
+[source]
+----
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+[[sv_wh_bbox_horz-see-also]]
+==== Siehe auch
+
+* <<anti-wallhack>>
+* <<cvar.sv_wh_active>>
+* <<cvar.sv_wh_bbox_vert>>

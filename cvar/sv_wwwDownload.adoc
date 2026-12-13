@@ -13,7 +13,7 @@
 
 Enables the HTTP-redirect path of the auto-download system. When `1`,
 the server tells a missing-pak client to fetch the file from the URL at
-<<cvar.sv_wwwBaseURL>> over HTTP or HTTPS, instead of streaming it through
+<<cvar.sv_wwwBaseURL>> over HTTP (plain `http://` for stock 2.60b clients, see <<fastdl-http>>), instead of streaming it through
 the slow UDP in-protocol channel. Setup guide: <<fastdl>>.
 
 This requires <<cvar.sv_allowDownload>> = `1` and a working
@@ -29,7 +29,7 @@ is set, which sends it to a web page instead and quits its game).
 ----
 set sv_allowDownload  1
 set sv_wwwDownload    1
-set sv_wwwBaseURL     "https://dl.example.org"
+set sv_wwwBaseURL     "http://dl.example.org"
 ----
 
 [[_see_also_76]]

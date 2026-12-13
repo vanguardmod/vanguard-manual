@@ -14,7 +14,7 @@
 Path of the gameplay log file relative to the mod's `fs_game` directory.
 When set, the gamecode appends a structured event line per gameplay
 event (kills, captures, chat, admin commands) — the canonical input for
-post-match stats parsers and for {wg-name}.
+post-match stats parsers.
 
 Empty disables logging entirely. A real per-server filename is the
 right default for any server that wants stats or audit history.

@@ -50,8 +50,8 @@ What you get:
 == Identity
 
 Admins and banned players are recognised by their `guid_sha256`: a
-SHA-256 hash of the player's `cl_guid` (etkey). It is the same value
-{wg-name} and account linking (<<cmd.vg_link>>) use. The raw `cl_guid`
+SHA-256 hash of the player's `cl_guid` (etkey). It is the same value the
+global ban list and account linking (<<cmd.vg_link>>) use. The raw `cl_guid`
 is never written to a file or a log by the admin system.
 
 * The in-game lists show a **short id**: the first 8 hex characters of
@@ -1047,8 +1047,8 @@ panel opens with INFO PANEL in the admin menu or with
 * **BANS:** the local bans of this server, ten per page (ban number,
   short id, time left, name, banned by, reason), with PREVIOUS PAGE,
   NEXT PAGE, RELOAD and UNBAN for the selected row. Needs the
-  `showbans` permission (UNBAN: `unban`). {wg-name} bans are not listed:
-  no admin can lift them (<<admin-local-bans>>).
+  `showbans` permission (UNBAN: `unban`). Global bans are not listed:
+  no server admin can lift them (<<admin-local-bans>>).
 * **ADMIN CHAT:** admin chat (`/ac`) and player reports (`!report`) with
   the time they arrived, and a field to answer (SEND TO ADMINS). A
   "new:" counter next to the tabs shows lines you have not read yet.
@@ -1084,23 +1084,23 @@ or with `;`, `"` or `\` are left out (a crafted name must not be able to
 run a command in your console); use the slot number for them.
 
 [[admin-local-bans]]
-== Local bans and {wg-name} bans
+== Local bans and global bans
 
 A server can refuse a player for two different reasons. They are kept
 strictly apart:
 
 [cols="1,2,2",options="header",frame=all]
 |===
-| | Local ban | {wg-name} ban
-| Who decides | an admin of **this** server (`!ban`) | {wg-name}: the signed global ban list (<<global-banlist>>)
+| | Local ban | Global ban
+| Who decides | an admin of **this** server (`!ban`) | the {vg-name} project, published as the signed global ban list (<<global-banlist>>)
 | Where it applies | this server (its admin database) | every {vg-name} server
 | Stored in | <<cvar.vg_admindb>> | the signed global ban list (<<global-banlist>>)
 | Lifted by | `!unban` on this server | only through an appeal on {vg-website}
 |===
 
 Both are checked at the same moment, when the player connects and before
-anything of them is visible in game: first the local ban, then
-{wg-name}. The refusal text says which one applies, so the player knows
+anything of them is visible in game: first the local ban, then the
+global ban list. The refusal text says which one applies, so the player knows
 whom to ask:
 
 [source]
@@ -1108,13 +1108,13 @@ whom to ask:
 You are banned from this server (local ban #12) until 2026-12-12 18:00 UTC. Reason: wallhack
 ----
 
-The admin system never reads or changes {wg-name} data, and {wg-name}
-never touches local bans. With <<cvar.vg_admin>> `0` local bans are not
-checked.
+The admin system never reads or changes the global ban list, and the
+global ban list never touches local bans. With <<cvar.vg_admin>> `0`
+local bans are not checked.
 
 A local ban is bound to the player's `guid_sha256`. A determined cheater
-can change the `cl_guid`; {wg-name} is the stronger tool for that. IP
-bans are still available through the {etl-name} commands `addip` and
+can change the `cl_guid`. IP bans are still available through the
+{etl-name} commands `addip` and
 `removeip`, deliberately not automatic (shared and changing IPs).
 
 [[admin-logging]]

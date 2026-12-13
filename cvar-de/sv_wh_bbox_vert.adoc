@@ -1,0 +1,53 @@
+// Height of the anti-wallhack box (ETLegacy src/server/sv_init.c:
+// default 100, set to 40 / 150 when the server starts with a smaller /
+// larger value; src/server/sv_wallhack.c re-reads it on every check and
+// lifts the box by 6 units). Read in the ETLegacy v2.83.2 and v2.86.2
+// source (identical). The recommendation 68 is the owner decision of
+// 2026-12-13 (<<anti-wallhack>>). German edition of
+// cvar/sv_wh_bbox_vert.adoc.
+[[cvar.sv_wh_bbox_vert,`sv_wh_bbox_vert`]]
+=== sv_wh_bbox_vert
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `100`
+| Typ           | int (Einheiten), `40`–`150`
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | Engine ({et-name} / {etl-name})
+| Im Cup-Mode   | einstellbar
+| Bereich       | Server
+|===
+
+Höhe der Box, die der Anti-Wallhack der Engine (<<cvar.sv_wh_active>>)
+um jeden Gegner prüft: Die Engine zieht Strahlen zu ihren Ecken, und
+ist irgendeine Ecke sichtbar, wird der Gegner geschickt. Ein stehender
+Spieler ist 72 Einheiten hoch.
+
+**Empfohlen: `68`**, zusammen mit <<cvar.sv_wh_bbox_horz>> `36`. Mit dem
+Standardwert `100` liegen die oberen Ecken über dem Kopf eines
+stehenden Spielers; hinter einem Bunkerschlitz enden sie im Beton über
+dem Schlitz, und ein Schütze, dessen Kopf gut zu sehen ist, bleibt
+verborgen. Mit 68 liegen die oberen Ecken auf Augenhöhe. Gemessene
+Wirkung: <<anti-wallhack>>.
+
+Wird nur verwendet, solange <<cvar.sv_wh_active>> auf `1` steht. Die
+Engine liest den Wert bei jeder Prüfung, eine Änderung wirkt also
+sofort. Ein Wert unter `40` oder über `150` wird beim Serverstart auf
+diese Grenze gesetzt.
+
+[[sv_wh_bbox_vert-example]]
+==== Beispiele
+
+.Empfohlene Box
+[source]
+----
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+[[sv_wh_bbox_vert-see-also]]
+==== Siehe auch
+
+* <<anti-wallhack>>
+* <<cvar.sv_wh_active>>
+* <<cvar.sv_wh_bbox_horz>>

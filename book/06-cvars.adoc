@@ -728,6 +728,22 @@ include::../cvar/g_floodWait.adoc[]
 
 include::../cvar/g_inactivity.adoc[]
 
+// 2026-12-13: the engine anti-wallhack got its own pages together with
+// the recommended box (owner decision); the reasoning and the measured
+// effect live in <<anti-wallhack>> (installation chapter).
+[[cvars-inherited-anti-wallhack]]
+=== Anti-wallhack
+
+The engine's anti-wallhack and the size of the box it checks around
+every player. Recommended values, why and what they change:
+<<anti-wallhack>>.
+
+include::../cvar/sv_wh_active.adoc[]
+
+include::../cvar/sv_wh_bbox_horz.adoc[]
+
+include::../cvar/sv_wh_bbox_vert.adoc[]
+
 [[_match_gametype]]
 === Match & gametype
 
