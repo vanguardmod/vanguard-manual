@@ -20,6 +20,20 @@ the release workflow uses it as the GitHub Release description.
 ## [Unreleased]
 
 ### Added
+- Engine anti-wallhack, English and German: new section "Engine
+  anti-wallhack: recommended settings" in the installation chapter
+  (`sv_wh_active 1`, `sv_wh_bbox_horz 36`, `sv_wh_bbox_vert 68`; why the
+  engine's default box 60 x 100 hides players behind bunker slits, the
+  measured effect on battery and oasis with ETLegacy 2.86.2, the
+  alternative `sv_wh_active 0` and the engine's lean bug), new cvar
+  pages `sv_wh_active`, `sv_wh_bbox_horz`, `sv_wh_bbox_vert` (group
+  "Anti-wallhack" in the inherited cvars), and Appendix C rows with the
+  engine's real range (20–100 / 40–150, it said 10–200), the
+  recommendation and links to the new pages.
+  *Deutsch:* Anti-Wallhack der Engine: neuer Abschnitt mit den
+  empfohlenen Einstellungen, Begründung, Messwerten, Alternative und
+  dem Lehnen-Fehler der Engine; neue Cvar-Seiten für die drei Cvars;
+  Anhang C mit dem echten Wertebereich und Links.
 - Neutral wording for the protection of the official servers, English
   and German: the book says only that official VanguardMod servers run
   additional protection that is not part of the public mod. Ban texts

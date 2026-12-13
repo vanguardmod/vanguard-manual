@@ -440,14 +440,14 @@ Dieser Tab enthält die eigenen Cvars von {vg-name}, dokumentiert in <<cvars>>: 
 [[etl-server-cvars-anticheat]]
 == Anti-Cheat & Dev
 
-Der Anti-Wallhack von ETLegacy auf Engine-Seite. Er sendet einem Spieler nur die Positionen der Gegner, die er sehen könnte.
+Der Anti-Wallhack von ETLegacy auf Engine-Seite. Er sendet einem Spieler nur die Positionen der Gegner, die er sehen könnte. Empfohlene Einstellungen und Begründung: <<anti-wallhack>>.
 
 [cols="3,2,7",options="header",frame=all,grid=rows]
 |===
 | Cvar | Standardwert | Erklärung
-| [[etl-cvar.sv_wh_active,`sv_wh_active`]]`sv_wh_active` | `+0+` | Anti-Wallhack der Engine: Verbirgt Spieler, die der Client nicht sehen kann. `0`/`1`.
-| [[etl-cvar.sv_wh_bbox_horz,`sv_wh_bbox_horz`]]`sv_wh_bbox_horz` | `+60+` | Horizontale Größe der Box für die Sichtbarkeitsprüfung (ein Spieler ist 36). Wertebereich 10–200. Wird nur verwendet, solange `sv_wh_active` auf `1` steht.
-| [[etl-cvar.sv_wh_bbox_vert,`sv_wh_bbox_vert`]]`sv_wh_bbox_vert` | `+100+` | Vertikale Größe der Box für die Sichtbarkeitsprüfung (ein Spieler ist 72). Wertebereich 10–200. Wird nur verwendet, solange `sv_wh_active` auf `1` steht.
+| [[etl-cvar.sv_wh_active,`sv_wh_active`]]`sv_wh_active` | `+0+` | Anti-Wallhack der Engine: Verbirgt Spieler, die der Client nicht sehen kann. `0`/`1`. Empfohlen: `1`. Details: <<cvar.sv_wh_active>>.
+| [[etl-cvar.sv_wh_bbox_horz,`sv_wh_bbox_horz`]]`sv_wh_bbox_horz` | `+60+` | Breite der Box, die der Anti-Wallhack um jeden Spieler prüft (ein Spieler ist 36 breit). Wertebereich 20–100 (wird beim Serverstart angewendet). Empfohlen: `36`. Wird nur verwendet, solange `sv_wh_active` auf `1` steht. Details: <<cvar.sv_wh_bbox_horz>>.
+| [[etl-cvar.sv_wh_bbox_vert,`sv_wh_bbox_vert`]]`sv_wh_bbox_vert` | `+100+` | Höhe der Box, die der Anti-Wallhack um jeden Spieler prüft (ein Spieler ist 72 hoch). Wertebereich 40–150 (wird beim Serverstart angewendet). Empfohlen: `68`. Wird nur verwendet, solange `sv_wh_active` auf `1` steht. Details: <<cvar.sv_wh_bbox_vert>>.
 | [[etl-cvar.wh_check_fov,`wh_check_fov`]]`wh_check_fov` | `+0+` | Der Anti-Wallhack verbirgt auch Spieler außerhalb des Sichtfelds. `0`/`1`. Wird nur verwendet, solange `sv_wh_active` auf `1` steht.
 | [[etl-cvar.sv_onlyVisibleClients,`sv_onlyVisibleClients`]]`sv_onlyVisibleClients` | `+0+` | Bittet ETLegacy-Clients, nur Spieler zu zeichnen, die sie tatsächlich sehen können (clientseitige Anti-Wallhack-Hilfe). `0`/`1`.
 |===

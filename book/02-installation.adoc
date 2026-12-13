@@ -1158,6 +1158,79 @@ If you spot drift between this chapter and the example file in the main
 repo, the example file wins — file an issue against {vg-docs-repo} so
 the listings here can be brought back in line.
 
+// Engine anti-wallhack recommendation: owner decision 2026-12-13, tested
+// on the official fun server with a normal client. The numbers come from
+// a test server with ETLegacy 2.86.2 (MG gunner spots and all player
+// spots on battery and oasis, viewer/target pairs in the PVS). Engine
+// defaults and limits: ETLegacy src/server/sv_init.c, identical in
+// v2.83.2 and v2.86.2. The cvar pages sv_wh_active / sv_wh_bbox_horz /
+// sv_wh_bbox_vert repeat the key numbers: keep them in sync.
+[[anti-wallhack]]
+== Engine anti-wallhack: recommended settings
+
+{etl-name} has an anti-wallhack built into the engine
+(<<cvar.sv_wh_active>>). With it on, the server sends a client the real
+position of an opponent only if the client could see him; everyone else
+is moved out of sight, at the same distance so that footsteps still
+sound right. A wallhack then has nothing to draw behind walls.
+{vg-name} recommends it, with a box the size of a player:
+
+[source]
+----
+set sv_wh_active    1
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+**Why the box matters.** To decide whether you can see an opponent, the
+engine traces from your eyes to the corners of a box around him. Its
+default box (<<cvar.sv_wh_bbox_horz>> `60`, <<cvar.sv_wh_bbox_vert>>
+`100`) is bigger than a player, who is 36 units wide and 72 tall. Behind
+a bunker slit or next to an edge those corners sit inside the wall or
+above the slit, every trace hits concrete, and the opponent stays hidden
+although his head is in plain view. The worst case is a machine gunner
+behind a bunker slit, for example on battery: he can shoot you, and you
+cannot see him. A box of 36 × 68 matches the player, keeps the
+protection on and fixes most of it.
+
+**Measured effect** on a test server with {etl-name} 2.86.2, as the
+share of positions in which the opponent could shoot you but was not
+sent to you:
+
+[cols="3,2,2",options="header",frame=all,grid=rows]
+|===
+| Case | Default box 60 × 100 | Box 36 × 68
+| battery, MG gunner behind a bunker slit | 6.1 % | 1.2 %
+| battery, all players | 1.0 % | 0.5 %
+| oasis, all players | 1.0 % | 0.3 %
+|===
+
+The smaller box also sends fewer hidden players by mistake (battery:
+217 → 67 position pairs, oasis: 295 → 103), so the protection gets
+stronger, not weaker. The {etl-name} source notes that a box smaller
+than its default can make a player appear a moment later when he comes
+around a corner; in the test on the official fun server the
+player-sized box played better.
+// "after v0.22.1": name the real config-builder tag once it is released.
+The config builder's Public Server preset writes the three lines above
+(builder releases after v0.22.1); its Cup and Practice presets turn the
+anti-wallhack on with the default box until the smaller one is tested in
+cup play.
+
+**Alternative: `sv_wh_active 0`.** Without the anti-wallhack nobody is
+ever hidden by mistake, but every client gets the position of every
+opponent in the area, and a wallhack can draw them. Not recommended.
+
+**Known engine issue (not fixed by these values).** While a player
+leans (Q/E) with the anti-wallhack on, the engine works with a position
+for that player that is shifted sideways by 140–168 units (measured), so
+what a leaning player is shown, and who is shown him, can be wrong. This
+is a bug in {etl-name} itself; the box size does not change it.
+
+The engine reads all three cvars on every check: put them into your
+`server.cfg`, or try them at once with `/rcon sv_wh_bbox_horz 36` and
+`/rcon sv_wh_bbox_vert 68`.
+
 [[verifying-the-installation]]
 == Verifying the installation
 

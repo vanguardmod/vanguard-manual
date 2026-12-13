@@ -1,0 +1,66 @@
+// Engine anti-wallhack switch (ETLegacy src/server/sv_init.c registers it,
+// src/server/sv_snapshot.c and sv_wallhack.c use it). Page added
+// 2026-12-13 together with the recommended box (<<anti-wallhack>>, owner
+// decision, tested on the official fun server). Default, flags and
+// behaviour read in the ETLegacy v2.83.2 and v2.86.2 source (identical).
+[[cvar.sv_wh_active,`sv_wh_active`]]
+=== sv_wh_active
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0` (off)
+| Type          | bool (`0` or `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | Engine ({et-name} / {etl-name})
+| In cup mode   | should be `1`
+| Scope         | server
+|===
+
+The engine's anti-wallhack. With `1` the server checks, for every
+player, which opponents he could see, and does not send him the real
+position of the others: they are moved out of sight, at the same
+distance so that their sounds still come from the right range. A
+wallhack then has nothing to draw behind walls.
+
+To decide, the engine traces from the player's eyes to the corners of a
+box around the opponent, once for the current positions and once 0.1 s
+ahead; if any corner is in view, the opponent is sent. The size of that
+box is <<cvar.sv_wh_bbox_horz>> × <<cvar.sv_wh_bbox_vert>>. Bots,
+spectators in free flight and players who follow someone are not
+checked: they get every player as before.
+
+**Recommended: `1`, with the box `sv_wh_bbox_horz 36` /
+`sv_wh_bbox_vert 68`.** With the engine's default box (60 × 100),
+players behind bunker slits and edges are sometimes hidden although the
+client could see them; the player-sized box fixes most of it. Why, the
+measured effect and the alternative: <<anti-wallhack>>.
+
+`0` hides nobody by mistake, but sends every opponent in the area, so a
+wallhack can draw him. The change works at once, also over `/rcon`.
+
+[NOTE]
+====
+Known {etl-name} bug, not fixed by any box size: while a player leans
+(Q/E), the engine works with a position for that player that is shifted
+sideways by 140–168 units (measured), so what a leaning player is shown,
+and who is shown him, can be wrong.
+====
+
+[[sv_wh_active-example]]
+==== Examples
+
+.Recommended anti-wallhack settings
+[source]
+----
+set sv_wh_active    1
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+[[sv_wh_active-see-also]]
+==== See also
+
+* <<anti-wallhack>>
+* <<cvar.sv_wh_bbox_horz>>
+* <<cvar.sv_wh_bbox_vert>>
+* <<etl-server-cvars-anticheat>>

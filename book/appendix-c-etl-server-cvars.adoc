@@ -450,14 +450,14 @@ This tab holds {vg-name}'s own cvars, documented in <<cvars>>: <<cvar.vanguard_h
 [[etl-server-cvars-anticheat]]
 == Anti-Cheat & Dev
 
-ETLegacy's engine-side anti-wallhack. It only sends a player the positions of opponents he could see.
+ETLegacy's engine-side anti-wallhack. It only sends a player the positions of opponents he could see. Recommended settings and why: <<anti-wallhack>>.
 
 [cols="3,2,7",options="header",frame=all,grid=rows]
 |===
 | Cvar | Default | Explanation
-| [[etl-cvar.sv_wh_active,`sv_wh_active`]]`sv_wh_active` | `+0+` | Engine anti-wallhack: hide players the client cannot see. `0`/`1`.
-| [[etl-cvar.sv_wh_bbox_horz,`sv_wh_bbox_horz`]]`sv_wh_bbox_horz` | `+60+` | Horizontal size of the box used for the visibility check (player is 36). Range 10–200. Only used while `sv_wh_active` is `1`.
-| [[etl-cvar.sv_wh_bbox_vert,`sv_wh_bbox_vert`]]`sv_wh_bbox_vert` | `+100+` | Vertical size of the box used for the visibility check (player is 72). Range 10–200. Only used while `sv_wh_active` is `1`.
+| [[etl-cvar.sv_wh_active,`sv_wh_active`]]`sv_wh_active` | `+0+` | Engine anti-wallhack: hide players the client cannot see. `0`/`1`. Recommended: `1`. Details: <<cvar.sv_wh_active>>.
+| [[etl-cvar.sv_wh_bbox_horz,`sv_wh_bbox_horz`]]`sv_wh_bbox_horz` | `+60+` | Width of the box the anti-wallhack checks around each player (a player is 36). Range 20–100 (applied when the server starts). Recommended: `36`. Only used while `sv_wh_active` is `1`. Details: <<cvar.sv_wh_bbox_horz>>.
+| [[etl-cvar.sv_wh_bbox_vert,`sv_wh_bbox_vert`]]`sv_wh_bbox_vert` | `+100+` | Height of the box the anti-wallhack checks around each player (a player is 72). Range 40–150 (applied when the server starts). Recommended: `68`. Only used while `sv_wh_active` is `1`. Details: <<cvar.sv_wh_bbox_vert>>.
 | [[etl-cvar.wh_check_fov,`wh_check_fov`]]`wh_check_fov` | `+0+` | Anti-wallhack also hides players outside the field of view. `0`/`1`. Only used while `sv_wh_active` is `1`.
 | [[etl-cvar.sv_onlyVisibleClients,`sv_onlyVisibleClients`]]`sv_onlyVisibleClients` | `+0+` | Ask ETLegacy clients to draw only players they can actually see (client-side anti-wallhack aid). `0`/`1`.
 |===

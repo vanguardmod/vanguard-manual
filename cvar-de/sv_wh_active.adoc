@@ -1,0 +1,72 @@
+// Engine anti-wallhack switch (ETLegacy src/server/sv_init.c registers it,
+// src/server/sv_snapshot.c and sv_wallhack.c use it). Page added
+// 2026-12-13 together with the recommended box (<<anti-wallhack>>, owner
+// decision, tested on the official fun server). Default, flags and
+// behaviour read in the ETLegacy v2.83.2 and v2.86.2 source (identical).
+// German edition of cvar/sv_wh_active.adoc: same ids.
+[[cvar.sv_wh_active,`sv_wh_active`]]
+=== sv_wh_active
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0` (aus)
+| Typ           | bool (`0` oder `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | Engine ({et-name} / {etl-name})
+| Im Cup-Mode   | sollte `1` sein
+| Bereich       | Server
+|===
+
+Der Anti-Wallhack der Engine. Mit `1` prüft der Server für jeden
+Spieler, welche Gegner er sehen könnte, und schickt ihm von den anderen
+nicht die echte Position: Sie werden aus dem Blickfeld verschoben, mit
+gleichem Abstand, damit ihre Geräusche weiter aus der richtigen
+Entfernung kommen. Ein Wallhack hat hinter Wänden dann nichts zu
+zeichnen.
+
+Für die Entscheidung zieht die Engine Strahlen von den Augen des
+Spielers zu den Ecken einer Box um den Gegner, einmal für die aktuellen
+Positionen und einmal 0,1 s voraus; ist irgendeine Ecke sichtbar, wird
+der Gegner geschickt. Die Größe dieser Box ist
+<<cvar.sv_wh_bbox_horz>> × <<cvar.sv_wh_bbox_vert>>. Bots, frei
+fliegende Zuschauer und Spieler, die jemandem folgen, werden nicht
+geprüft: Sie bekommen wie bisher alle Spieler.
+
+**Empfohlen: `1`, mit der Box `sv_wh_bbox_horz 36` /
+`sv_wh_bbox_vert 68`.** Mit der Standard-Box der Engine (60 × 100)
+werden Spieler hinter Bunkerschlitzen und Kanten manchmal verborgen,
+obwohl der Client sie sehen könnte; die Box in Spielergröße behebt das
+größtenteils. Begründung, gemessene Wirkung und die Alternative:
+<<anti-wallhack>>.
+
+`0` verbirgt niemanden fälschlich, schickt aber jeden Gegner in der
+Umgebung, sodass ein Wallhack ihn zeichnen kann. Die Änderung wirkt
+sofort, auch über `/rcon`.
+
+[NOTE]
+====
+Bekannter Fehler in {etl-name}, den keine Boxgröße behebt: Während sich
+ein Spieler zur Seite lehnt (Q/E), arbeitet die Engine für diesen
+Spieler mit einer Position, die um 140–168 Einheiten seitlich
+verschoben ist (gemessen). Was ein lehnender Spieler angezeigt bekommt
+und wem er angezeigt wird, kann dann falsch sein.
+====
+
+[[sv_wh_active-example]]
+==== Beispiele
+
+.Empfohlene Anti-Wallhack-Einstellungen
+[source]
+----
+set sv_wh_active    1
+set sv_wh_bbox_horz 36
+set sv_wh_bbox_vert 68
+----
+
+[[sv_wh_active-see-also]]
+==== Siehe auch
+
+* <<anti-wallhack>>
+* <<cvar.sv_wh_bbox_horz>>
+* <<cvar.sv_wh_bbox_vert>>
+* <<etl-server-cvars-anticheat>>
