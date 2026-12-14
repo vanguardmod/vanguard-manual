@@ -3133,9 +3133,16 @@ dort wartenden Schrott wächst.
   *Ein Sanitäter, der ihn wiederbelebt, rettet ihn* („Dein Schrott ist
   gerettet“). Geht er stattdessen in Limbo (aufgeben, Respawn, zerfetzt),
   fällt der Schrott als Haufen zu Boden.
-* *Abschüsse:* jeder Gegner, den du tötest, lässt einen weiteren Schrott
-  an seinem Körper fallen, aber nicht, wenn er kürzer als 5 Sekunden
-  lebte (kein Spawn-Farmen).
+* *Aufhol-Schrott:* ein Gegner, dessen Team *in Stufen führt* (mehr
+  Stufen gebaut als dein Team), lässt beim Abschuss einen weiteren
+  Schrott an seinem Körper fallen, aber nicht, wenn er kürzer als
+  5 Sekunden lebte (kein Spawn-Farmen). Bei gleich vielen Stufen lassen
+  Abschüsse nichts fallen. So kann sich das zurückliegende Team
+  zurückkämpfen, während das führende Team die Foundry gewinnen muss. Der
+  Chat nennt die Regel bei jedem Countdown, Schütze und Opfer bekommen
+  eine Zeile im Ereignis-Feed. Admins können jeden gegnerischen Abschuss
+  Schrott fallen lassen (`vg_mode_bp_killdropmode 1`) oder Abschuss-Schrott
+  abschalten (`0`).
 * *Haufen* sind kleine, sich drehende Kisten. *Jeder* kann einen nehmen,
   indem er darüberläuft: Teamkameraden holen ihn zurück, Gegner stehlen
   ihn. Ein Haufen verschwindet nach 30 Sekunden. Ein Haufen, der dorthin
@@ -3347,6 +3354,7 @@ der Baustellen sind keine Einstellungen, sie stehen in der Layout-Datei.
 | `vg_mode_bp_pickupms` | `750` | `100` – `5000` | ms zwischen zwei Schrott-Entnahmen an der Foundry
 | `vg_mode_bp_killdrop` | `1` | `0` – `5` | Schrott, den ein Abschuss fallen lässt, `0` = aus
 | `vg_mode_bp_killdropprot` | `5` | `0` – `30` | kein Abschuss-Schrott von einem Opfer, das kürzer als so viele Sekunden lebte
+| `vg_mode_bp_killdropmode` | `2` | `0` – `2` | welche Abschüsse Schrott fallen lassen: `2` = Aufholen (nur Abschüsse von Spielern, deren Team in Stufen führt), `1` = jeder gegnerische Abschuss, `0` = keiner
 | `vg_mode_bp_droplife` | `30` | `5` – `300` | Sekunden, die ein Schrotthaufen liegt
 | `vg_mode_bp_dropmax` | `24` | `1` – `64` | Höchstzahl Haufen auf der Map (der älteste verschwindet zuerst)
 | `vg_mode_bp_carrytimeout` | `120` | `0` – `600` | Sekunden Tragen ohne Abliefern, bis der Schrott fällt, `0` = nie

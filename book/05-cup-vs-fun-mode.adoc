@@ -3006,8 +3006,15 @@ waiting there.
 * *Going down:* a wounded carrier keeps the salvage on his body. *A medic
   who revives him saves it* ("Your salvage is safe"). When he goes to
   limbo instead (tap out, respawn, gibbed), the salvage drops as a pile.
-* *Kills:* every enemy you kill drops 1 more salvage at his body, but not
-  if he had been alive for less than 5 seconds (no spawn farming).
+* *Catch-up salvage:* killing an enemy whose team *leads in stages*
+  (more stages built than your team) drops 1 more salvage at his body,
+  but not if he had been alive for less than 5 seconds (no spawn
+  farming). With equal stages, kills drop nothing. So the team that is
+  behind can fight its way back, while the leading team has to win the
+  Foundry. The chat says the rule at every countdown, and the killer and
+  the victim get a line in the event feed. Admins can make every enemy
+  kill drop (`vg_mode_bp_killdropmode 1`) or switch kill drops off
+  (`0`).
 * *Piles* are small spinning crates. *Anybody* can take one by walking
   over it: team mates recover it, enemies steal it. A pile disappears
   after 30 seconds. A pile that falls where nobody can reach it (the
@@ -3203,6 +3210,7 @@ are not settings, they are in the layout file.
 | `vg_mode_bp_pickupms` | `750` | `100` – `5000` | ms between two salvage taken from the Foundry
 | `vg_mode_bp_killdrop` | `1` | `0` – `5` | salvage an enemy kill drops, `0` = off
 | `vg_mode_bp_killdropprot` | `5` | `0` – `30` | no kill drop from a victim alive for less than these seconds
+| `vg_mode_bp_killdropmode` | `2` | `0` – `2` | which kills drop: `2` = catch-up (only kills of players whose team leads in stages), `1` = every enemy kill, `0` = none
 | `vg_mode_bp_droplife` | `30` | `5` – `300` | seconds a salvage pile lasts
 | `vg_mode_bp_dropmax` | `24` | `1` – `64` | most piles on the map (the oldest goes first)
 | `vg_mode_bp_carrytimeout` | `120` | `0` – `600` | seconds of carrying without a delivery before the salvage drops, `0` = never

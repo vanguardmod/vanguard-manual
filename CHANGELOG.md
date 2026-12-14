@@ -56,16 +56,19 @@ the release workflow uses it as the GitHub Release description.
   race, the Foundry, carrying salvage, building, sabotage, the power-on,
   spawns / weapons / XP / HUD, layouts and the admin command
   `/vg_bp_place` (with a five-step workflow for a new map), `/vg_bp_drop`,
-  the `VG_BP:` log lines, the 64 `vg_mode_bp_*` settings and the player
+  the `VG_BP:` log lines, the 65 `vg_mode_bp_*` settings and the player
   option `cg_vgBpHud` with defaults and ranges, and why the defaults were
   chosen (30-second power-on countdown and dynamite as a second sabotage
-  tool are the project owner's choices; all changeable). Screenshots
+  tool are the project owner's choices; catch-up salvage, where only kills
+  of the leading team's players drop salvage, comes from the balance pass
+  on the test server; all changeable). Screenshots
   follow with the mod release.
   *Deutsch:* Blueprint: neuer Abschnitt „Blueprint“ im Kapitel „Cup-Mode
   vs. Fun-Mode“ mit Start, Rennen, Foundry, Schrott tragen, Bauen,
   Sabotage, Einschalten, Spawns / Waffen / XP / HUD, Layouts und
   `/vg_bp_place`, Log, allen Einstellungen und den Gründen für die
-  Standardwerte.
+  Standardwerte (Aufhol-Schrott: nur Abschüsse von Spielern des führenden
+  Teams lassen Schrott fallen).
 - Engine anti-wallhack, English and German: new section "Engine
   anti-wallhack: recommended settings" in the installation chapter
   (`sv_wh_active 1`, `sv_wh_bbox_horz 36`, `sv_wh_bbox_vert 68`; why the
