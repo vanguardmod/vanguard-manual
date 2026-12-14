@@ -3006,6 +3006,407 @@ langsamerer Bewegung:
   ein Aufgetauter wird nicht sofort wieder erschossen; der Schutz endet
   beim Schießen, also greift niemand geschützt an.
 
+// Source: vanguard game mode Blueprint (mod v0.25.0, dev line first):
+// German counterpart of the English section; keep the ids equal.
+// Screenshots follow with the QA pass (the -de variants of
+// vanguard-media, fun-modes/fun-modes-bp-*).
+[[fun-mode-blueprint]]
+=== Blueprint
+
+Seit Mod v0.25.0 kann ein Fun-Server *Blueprint* spielen: ein Wettrennen
+ums *Bauen* statt ums Zerstören. Beide Teams bauen an ihrer eigenen
+*Baustelle* dasselbe Bauwerk in fünf Stufen. Jede Stufe kostet *Schrott*,
+und Schrott gibt es an einem umkämpften Ort in der Mitte der Map, der
+*Foundry*. Die Spieler tragen den Schrott zu Fuß zu ihrer Baustelle,
+Pioniere bauen, der Gegner sabotiert, und das erste Team, dessen Bauwerk
+eingeschaltet wird und 30 Sekunden lang an bleibt, gewinnt. Der Modus ist
+ein eigener von {vg-name}: Bauen als Weg zum Sieg und das Tragen von
+Gegenständen sind verbreitete Spielideen, und kein Code, Text, Bild oder
+Sound eines anderen Spiels oder einer anderen Mod wurde verwendet. Das
+Bauwerk besteht aus normalen ET-Modellen, die jeder Client schon hat. Die
+Namen „Blueprint“ und „Foundry“ bleiben auch auf Deutsch englisch.
+
+Jede Klasse hat eine Aufgabe mit ihren eigenen ET-Werkzeugen: *Pioniere*
+bauen mit der Zange und legen Dynamit, *Field Ops* versorgen die
+Baustelle mit Munitionspaketen und machen die Mitte mit Luftangriffen
+dicht, *Sanitäter* retten den Schrott eines Trägers, indem sie ihn
+wiederbeleben, *Covert Ops* schleichen sich mit einer Sprengladung zur
+Sabotage hinein, *Soldaten* halten die Foundry.
+
+Blueprint ist ein *Spielmodus*: er ersetzt, wie die Map gewonnen wird,
+und es läuft immer nur ein Modus. Du startest ihn so:
+
+* mit der Server-Cvar `vg_mode blueprint` (wird gespeichert;
+  `vg_mode none` ist wieder das normale Spiel);
+* mit `!mode blueprint` im Chat (Recht `mode`, <<privileges>>) oder dem
+  Knopf *BLUEPRINT* in der zweiten Reihe SPIELMODUS des FUN-Panels im
+  Admin-Menü (<<admin-fun-panel>>); `!mode none` oder *NORMALES SPIEL*
+  beendet ihn;
+* per Abstimmung: `/callvote mode blueprint` oder *ESC → ABSTIMMEN →
+  SONSTIGES → SPIELMODUS → BLUEPRINT*. Der Server erlaubt
+  Modus-Abstimmungen mit `vg_vote_allow_mode 1` (Standard) und kann sie
+  mit `vg_vote_modes` auf eine Liste von Modi beschränken;
+* über eine Map: `vg_mode blueprint` im Worldspawn oder in ihrer
+  `.vgfun`-Datei (<<fun-mode-map-settings>>).
+
+Nur auf Fun-Servern: auf einem Cup-Server (<<cvar.vg_fun>> `0`) läuft nie
+ein Spielmodus. Unter den normalen Spieltypen Last Man Standing und
+Stopwatch läuft Blueprint nicht (Blueprint bekommt später eine eigene
+Stoppuhr-Variante).
+
+Eine Map braucht ein *Layout*: wo die Foundry, die beiden Baustellen und
+die Basen der Teams liegen. Layouts für *oasis, radar, railgun und
+goldrush* liefert die Mod mit; auf jeder anderen Map platziert ein Admin
+eins in wenigen Minuten (<<fun-mode-blueprint-layouts>>). Eine Abstimmung
+für Blueprint auf einer Map ohne Layout lehnt der Server ab („Admins
+platzieren sie mit /vg_bp_place“).
+
+[[fun-mode-blueprint-race]]
+==== Das Rennen
+
+. *Warten:* ein Rennen braucht `vg_mode_bp_minplayers` Spieler (Standard
+  2, Bots zählen) bei Achse und Alliierten, mindestens einen in jedem
+  Team.
+. *Countdown* (`vg_mode_bp_preptime`, Standard 15 s): alle spawnen an der
+  Basis ihres Teams neu, und niemand kann jemanden verletzen. Beide
+  Baustellen beginnen leer, die Foundry ist neutral und leer, und
+  herumliegender Schrott wird entfernt, ebenso Landminen, Dynamit,
+  Sprengladungen, Rauch und laufende Angriffe.
+. *Rennen* (`vg_mode_bp_roundtime`, 1200 s = 20 Minuten): Foundry
+  erobern, Schrott tragen, bauen.
+. *Einschalten:* das Team, dessen Bauwerk seinen 30-Sekunden-Countdown
+  übersteht, *gewinnt sofort*.
+. *Ablauf der Uhr:* hat niemand eingeschaltet, gewinnt das Team mit *mehr
+  Stufen*; bei gleich vielen das mit *mehr Schrott* im Lager der
+  Baustelle; ist auch das gleich, das Team, das die Foundry *länger*
+  gehalten hat; sonst unentschieden. Ein Einschalt-Countdown, der beim
+  Ablauf der Uhr noch läuft, darf zu Ende laufen (Verlängerung,
+  `vg_mode_bp_overtime 1`).
+. *Banner* (`vg_mode_bp_endtime`, 10 s) mit dem Sieger und dem Grund, und
+  eine Kamera, die um das siegreiche Bauwerk kreist.
+
+*Die Map* endet nach `vg_mode_bp_rounds` Rennen (Standard 1: ein Rennen
+ist die Map) oder sobald ein Team `vg_mode_bp_wins` Rennsiege hat (`0` =
+aus). Die Map-Uhr ist aus, solange der Modus läuft
+(`vg_mode_bp_maptime 0`): das Rennen hat seine eigene 20-Minuten-Uhr.
+`-1` behält das Zeitlimit der Map, eine Zahl von Minuten setzt eine eigene
+Map-Uhr. Missionsziele können die Map nicht beenden, solange Blueprint
+läuft. Türen, Wände und die eigenen Bauten der Map behalten ihren Zustand
+von Rennen zu Rennen (ET kann sie nicht zurücksetzen, ohne die Map neu zu
+starten); der eigene Kommandoposten der Map lädt die Pioniere weiter
+schneller auf, das hilft beim Bauen.
+
+[[fun-mode-blueprint-foundry]]
+==== Die Foundry
+
+Die Foundry ist eine runde Zone in der Mitte der Map, markiert mit einer
+Flagge in der Farbe des Besitzers und einem Schutthaufen, der mit dem
+dort wartenden Schrott wächst.
+
+* *Erobern:* hineinstellen. Eine neutrale Foundry gehört euch nach
+  `vg_mode_bp_capturetime` Sekunden (6), eine gegnerische nach doppelt so
+  langer Zeit. Stehen beide Teams darin, ist sie *umkämpft*, und die
+  Anzeige steht still. Mehr Spieler erobern nicht schneller. Ist niemand
+  darin, läuft die Anzeige langsam zum Besitzer zurück. Verkleidete Covert
+  Ops zählen nicht (die Anzeige würde sie verraten), verwundete Spieler
+  auch nicht.
+* *Erzeugung:* solange euer Team sie besitzt und kein Gegner darin steht,
+  erzeugt die Foundry alle `vg_mode_bp_tick` Sekunden (10) einen Schrott,
+  bis `vg_mode_bp_stockmax` (6) dort warten. Dann hält sie an, bis jemand
+  etwas mitnimmt. Wer die Foundry erobert, bekommt auch, was dort wartet.
+* *Schrott nehmen:* jeder Spieler des besitzenden Teams in der Foundry
+  nimmt alle 0,75 s einen Schrott, bis er `vg_mode_bp_carry` (3) trägt.
+  Das andere Team kann dort nie etwas nehmen.
+* *Aufholhilfe:* hat das Team, das die Foundry besitzt, weniger Stufen
+  als das andere Team, läuft seine Foundry schneller: +25 % pro Stufe
+  Rückstand, höchstens +75 %. Sie hilft nur einem Team, das um die Mitte
+  kämpft.
+
+[[fun-mode-blueprint-salvage]]
+==== Schrott tragen
+
+* Du trägst höchstens 3 Schrott; alle sehen eine kleine Kiste auf deinem
+  Rücken. Tragen macht dich nicht langsamer.
+* *Abliefern*, indem du in deine eigene Baustelle läufst: alles geht auf
+  einmal ins Lager deines Teams.
+* *Fallen:* ein verwundeter Träger behält den Schrott an seinem Körper.
+  *Ein Sanitäter, der ihn wiederbelebt, rettet ihn* („Dein Schrott ist
+  gerettet“). Geht er stattdessen in Limbo (aufgeben, Respawn, zerfetzt),
+  fällt der Schrott als Haufen zu Boden.
+* *Abschüsse:* jeder Gegner, den du tötest, lässt einen weiteren Schrott
+  an seinem Körper fallen, aber nicht, wenn er kürzer als 5 Sekunden
+  lebte (kein Spawn-Farmen).
+* *Haufen* sind kleine, sich drehende Kisten. *Jeder* kann einen nehmen,
+  indem er darüberläuft: Teamkameraden holen ihn zurück, Gegner stehlen
+  ihn. Ein Haufen verschwindet nach 30 Sekunden. Ein Haufen, der dorthin
+  fällt, wo ihn niemand erreicht (ins Leere, in Lava, tiefes Wasser, eine
+  Todeszone), geht zurück an die Foundry.
+* Ein Träger, der das Spiel verlässt oder das Team wechselt, lässt seinen
+  Schrott fallen. Wer 2 Minuten Schrott trägt, ohne abzuliefern, lässt ihn
+  fallen.
+* `/vg_bp_drop` lässt deinen Schrott vor deinen Füßen fallen, um ihn
+  einem schnelleren Teamkameraden zu übergeben.
+
+[[fun-mode-blueprint-building]]
+==== Bauen
+
+Das Bauwerk hat fünf Stufen: *Rahmen*, *Wände*, *Stromkopplung*,
+*Antenne* und das *Einschalten*. Sie kosten 3, 4, 5 und 6 Schrott; das
+Einschalten ist kostenlos.
+
+* *Pioniere bauen*: stell dich in deine eigene Baustelle und halte Feuer
+  mit der Zange. Du musst nicht auf die Modelle zielen. Zielst du auf eine
+  Landmine, eine Sprengladung oder Dynamit, macht die Zange diese wie
+  gewohnt zuerst scharf oder entschärft sie.
+* Eine Stufe lässt sich nur bauen, solange das Lager ihre Kosten hat; der
+  Schrott wird bezahlt, wenn die Stufe fertig ist.
+* Ein Pionier braucht für die erste Stufe 10 s, für jede weitere 2 s
+  mehr. Jeder weitere Pionier bringt 50 % mehr Tempo, bis zu 3 Pioniere.
+* Bauen verbraucht den Aufladebalken des Pioniers wie ein normaler Bau:
+  einen halben Balken pro Stufe, auf die Bauenden verteilt. Mit leerem
+  Balken baust du nicht weiter, bis er wieder voll ist („Aufladung leer“).
+* Der Fortschritt einer Stufe bleibt, wenn niemand baut.
+* *Field Ops* beschleunigen: ein Munitionspaket, das in die eigene
+  Baustelle geworfen wird, wird aufgenommen, und die Baustelle baut 15 s
+  lang 50 % schneller (bis zu 45 s).
+* Du siehst ETs eigene Bau-Rückmeldung: das Zangen-Symbol mit dem
+  Fortschrittsbalken, das Baugeräusch und die nächste Stufe in ETs
+  durchscheinendem Baustellen-Look.
+
+Das Bauwerk in der Welt: eine Bauflagge in Teamfarbe (leere Baustelle),
+Kisten und Sandsäcke (Rahmen), eine Sandsackmauer mit Stacheldraht
+(Wände), die Funkkiste des Kommandopostens mit einer Kabeltrommel
+(Stromkopplung) und die Radarschüssel (Antenne).
+
+[[fun-mode-blueprint-sabotage]]
+==== Sabotage
+
+* Eine *gegnerische Sprengladung* (Covert Ops) oder *gegnerisches
+  Dynamit* (Pioniere), die *in* einer Baustelle *explodiert*, wirft sie
+  um *genau eine Stufe* zurück, und die Arbeit an der nächsten Stufe ist
+  verloren. Granaten, Panzerfaust, Mörser, Luftangriffe, Artillerie und
+  Landminen sabotieren nie: du musst hinein.
+* Nach einer Sabotage ist die Baustelle 30 Sekunden lang *geschützt*:
+  eine zweite Ladung bewirkt nichts („Geschützt - diese Baustelle wurde
+  gerade sabotiert“). Die Verteidiger bekommen Zeit zum Wiederaufbau.
+* Dynamit in einer Baustelle wird beiden Teams angesagt, und die
+  Verteidiger können es wie gewohnt mit der Zange entschärfen.
+  Sprengladungen werden nicht angesagt.
+* Sprengstoff des eigenen Teams schadet der eigenen Baustelle nie.
+
+[[fun-mode-blueprint-poweron]]
+==== Einschalten
+
+Stehen alle vier Baustufen, macht ein Pionier das *Einschalten scharf*
+(5 s an der Baustelle, kein Schrott). Dann läuft ein
+*30-Sekunden-Countdown*: alle bekommen eine Meldung, die Radarschüssel
+dreht sich, ein Licht pulsiert, und das HUD zeigt beiden Teams
+„ALLIIERTE EINSCHALTEN 0:23“. Läuft der Countdown ab, *gewinnt dieses
+Team das Rennen*. Eine gegnerische Sprengladung oder Dynamit in der
+Baustelle während des Countdowns stoppt ihn und nimmt die Antenne weg.
+Wer das Einschalten startet, beendet den Schutz der eigenen Baustelle,
+also kann niemand unter diesem Schutz einschalten.
+
+`vg_mode_bp_powertime 0` lässt schon das Scharfmachen sofort gewinnen.
+
+[[fun-mode-blueprint-play]]
+==== Spawns, Waffen und XP
+
+* *Spawns:* alle spawnen an der Basis ihres Teams, nie an einer
+  vorgeschobenen Flagge in der Mitte der Map (`vg_mode_bp_spawns 1`). Ein
+  gefallener Spieler spawnt 10 Sekunden nach dem Fallen neu, wenn ihn
+  nicht vorher ein Sanitäter wiederbelebt (`vg_mode_bp_respawn 10`; `-1`
+  = die Verstärkungswellen der Map). Der Limbo-Bildschirm zeigt den
+  Countdown.
+* *Ausrüstung:* die normale Klassenausrüstung (`vg_mode_bp_weapon
+  class`) oder ein Waffenkrieg-Wort für alle; die Klassenwerkzeuge
+  (Zange, Dynamit, Sprengladung, Munitions- und Medipakete) kommen immer
+  dazu. Landminen und Luftangriffe bleiben.
+* *Teams:* Beitreten und Wechseln folgen den normalen Regeln; ein Wechsel
+  lässt deinen Schrott fallen.
+* *XP* zusätzlich zur normalen XP: 5 pro Stufe für jeden Pionier, der
+  mindestens 20 % davon gebaut hat, 1 pro abgeliefertem Schrott, 5 für
+  eine Sabotage, 3 für jeden Spieler in der Foundry, wenn sie erobert
+  wird, 3 für den Sanitäter, der einen Träger wiederbelebt, 10 für jedes
+  Mitglied des siegreichen Teams.
+* *Bots* spielen mit: sie erobern die Foundry, tragen Schrott, bauen,
+  sabotieren und entschärfen.
+
+*Das HUD* zeigt oben die Stufen, den Schrott und die nächste Stufe beider
+Teams („ACHSE 3/5 FOUNDRY: ACHSE Vorrat 4 ALLIIERTE 2/5 12:41“), die
+Zeiten für Schutz, Versorgung und Einschalten sowie Besitzer und
+Eroberungsanzeige der Foundry. Deine eigene Zeile sagt dir, was du gerade
+tust („Du trägst 2/3 Schrott - bring ihn zu eurer Baustelle“, „Baue:
+Antenne 45 %“, „Zu wenig Schrott: 4/5“). Marker in der Welt zeigen auf die
+Foundry und beide Baustellen, und die Zonen sind auf dem Boden umrandet.
+Die Kommandokarte zeigt die Foundry, beide Baustellen und Teamkameraden,
+die Schrott tragen. Die Punktetabelle zählt Gebautes, Geschlepptes und
+Sabotagen; am Ende der Map gibt es die Auszeichnungen *Baumeister*,
+*Packesel* und *Saboteur*. Die Spieler-Option `cg_vgBpHud` (Bits,
+Standard `63`) schaltet Teile ab: `1` Leisten oben, `2` eigene Zeile, `4`
+Weltmarker, `8` Zonenumrisse, `16` Ereignismeldungen, `32` Siegerkamera.
+
+[[fun-mode-blueprint-layouts]]
+==== Layouts und /vg_bp_place
+
+Ein Layout ist eine kleine Textdatei pro Map, `blueprint/<map>.vgbp`. Der
+Server liest sie zuerst aus seinem Home-Pfad, dann aus den pk3-Dateien;
+so funktionieren die mitgelieferten Layouts der Mod und Layouts im
+eigenen pk3 einer Map, und ein auf dem Server platziertes Layout geht
+ihnen vor.
+
+Admins mit dem Recht `mode` (oder Schiedsrichter) platzieren ein Layout
+im Spiel mit dem Konsolenbefehl `/vg_bp_place`, solange Blueprint gewählt
+ist:
+
+[cols="2,3",options="header"]
+|===
+| Befehl | Was
+| `/vg_bp_place foundry [radius]` | die Foundry, mittig an deinen Füßen
+| `/vg_bp_place site axis` / `allies [radius]` | die Baustelle eines Teams an deinen Füßen; das Bauwerk schaut dorthin, wohin du schaust
+| `/vg_bp_place base axis` / `allies` | die Basis des Teams: die Spieler spawnen an den Spawnpunkten der Map in ihrer Nähe
+| `/vg_bp_place spawn axis` / `allies` | ein zusätzlicher Spawnpunkt an deiner Position (`spawn <team> clear` entfernt sie)
+| `/vg_bp_place camera axis` / `allies` | von wo die Siegerkamera auf die Baustelle dieses Teams schaut
+| `/vg_bp_place del ...` | einen Eintrag entfernen, oder `del all`
+| `/vg_bp_place list` / `reload` / `check` | das Layout zeigen, die Datei neu lesen, es prüfen
+|===
+
+Jede Änderung wird sofort gespeichert und geprüft: der Befehl warnt, wenn
+die Modelle einer Baustelle in einer Wand stünden, ein Mittelpunkt in
+Wasser oder einer Todeszone liegt oder die Wege von den beiden Basen zur
+Foundry und zu den Baustellen sich zwischen den Teams um mehr als 15 %
+unterscheiden. Während ein Rennen läuft, braucht eine Änderung am Ende
+das Wort `force` und beendet das Rennen ohne Sieger.
+
+*Eine neue Map in fünf Schritten:* `!mode blueprint` (die Map spielt das
+normale Spiel, bis sie ein Layout hat), dann in die Mitte laufen und
+`/vg_bp_place foundry`, zum Baustellen-Platz jedes Teams und
+`/vg_bp_place site axis` / `site allies`, in den Haupt-Spawn jedes Teams
+und `/vg_bp_place base axis` / `base allies`, dann `/vg_bp_place check`
+und `!mode restart`. Lauf die Wege beider Teams einmal ab: sie sollten
+etwa gleich lang dauern.
+
+`!mode` zeigt den laufenden Modus und seinen Zustand; `!mode restart`
+startet das Rennen neu. `games.log` bekommt `VG_BP:`-Zeilen mit Slots,
+festen Wörtern und Zahlen (nie einem Namen): das Layout und seinen Hash,
+`place`, `begin`, `round=N start`, Eroberungen der Foundry, Ablieferungen,
+fallengelassenen Schrott, Bauten, Sabotagen, Einschalten,
+`end winner=... reason=poweron|stages|salvage|hold|draw|abort` und eine
+`score`-Zeile pro Spieler. Die Zeile `VG_Mode: mode=blueprint ...` fasst
+die Map zusammen. Das vollständige Format steht in `docs/GAME_MODES.md`
+der Mod.
+
+[[fun-mode-blueprint-settings]]
+==== Einstellungen
+
+Jeder Wert wird auf seinen Bereich begrenzt und kann von einer Map
+gesetzt werden (<<fun-mode-map-settings>>); die Positionen der Foundry und
+der Baustellen sind keine Einstellungen, sie stehen in der Layout-Datei.
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Standard | Bereich | Was
+| `vg_mode_bp_rounds` | `1` | `0` – `20` | Rennen pro Map, `0` = bis zur Map-Uhr
+| `vg_mode_bp_wins` | `0` | `0` – `20` | ein Team mit so vielen Rennsiegen beendet die Map vorzeitig, `0` = aus
+| `vg_mode_bp_roundtime` | `1200` | `60` – `7200` | Rennuhr in Sekunden; an ihrem Ende entscheidet der Gleichstandsbrecher
+| `vg_mode_bp_overtime` | `1` | `0` – `1` | `1` ein laufendes Einschalten darf nach der Uhr zu Ende laufen
+| `vg_mode_bp_preptime` | `15` | `3` – `120` | Sekunden Countdown vor jedem Rennen
+| `vg_mode_bp_endtime` | `10` | `3` – `60` | Sekunden Siegerbanner und Siegerkamera
+| `vg_mode_bp_minplayers` | `2` | `2` – `64` | nötige Spieler bei Achse und Alliierten, mindestens einer pro Team (Bots zählen)
+| `vg_mode_bp_maptime` | `0` | `-1` – `1440` | Map-Uhr: `-1` Zeitlimit der Map, `0` keine (die Rennen beenden die Map), N Minuten
+| `vg_mode_bp_nosites` | `1` | `0` – `1` | Map ohne Layout: `1` normales Spiel (Admins können platzieren), `0` warten
+| `vg_mode_bp_respawn` | `10` | `-1` – `60` | Sekunden bis zum Respawn nach dem Fallen, wenn nicht wiederbelebt; `-1` Wellen der Map, `0` sofort
+| `vg_mode_bp_spawns` | `1` | `0` – `1` | `1` alle spawnen an der Teambasis, nie an vorgeschobenen Flaggen
+| `vg_mode_bp_spawnradius` | `800` | `100` – `4000` | Einheiten um die Basis, in denen die Spawnpunkte der Map zum Team gehören
+| `vg_mode_bp_stages` | `5` | `2` – `8` | Stufen pro Bauwerk, die letzte ist das Einschalten
+| `vg_mode_bp_cost` | `3` | `0` – `50` | Schrott für die erste Stufe
+| `vg_mode_bp_coststep` | `1` | `0` – `20` | zusätzlicher Schrott pro weiterer Stufe
+| `vg_mode_bp_buildtime` | `10` | `1` – `120` | Sekunden, die ein Pionier für die erste Stufe braucht
+| `vg_mode_bp_buildstep` | `2` | `0` – `60` | zusätzliche Sekunden pro weiterer Stufe
+| `vg_mode_bp_buildstack` | `50` | `0` – `200` | Prozent mehr Tempo pro weiterem Pionier
+| `vg_mode_bp_buildmax` | `3` | `1` – `8` | Höchstzahl gleichzeitig zählender Pioniere
+| `vg_mode_bp_chargecost` | `50` | `0` – `200` | Prozent des Aufladebalkens, die eine ganze Stufe kostet (verteilt)
+| `vg_mode_bp_builddecay` | `0` | `0` – `100` | Prozent Fortschritt, die pro Sekunde verloren gehen, wenn niemand baut, `0` = bleibt
+| `vg_mode_bp_powerbuild` | `5` | `1` – `60` | Sekunden zum Scharfmachen des Einschaltens
+| `vg_mode_bp_powertime` | `30` | `0` – `180` | Sekunden des Einschalt-Countdowns, `0` = Scharfmachen gewinnt sofort
+| `vg_mode_bp_powercost` | `0` | `0` – `50` | Schrott für das Einschalten
+| `vg_mode_bp_satchel` | `1` | `0` – `1` | `1` eine gegnerische Sprengladung in einer Baustelle sabotiert sie
+| `vg_mode_bp_dynamite` | `1` | `0` – `1` | `1` gegnerisches Dynamit in einer Baustelle sabotiert sie
+| `vg_mode_bp_knockdown` | `1` | `1` – `3` | Stufen, die eine Sabotage abbaut
+| `vg_mode_bp_sabotagecd` | `30` | `0` – `300` | Sekunden Schutz nach einer Sabotage
+| `vg_mode_bp_sabotagefloor` | `0` | `0` – `7` | Stufen, die nie sabotiert werden können
+| `vg_mode_bp_sabotagemargin` | `32` | `0` – `256` | Einheiten um eine Baustelle, in denen eine Explosion noch zählt
+| `vg_mode_bp_tick` | `10` | `1` – `120` | Sekunden pro Schrott, solange die Foundry gehalten wird
+| `vg_mode_bp_stockmax` | `6` | `1` – `50` | Höchstmenge Schrott, die an der Foundry wartet
+| `vg_mode_bp_capturetime` | `6` | `1` – `60` | Sekunden zum Erobern einer neutralen Foundry (doppelt so lang bei einer gegnerischen)
+| `vg_mode_bp_capturedecay` | `10` | `0` – `100` | Prozent pro Sekunde, die die Anzeige zum Besitzer zurückläuft, wenn niemand drin ist
+| `vg_mode_bp_contestpause` | `1` | `0` – `1` | `1` keine Erzeugung, solange ein Gegner in der Foundry steht
+| `vg_mode_bp_carry` | `3` | `1` – `10` | Höchstmenge Schrott, die ein Spieler trägt
+| `vg_mode_bp_pickupms` | `750` | `100` – `5000` | ms zwischen zwei Schrott-Entnahmen an der Foundry
+| `vg_mode_bp_killdrop` | `1` | `0` – `5` | Schrott, den ein Abschuss fallen lässt, `0` = aus
+| `vg_mode_bp_killdropprot` | `5` | `0` – `30` | kein Abschuss-Schrott von einem Opfer, das kürzer als so viele Sekunden lebte
+| `vg_mode_bp_droplife` | `30` | `5` – `300` | Sekunden, die ein Schrotthaufen liegt
+| `vg_mode_bp_dropmax` | `24` | `1` – `64` | Höchstzahl Haufen auf der Map (der älteste verschwindet zuerst)
+| `vg_mode_bp_carrytimeout` | `120` | `0` – `600` | Sekunden Tragen ohne Abliefern, bis der Schrott fällt, `0` = nie
+| `vg_mode_bp_carryspeed` | `100` | `50` – `150` | Prozent Laufgeschwindigkeit eines Trägers
+| `vg_mode_bp_catchup` | `25` | `0` – `100` | Prozent schnellere Foundry pro Stufe Rückstand des Besitzers
+| `vg_mode_bp_catchupmax` | `75` | `0` – `300` | Obergrenze der Aufholhilfe in Prozent
+| `vg_mode_bp_supplyboost` | `50` | `0` – `300` | Prozent schnelleres Bauen, solange eine Baustelle versorgt ist
+| `vg_mode_bp_supplytime` | `15` | `0` – `120` | Sekunden Versorgung pro aufgenommenem Munitionspaket, `0` = aus
+| `vg_mode_bp_supplycap` | `45` | `0` – `300` | höchste Versorgungszeit einer Baustelle in Sekunden
+| `vg_mode_bp_siteradius` | `192` | `64` – `1024` | Radius einer platzierten Baustelle in Einheiten
+| `vg_mode_bp_foundryradius` | `320` | `64` – `2048` | Radius einer platzierten Foundry in Einheiten
+| `vg_mode_bp_zoneheight` | `192` | `64` – `1024` | Höhe der Zonen über ihrem Boden in Einheiten
+| `vg_mode_bp_weapon` | `class` | `class` oder ein Waffenkrieg-Wort (<<cvar.vg_fun_weaponwar>>) | Ausrüstung; die Klassenwerkzeuge kommen immer dazu
+| `vg_mode_bp_mines` | `1` | `0` – `1` | `1` Pioniere behalten ihre Landminen
+| `vg_mode_bp_airstrikes` | `1` | `0` – `1` | `1` Luftangriffe und Artillerie sind erlaubt
+| `vg_mode_bp_cleanup` | `1` | `0` – `1` | `1` Minen, Sprengstoff, Rauch und laufende Angriffe bei jedem Rennstart entfernen
+| `vg_mode_bp_xp_build` | `5` | `0` – `100` | XP pro Stufe für jeden Pionier, der mindestens 20 % davon gebaut hat
+| `vg_mode_bp_xp_haul` | `1` | `0` – `20` | XP pro abgeliefertem Schrott
+| `vg_mode_bp_xp_sabotage` | `5` | `0` – `100` | XP für eine Sabotage
+| `vg_mode_bp_xp_capture` | `3` | `0` – `100` | XP für jeden Eroberer der Foundry
+| `vg_mode_bp_xp_save` | `3` | `0` – `100` | XP für einen Sanitäter, der einen Träger wiederbelebt
+| `vg_mode_bp_xp_win` | `10` | `0` – `100` | XP für jedes Mitglied des siegreichen Teams
+| `vg_mode_bp_markers` | `1` | `0` – `1` | `1` Weltmarker und Zonenumrisse sind erlaubt
+| `vg_mode_bp_carriervisible` | `2` | `0` – `2` | wer die Kiste eines Trägers sieht: `0` niemand, `1` Teamkameraden, `2` alle
+| `vg_mode_bp_victorycam` | `1` | `0` – `1` | `1` die Kamera kreist nach einem Rennen um die siegreiche Baustelle
+|===
+
+Spieler-Option (Client-Cvar, in der Konfiguration des Spielers
+gespeichert):
+
+[cols="3,1,4",options="header"]
+|===
+| Cvar | Standard | Was
+| `cg_vgBpHud` | `63` | HUD-Teile, Bits: `1` Leisten oben, `2` eigene Zeile, `4` Weltmarker, `8` Zonenumrisse, `16` Ereignismeldungen, `32` Siegerkamera; `0` = keine
+|===
+
+[[fun-mode-blueprint-defaults]]
+==== Warum diese Standardwerte
+
+* *Einschalten mit 30-Sekunden-Countdown:* das Ende fühlt sich an wie
+  ETs „Dynamit gelegt, 30 Sekunden zum Entschärfen“, und das zurückliegende
+  Team bekommt eine letzte, sichtbare Chance. Der Projekt-Owner hat es so
+  entschieden; `0` lässt das Scharfmachen sofort gewinnen.
+* *Sprengladung und Dynamit sabotieren beide, genau eine Stufe:* Dynamit
+  bringt ETs Legen-und-Entschärfen-Duell an die Baustelle, die
+  Sprengladung bleibt das schnelle Werkzeug der Covert Ops. Eine Baustelle
+  fällt nie auf einen Schlag auf null zurück, also wirft niemand frustriert
+  hin. Der Projekt-Owner hat es so entschieden.
+* *Steigende Stufenkosten (3/4/5/6):* ein später Rückschlag tut mehr weh
+  als ein früher, und ein Rennen passt in 20 Minuten.
+* *Ein Foundry-Vorrat von 6 und höchstens 3 zum Tragen:* die Mitte zu
+  halten reicht nicht; ihr müsst sie verlassen und tragen.
+* *Aufholhilfe nur für den Besitzer der Foundry:* ein Team im Rückstand
+  bekommt nur Hilfe, wenn es um die Mitte kämpft, nie fürs Verstecken an
+  der eigenen Baustelle.
+* *Basis-Spawns und 10 s Respawn:* fair auf Maps, deren
+  Verstärkungszeiten pro Team verschieden sind, und die 10 s lassen einem
+  Sanitäter eine echte Chance, den Schrott eines Trägers zu retten.
+* *Normale Modelle, durch die man hindurchgeht:* nichts Neues zum
+  Herunterladen, niemand bleibt stecken, und die Wege der Bots bleiben,
+  wie sie sind.
+
 [[fun-mode-pack-info]]
 === Welche Features sind an?
 
