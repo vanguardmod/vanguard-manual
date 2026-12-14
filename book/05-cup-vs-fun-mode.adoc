@@ -3079,6 +3079,12 @@ POWERING UP 0:23" to both teams. If the countdown completes, that team
 countdown stops it and takes the Antenna away. Starting a power-up ends
 the own site's shield, so nobody can power up under its protection.
 
+TIP: Dynamite has a 30-second fuse, as long as the countdown. Dynamite
+planted after the arming explodes too late, so *only a satchel stops a
+running countdown*. Dynamite works only when it is planted before the
+enemy arms the power-on. (Dev build: whether this stays as it is gets
+decided from the test games before the stable release.)
+
 `vg_mode_bp_powertime 0` makes the arming itself win at once.
 
 [[fun-mode-blueprint-play]]

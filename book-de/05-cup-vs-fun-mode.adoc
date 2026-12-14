@@ -3214,6 +3214,13 @@ Baustelle während des Countdowns stoppt ihn und nimmt die Antenne weg.
 Wer das Einschalten startet, beendet den Schutz der eigenen Baustelle,
 also kann niemand unter diesem Schutz einschalten.
 
+TIP: Dynamit hat eine Zündzeit von 30 Sekunden, so lang wie der
+Countdown. Dynamit, das nach dem Scharfmachen gelegt wird, explodiert zu
+spät, also *stoppt nur eine Sprengladung einen laufenden Countdown*.
+Dynamit wirkt nur, wenn es gelegt wird, bevor der Gegner das Einschalten
+scharf macht. (Dev-Build: ob das so bleibt, wird anhand der Testspiele
+vor dem Stable-Release entschieden.)
+
 `vg_mode_bp_powertime 0` lässt schon das Scharfmachen sofort gewinnen.
 
 [[fun-mode-blueprint-play]]
