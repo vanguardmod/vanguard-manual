@@ -3244,7 +3244,9 @@ die Schrott tragen. Die Punktetabelle zählt Gebautes, Geschlepptes und
 Sabotagen; am Ende der Map gibt es die Auszeichnungen *Baumeister*,
 *Packesel* und *Saboteur*. Die Spieler-Option `cg_vgBpHud` (Bits,
 Standard `63`) schaltet Teile ab: `1` Leisten oben, `2` eigene Zeile, `4`
-Weltmarker, `8` Zonenumrisse, `16` Ereignismeldungen, `32` Siegerkamera.
+Weltmarker und der Pfeil am Bildschirmrand, `8` Zonenumrisse, `16`
+Ereignismeldungen und ihre HQ-Funksprüche, `32` Siegerkamera.
+`cg_vgModeHud 0` blendet auch die Leisten oben und das Rundenbanner aus.
 
 [[fun-mode-blueprint-layouts]]
 ==== Layouts und /vg_bp_place
@@ -3378,7 +3380,7 @@ gespeichert):
 [cols="3,1,4",options="header"]
 |===
 | Cvar | Standard | Was
-| `cg_vgBpHud` | `63` | HUD-Teile, Bits: `1` Leisten oben, `2` eigene Zeile, `4` Weltmarker, `8` Zonenumrisse, `16` Ereignismeldungen, `32` Siegerkamera; `0` = keine
+| `cg_vgBpHud` | `63` | HUD-Teile, Bits: `1` Leisten oben, `2` eigene Zeile, `4` Weltmarker und Randpfeil, `8` Zonenumrisse, `16` Ereignismeldungen und HQ-Funksprüche, `32` Siegerkamera; `0` = keine
 |===
 
 [[fun-mode-blueprint-defaults]]

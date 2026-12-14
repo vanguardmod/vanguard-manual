@@ -3105,8 +3105,10 @@ are outlined on the ground. The command map shows the Foundry, both sites
 and team mates who carry salvage. The scoreboard counts built, hauled and
 sabotages; the end of the map gives the awards *Master Builder*, *Pack
 Mule* and *Saboteur*. The player option `cg_vgBpHud` (bits, default `63`)
-switches the parts off: `1` top bars, `2` own line, `4` world markers, `8`
-zone outlines, `16` event messages, `32` victory camera.
+switches the parts off: `1` top bars, `2` own line, `4` world markers and
+the arrow at the screen edge, `8` zone outlines, `16` event messages and
+their HQ voice lines, `32` victory camera. `cg_vgModeHud 0` also hides the
+top bars and the round banner.
 
 [[fun-mode-blueprint-layouts]]
 ==== Layouts and /vg_bp_place
@@ -3233,7 +3235,7 @@ Player option (client cvar, saved in the player's config):
 [cols="3,1,4",options="header"]
 |===
 | Cvar | Default | What
-| `cg_vgBpHud` | `63` | HUD parts, bits: `1` top bars, `2` own line, `4` world markers, `8` zone outlines, `16` event messages, `32` victory camera; `0` = none
+| `cg_vgBpHud` | `63` | HUD parts, bits: `1` top bars, `2` own line, `4` world markers and edge arrow, `8` zone outlines, `16` event messages and HQ voice lines, `32` victory camera; `0` = none
 |===
 
 [[fun-mode-blueprint-defaults]]
