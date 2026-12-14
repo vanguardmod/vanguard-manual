@@ -3012,7 +3012,7 @@ waiting there.
   farming). With equal stages, kills drop nothing. So the team that is
   behind can fight its way back, while the leading team has to win the
   Foundry. The chat says the rule at every countdown, and the killer and
-  the victim get a line in the event feed. Admins can make every enemy
+  the victim get an event message. Admins can make every enemy
   kill drop (`vg_mode_bp_killdropmode 1`) or switch kill drops off
   (`0`).
 * *Piles* are small spinning crates. *Anybody* can take one by walking
@@ -3115,7 +3115,7 @@ Mule* and *Saboteur*. The player option `cg_vgBpHud` (bits, default `63`)
 switches the parts off: `1` top bars, `2` own line, `4` world markers and
 the arrow at the screen edge, `8` zone outlines, `16` event messages and
 their HQ voice lines, `32` victory camera. `cg_vgModeHud 0` also hides the
-top bars and the round banner.
+top bars and the race banner.
 
 [[fun-mode-blueprint-layouts]]
 ==== Layouts and /vg_bp_place

@@ -3140,7 +3140,7 @@ dort wartenden Schrott wächst.
   Abschüsse nichts fallen. So kann sich das zurückliegende Team
   zurückkämpfen, während das führende Team die Foundry gewinnen muss. Der
   Chat nennt die Regel bei jedem Countdown, Schütze und Opfer bekommen
-  eine Zeile im Ereignis-Feed. Admins können jeden gegnerischen Abschuss
+  eine Ereignismeldung. Admins können jeden gegnerischen Abschuss
   Schrott fallen lassen (`vg_mode_bp_killdropmode 1`) oder Abschuss-Schrott
   abschalten (`0`).
 * *Haufen* sind kleine, sich drehende Kisten. *Jeder* kann einen nehmen,
@@ -3253,7 +3253,7 @@ Sabotagen; am Ende der Map gibt es die Auszeichnungen *Baumeister*,
 Standard `63`) schaltet Teile ab: `1` Leisten oben, `2` eigene Zeile, `4`
 Weltmarker und der Pfeil am Bildschirmrand, `8` Zonenumrisse, `16`
 Ereignismeldungen und ihre HQ-Funksprüche, `32` Siegerkamera.
-`cg_vgModeHud 0` blendet auch die Leisten oben und das Rundenbanner aus.
+`cg_vgModeHud 0` blendet auch die Leisten oben und das Rennbanner aus.
 
 [[fun-mode-blueprint-layouts]]
 ==== Layouts und /vg_bp_place
