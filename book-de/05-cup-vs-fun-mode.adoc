@@ -3068,7 +3068,8 @@ platzieren sie mit /vg_bp_place“).
   2, Bots zählen) bei Achse und Alliierten, mindestens einen in jedem
   Team.
 . *Countdown* (`vg_mode_bp_preptime`, Standard 15 s): alle spawnen an der
-  Basis ihres Teams neu, und niemand kann jemanden verletzen. Beide
+  Basis ihres Teams neu und werden dort festgehalten (umsehen geht, laufen
+  und schießen nicht), und niemand kann jemanden verletzen. Beide
   Baustellen beginnen leer, die Foundry ist neutral und leer, und
   herumliegender Schrott wird entfernt, ebenso Landminen, Dynamit,
   Sprengladungen, Rauch und laufende Angriffe.

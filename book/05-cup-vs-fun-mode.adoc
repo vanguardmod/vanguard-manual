@@ -2946,7 +2946,8 @@ layout is refused ("admins place them with /vg_bp_place").
 . *Waiting:* a race needs `vg_mode_bp_minplayers` players (default 2,
   bots count) on Axis and Allies, at least one on each team.
 . *Countdown* (`vg_mode_bp_preptime`, default 15 s): everybody respawns at
-  his team's base, and nobody can hurt anybody. Both sites start empty,
+  his team's base and is held there (you can look around, but not walk
+  or shoot), and nobody can hurt anybody. Both sites start empty,
   the Foundry is neutral and empty, and salvage left on the ground is
   removed, as are landmines, dynamite, satchels, smoke and pending
   strikes.
