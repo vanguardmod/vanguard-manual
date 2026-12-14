@@ -2772,7 +2772,11 @@ Freeze Tag nicht.
 *Die Map* endet nach `vg_mode_ft_rounds` Runden (9) oder sobald ein
 Team `vg_mode_ft_wins` Rundensiege hat (5): ein „Best of 9“. Das Team
 mit mehr Rundensiegen gewinnt die Map; bei Gleichstand bleibt der
-eigene Sieger der Map. Standardmäßig gilt weiter das Zeitlimit der Map
+eigene Sieger der Map. Runden und Rundensiege zählen pro Map: wer
+Freeze Tag auf derselben Map aus- und wieder einschaltet, spielt mit
+derselben Runde und demselben Stand weiter, eine Abstimmung setzt ein
+verlorenes „Best of 9“ also nicht zurück (eine neue Map beginnt bei
+0 : 0). Standardmäßig gilt weiter das Zeitlimit der Map
 (`vg_mode_ft_maptime -1`); `0` schaltet die Map-Uhr ab, solange der
 Modus läuft (die Runden beenden die Map), eine Zahl von Minuten setzt
 eine eigene Map-Uhr. Missionsziele können die Map nicht beenden,
@@ -2783,8 +2787,9 @@ starten.
 [[fun-mode-freezetag-frozen]]
 ==== Eingefroren
 
-Ein Eingefrorener liegt, wo er fiel, in ETs Verwundeten-Haltung und
-mit einem blassen Eis-Look.
+Ein Eingefrorener liegt, wo er fiel, mit einem blassen Eis-Look. Er
+bleibt im letzten Bild seines Sturzes statt in ETs Verwundeten-Animation,
+liegt also still wie ein Eisblock; beim Auftauen steht er ganz normal auf.
 
 * Er *kann nicht aufgeben*: Springen, `/forcetapout` und `/kill`
   antworten nur „Du bist eingefroren: nur ein Teamkamerad kann dich
@@ -2804,10 +2809,25 @@ mit einem blassen Eis-Look.
   erlaubt es mit `vg_mode_ft_frozenview 1`, Standard).
 * Niemand bleibt für immer eingefroren: nach `vg_mode_ft_autothaw`
   Sekunden (90) taut er von selbst auf (nicht im Sudden Death).
-* Ein Körper, der in Wasser, Lava oder eine Todeszone fällt, wird nach
-  `vg_mode_ft_hazarddelay` Sekunden (3) an den Spawn seines Teams
-  versetzt, weiter eingefroren (`vg_mode_ft_hazard 1`: dort aufgetaut).
-  So verliert ein Team nie einen Spieler, den niemand erreichen kann.
+* Ein Körper, der liegt, wo ihn niemand gefahrlos auftauen kann, wird
+  nach `vg_mode_ft_hazarddelay` Sekunden (3) an den Spawn seines Teams
+  versetzt, weiter eingefroren (`vg_mode_ft_hazard 1`: dort aufgetaut;
+  im Sudden Death nur versetzt). So verliert ein Team nie einen Spieler,
+  den niemand erreichen kann. Gemeint ist ein Körper in einer Todeszone,
+  unter Wasser, in Lava oder Schleim, in einer Tür oder einem Bauwerk,
+  das sich über ihm geschlossen hat, oder einer, der immer weiter fällt
+  (eine Grube, aus der Welt heraus). Die Wände und Böden der Map selbst
+  zählen nie. Solange der Körper wartet, taut er nicht auf, damit seine
+  Teamkameraden nicht in derselben Zone sterben. Mehrere versetzte
+  Körper bekommen jeder einen eigenen freien Spawnpunkt, zuerst einen
+  trockenen: an einem Spawn an der Wasserlinie (der Weststrand von
+  battery) würde ein liegender Körper wieder versinken. Wurde ein Körper
+  einmal an seinen Spawn versetzt, versetzen ihn Wasser und Fallen nicht
+  mehr, bis er auftaut.
+* Mit der Fun-Option `vg_fun_dragbodies 1` kann ein Sanitäter einen
+  eingefrorenen Teamkameraden mit `+activate` ziehen, so wie einen
+  verwundeten: aus dem Feuer oder in Deckung. Gegnerische Körper lassen
+  sich nicht ziehen.
 
 [[fun-mode-freezetag-thaw]]
 ==== Einen Teamkameraden auftauen
@@ -2828,6 +2848,12 @@ mit einem blassen Eis-Look.
   (`vg_mode_ft_syringe 2`, Standard); ein Stich, der den Balken füllt,
   taut ihn auf. Mit `1` taut ein Stich sofort auf (die normale
   Wiederbelebung), mit `0` wirkt die Spritze bei Eingefrorenen nicht.
+  Der Stich reicht etwa 64 Einheiten weit, also innerhalb des
+  Standard-Auftauradius: ein stechender Sanitäter taut auch durch sein
+  Danebenstehen auf. Setzt ein Server `vg_mode_ft_thawradius` unter 64,
+  kann ein Sanitäter von außerhalb des Radius stechen; dann sinkt der
+  Balken zwischen den Stichen, und Stiche allein tauen kaum je auf
+  (`vg_mode_ft_thawdecay 0` hält sie).
 * Ein Aufgetauter steht *an seinem Körper* auf
   (`vg_mode_ft_thawspot 0`; `1` = am Team-Spawn) mit voller Gesundheit
   (`vg_mode_ft_thawhealth`, 100 %), behält Waffen und Munition und ist
@@ -2858,7 +2884,8 @@ am Symbol auf der Kommandokarte, nicht nur Sanitäter
   Alliierten wechseln; der Wechsel zu den Zuschauern ist erlaubt und
   zählt als Verlassen der Runde. Wer während einer Runde beitritt,
   spielt ab der nächsten mit (`vg_mode_ft_latejoin 0`; `1` = er tritt
-  eingefroren am Spawn seines Teams bei).
+  eingefroren am Spawn seines Teams bei). Solange er wartet, zeigt sein
+  Bildschirm „Du steigst in der nächsten Runde ein“.
 * *XP* (Kampfgespür): `vg_mode_ft_xp_thaw` (3) pro fertigem Auftauen für
   jeden Auftauenden, `vg_mode_ft_xp_win` (10) für jedes Mitglied des
   Siegerteams, `vg_mode_ft_xp_survive` (5) zusätzlich für jeden Sieger,
@@ -2928,7 +2955,7 @@ Wahl des Projektinhabers; jeder davon ist pro Server oder pro Map
 | `vg_mode_ft_thawspot` | `0` | `0` – `1` | `0` am Körper aufstehen, `1` am Team-Spawn neu erscheinen
 | `vg_mode_ft_syringe` | `2` | `0` – `2` | Sanitäter-Spritze bei Eingefrorenen: `0` keine Wirkung, `1` sofort auftauen, `2` Schub
 | `vg_mode_ft_syringeboost` | `50` | `1` – `100` | Prozent eines vollen Balkens pro Spritzenstich (Spritze `2`)
-| `vg_mode_ft_hazard` | `0` | `0` – `1` | Körper in Wasser, Lava oder Todeszone: `0` weiter eingefroren an den Team-Spawn versetzt, `1` dort aufgetaut
+| `vg_mode_ft_hazard` | `0` | `0` – `1` | Körper in Todeszone, Wasser, Lava, Schleim, geschlossener Tür oder Grube: `0` weiter eingefroren an den Team-Spawn versetzt, `1` dort aufgetaut
 | `vg_mode_ft_hazarddelay` | `3` | `0` – `30` | Sekunden, bevor die Umgebungsregel greift
 | `vg_mode_ft_frozenview` | `1` | `0` – `2` | Ansichten für Eingefrorene: `0` Körperansicht, `1` auch um den eigenen Körper kreisen; `2` (Teamkameraden folgen) ist geplant und wirkt wie `1`
 | `vg_mode_ft_latejoin` | `0` | `0` – `1` | Beitritt während einer Runde: `0` auf die nächste Runde warten, `1` eingefroren am Team-Spawn beitreten

@@ -2671,7 +2671,10 @@ gametype.
 
 *The map* ends after `vg_mode_ft_rounds` rounds (9) or as soon as a team
 has `vg_mode_ft_wins` round wins (5): a best of 9. The team with more
-round wins wins the map; on a tie the map's own winner stays. By default
+round wins wins the map; on a tie the map's own winner stays. Rounds
+and round wins count per map: switching Freeze Tag off and on again on
+the same map goes on with the same round and score, so a vote cannot
+reset a lost best of 9 (a new map starts at 0 : 0). By default
 the map's timelimit still applies (`vg_mode_ft_maptime -1`); `0` turns
 the map clock off while the mode runs (the rounds end the map), a
 number of minutes sets an own map clock. Objectives cannot end the map
@@ -2681,8 +2684,9 @@ round to round: ET cannot reset them without restarting the map.
 [[fun-mode-freezetag-frozen]]
 ==== Frozen
 
-A frozen player lies where he fell, in ET's wounded pose, with a pale
-ice tint.
+A frozen player lies where he fell, with a pale ice tint. He keeps the
+last frame of his fall instead of ET's wounded idle animation, so he
+lies still like a block of ice; a thaw plays the normal stand-up.
 
 * He *cannot give up*: jumping, `/forcetapout` and `/kill` only answer
   "You are frozen: only a team mate can thaw you". He does not bleed
@@ -2700,10 +2704,21 @@ ice tint.
   `vg_mode_ft_frozenview 1`, default).
 * Nobody stays frozen forever: after `vg_mode_ft_autothaw` seconds (90)
   he thaws by himself (not in sudden death).
-* A body that falls into water, lava or a death zone is moved to his
+* A body that lies where nobody can thaw it safely is moved to his
   team's spawn after `vg_mode_ft_hazarddelay` seconds (3), still frozen
-  (`vg_mode_ft_hazard 1`: thawed there). So a team never loses a player
-  nobody can reach.
+  (`vg_mode_ft_hazard 1`: thawed there; in sudden death only moved). So
+  a team never loses a player nobody can reach. That is a body in a
+  death zone, under water, in lava or slime, inside a door or a
+  construction that closed over it, or one that keeps falling (a pit,
+  out of the world). The map's own walls and floors never count. While
+  the body waits it does not thaw, so his team mates do not die in the
+  same zone. Several moved bodies each take their own free spawn point,
+  a dry one first: a spawn at the water line (battery's west beach)
+  would sink a lying body again. Once a body was moved to its spawn,
+  water and falling no longer move it until it thaws.
+* With the fun option `vg_fun_dragbodies 1` a medic can drag a frozen
+  team mate with `+activate`, as he drags a wounded one: out of fire or
+  into cover. Enemy bodies cannot be dragged.
 
 [[fun-mode-freezetag-thaw]]
 ==== Thawing a team mate
@@ -2722,7 +2737,11 @@ ice tint.
   `vg_mode_ft_syringeboost` (50 %) to his bar (`vg_mode_ft_syringe 2`,
   default); a jab that fills the bar thaws him. `1` makes a jab thaw at
   once (the stock revive), `0` gives the syringe no effect on frozen
-  players.
+  players. The jab reaches about 64 units, inside the default thaw
+  radius, so a jabbing medic also thaws by standing there. A server
+  that sets `vg_mode_ft_thawradius` below 64 lets medics jab from
+  outside the radius; then the bar decays between the jabs and jabs
+  alone hardly ever thaw (`vg_mode_ft_thawdecay 0` keeps them).
 * A thawed player stands up *at his body* (`vg_mode_ft_thawspot 0`;
   `1` = at the team spawn) with full health (`vg_mode_ft_thawhealth`,
   100 %), keeps his weapons and ammo and is protected for
@@ -2752,6 +2771,7 @@ above the body and the icon on the command map, not only medics
   move to the spectators is allowed and counts as leaving the round.
   Whoever joins during a round plays from the next one
   (`vg_mode_ft_latejoin 0`; `1` = he joins frozen at his team's spawn).
+  While he waits, his screen says "You join the next round".
 * *XP* (battle sense): `vg_mode_ft_xp_thaw` (3) per completed thaw for
   each thawer, `vg_mode_ft_xp_win` (10) for every member of the winning
   team, `vg_mode_ft_xp_survive` (5) more for every winner still
@@ -2815,7 +2835,7 @@ choices; every one of them can be changed per server or per map.
 | `vg_mode_ft_thawspot` | `0` | `0` – `1` | `0` stand up at the body, `1` respawn at the team spawn
 | `vg_mode_ft_syringe` | `2` | `0` – `2` | medic syringe on a frozen mate: `0` no effect, `1` instant thaw, `2` boost
 | `vg_mode_ft_syringeboost` | `50` | `1` – `100` | percent of a full bar one jab adds (syringe `2`)
-| `vg_mode_ft_hazard` | `0` | `0` – `1` | body in water, lava or a death zone: `0` moved to the team spawn still frozen, `1` thawed there
+| `vg_mode_ft_hazard` | `0` | `0` – `1` | body in a death zone, water, lava, slime, a closed door or a pit: `0` moved to the team spawn still frozen, `1` thawed there
 | `vg_mode_ft_hazarddelay` | `3` | `0` – `30` | seconds before the hazard rule applies
 | `vg_mode_ft_frozenview` | `1` | `0` – `2` | views for frozen players: `0` body view, `1` also orbit around the own body; `2` (follow team mates) is planned and acts like `1`
 | `vg_mode_ft_latejoin` | `0` | `0` – `1` | joining during a round: `0` wait for the next round, `1` join frozen at the team spawn
