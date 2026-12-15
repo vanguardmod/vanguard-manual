@@ -48,8 +48,8 @@ Requirements: Ruby >= 3.0 and Bundler (CI uses Ruby 3.2).
     make html-de  # German edition -> build/vanguardmod-manual-de.html
     make          # pdf + html of both editions
     make check    # English and German editions in sync (files, ids)
-    make reference  # Appendix B from the latest mod release (needs network;
-                    # MOD_TAG=v0.7.4 for a given tag)
+    make reference  # Appendix B from the mod source pinned in MOD_SOURCE
+                    # (needs network; MOD_TAG=v0.7.4 for a given tag)
     make web      # -> build/vanguardmod-manual-<version>-web.zip
     make web-de   # -> build/vanguardmod-manual-<version>-de-web.zip
     make watch    # rebuild the PDF on every change (needs entr)
@@ -94,8 +94,12 @@ override it with `make pdf VERSION=0.5.0`.
                  --lang de for the German edition)
     tools/test_gen_reference.py
                  unit tests of the generator's release-build check (`make check`)
+    tools/mod_source.py, tools/test_mod_source.py
+                 reads the MOD_SOURCE pin for `make reference` (+ its tests)
     tools/check_editions.py
                  fails when book/ and book-de/ differ in files or section ids
+    MOD_SOURCE   mod source Appendix B is built from (`latest` or
+                 `<mod tag> <commit sha>`, see Releases)
     CHANGELOG.md manual changelog (Keep a Changelog), also the release text
     CONTRIBUTING.md, CONTRIBUTING.de.md
                  how to contribute (English / German)
@@ -180,16 +184,27 @@ anchor without the reftext.
 
 ## Generated reference (Appendix B)
 
-`tools/gen_reference.py` (Python, stdlib only) downloads the source of the
-latest **published** mod release (`gh api repos/vanguardmod/vanguard-mod/releases/latest`;
-drafts are ignored) as a tarball and extracts every VanguardMod cvar and
-console command:
+`tools/gen_reference.py` (Python, stdlib only) downloads the mod source
+pinned in [`MOD_SOURCE`](MOD_SOURCE) as a tarball and extracts every
+VanguardMod cvar and console command. The pin is either `latest` (the
+latest **published** mod release, `gh api repos/vanguardmod/vanguard-mod/releases/latest`;
+drafts are ignored) or `<mod tag> <commit sha>` for the manual that ships
+inside the next mod release (see [Releases](#releases)):
 
 - `trap_Cvar_Register(...)`, `vg_Fun_RegisterCvar(...)` and the cvar tables
-  in `g_cvars.c` / `cg_cvars.c` / `ui_cvars.c`; a default written as a
-  string macro (`#define NAME "..."`) is resolved;
-- command tables (`g_svcmds.c`, `g_cmds.c`, `cg_consolecmds.c`) and
-  `trap_AddCommand(...)`;
+  in `g_cvars.c` / `cg_cvars.c` / `ui_cvars.c`; a name or default written
+  as a string macro (`#define NAME "..."`) or as `va("%d", INT_MACRO)` is
+  resolved;
+- settings tables registered in a loop (`vg_Fun_RegisterCvar(d->cvar,
+  d->def, ...)` over `{ "vg_mode_...", "default", min, max }` rows: Hide 'n
+  Seek, Venom, trip mines and the game modes);
+- command tables (`g_svcmds.c`, `g_cmds.c`, `cg_consolecmds.c`; a row
+  counts only if one of its fields is a function), `trap_AddCommand(...)`
+  and the `Q_stricmp(cmd, "...")` tests of the server's `*ConsoleCommand`
+  dispatchers;
+- names in `INTERNAL_NAMES` (internal state the mod keeps for itself, test
+  tools) need no page: Appendix B marks them _internal_ and the coverage
+  report does not count them as gaps;
 - only names that are VanguardMod's by convention (`vanguard_*`, `vg_*`,
   `*vanguard*`), not the inherited ETLegacy ones;
 - the comment above each registration (or above the command handler).
@@ -253,11 +268,14 @@ ids do.
   demand (*Actions -> Web bundle -> Run workflow*, optional `docs_tag`,
   `force`). It compares the latest mod release with the mod tag in the
   bundle attached to the latest published docs release and, if they differ,
-  rebuilds bundle, PDF and HTML of that release with the current tooling and
-  replaces the three assets (`gh release upload --clobber`; six for releases
-  with a German edition). The release
-  text and tag stay as they are. So the published manual's Appendix B always
-  matches the latest mod release within a day.
+  rebuilds **only the web bundles** of that release with the current
+  tooling and replaces them (`gh release upload --clobber`; `-web.zip` and
+  `-de-web.zip`). So the website's Appendix B always matches the latest mod
+  release within a day. The PDFs, the HTML and `-reference.json` are never
+  replaced: the mod release ZIP bundles the PDFs, and they must stay the
+  same files as on the docs release. When the manual was pinned to the
+  new mod release (`MOD_SOURCE`), the bundle already names it and nothing
+  is rebuilt; a rebuild warns that the PDFs describe an older mod release.
 - Instant instead of daily (owner decision, needs a secret): create a
   fine-grained token with *Contents: read and write* on `vanguardmod/vanguard-manual`,
   store it as `DOCS_DISPATCH_TOKEN` in `vanguardmod/vanguard-mod`, and add this
@@ -280,17 +298,31 @@ changelog entry names the mod version it describes where that matters).
 1. Every change to `book/`, `cvar/`, `cmd/`, the theme or the build adds a
    line under `## [Unreleased]` in `CHANGELOG.md`.
 2. To release: rename `[Unreleased]` to `[X.Y.Z] — YYYY-MM-DD`, add a new
-   empty `[Unreleased]`, update the compare links at the bottom, merge,
-   then push the tag `vX.Y.Z`.
+   empty `[Unreleased]`, update the compare links at the bottom, set
+   [`MOD_SOURCE`](MOD_SOURCE) (below), merge, then push the tag `vX.Y.Z`.
+   - Manual for the **next mod release** (it goes into that mod's ZIP via
+     the mod's `docs/MANUAL_VERSION`): `MOD_SOURCE` = `<next mod tag>
+     <full sha of vanguard-mod>`, taken once the mod is feature complete.
+     The mod tag must later be on that commit or on one that changes no
+     file the generator reads (`src/`, `CMakeLists.txt`, `cmake/`,
+     `.github/workflows/`); the mod's packaging job
+     (`scripts/ci/fetch-manual.sh`) checks this and fails a final mod
+     release otherwise.
+   - Manual-only release for a mod release that is already out: `latest`,
+     or leave the earlier pin for that mod release as it is.
 3. The tag runs [`release.yml`](.github/workflows/release.yml): it checks
-   the editions, generates Appendix B from the latest mod release, builds
+   the editions, generates Appendix B from the pinned mod source, builds
    PDF + HTML + web bundle of both editions, attaches them as
    `vanguardmod-manual-vX.Y.Z.{pdf,html}`, `vanguardmod-manual-vX.Y.Z-web.zip`
    and the German `vanguardmod-manual-vX.Y.Z-de.{pdf,html}`,
-   `vanguardmod-manual-vX.Y.Z-de-web.zip`
+   `vanguardmod-manual-vX.Y.Z-de-web.zip`, plus
+   `vanguardmod-manual-vX.Y.Z-reference.json` (the mod tag, commit and
+   data Appendix B was built from),
    and uses the matching CHANGELOG section as the release text. It
    **fails** if that section is missing. The release is created as a
-   **draft**; publish it on GitHub after checking it.
+   **draft**; publish it on GitHub after checking it. These PDFs are
+   canonical: the mod release ZIP carries exactly these files, and no
+   later workflow replaces them.
 
 [`ci.yml`](.github/workflows/ci.yml) checks the editions, generates the
 reference (coverage warnings), builds PDF, HTML and the web bundle of both

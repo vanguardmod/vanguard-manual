@@ -9,16 +9,27 @@ What it does
 2. Extracts every cvar VanguardMod itself registers and every console
    command it adds:
      * trap_Cvar_Register(&x, "name", "default", FLAGS)   (g_vanguard.c, ...)
-     * vg_Fun_RegisterCvar("name", "default", FLAGS)      (Fun Mode sub-cvars)
+     * vg_Fun_RegisterCvar("name", "default", FLAGS)      (Fun Mode sub-cvars;
+       name and default may also be string macros, e.g. VG_MODE_CVAR)
+     * settings tables registered in a loop,
+       vg_Fun_RegisterCvar(d->cvar, d->def, FLAGS) over
+       { "vg_mode_gungame_rounds", "1", 0, 100 } rows (Hide 'n Seek,
+       Venom, trip mines, Gun Game; see extract_setting_tables())
      * cvar table rows { &x, "name", "default", FLAGS, ... }
        (g_cvars.c, cg_cvars.c, ui_cvars.c)
+       (the default may also be va("%d", INT_MACRO))
      * command table rows { "name", Handler } (g_svcmds.c, g_cmds.c,
-       cg_consolecmds.c) plus trap_AddCommand("name")
+       cg_consolecmds.c; a row counts only if one of its fields is a
+       function, so lookup tables such as voteToggles are skipped) plus
+       trap_AddCommand("name") and the Q_stricmp(cmd, "name") tests of
+       qagame's *ConsoleCommand dispatchers (vg_adm, vg_admin_setlevel)
    together with the source comment right above each one.
 3. Writes an AsciiDoc appendix (tables + collapsible source notes) that
    book/master.adoc includes as Appendix B.
 4. Compares the result with the hand-written pages in cvar/ and cmd/ and
-   reports the differences ("coverage"). With --github-annotations the
+   reports the differences ("coverage"); names in INTERNAL_NAMES (internal
+   state, test tools) are exempt and marked "internal" in the appendix.
+   With --github-annotations the
    differences become ::warning:: annotations in GitHub Actions. Coverage
    gaps never fail the run: the manual is allowed to lag behind the code,
    it just must be visible.
@@ -56,6 +67,9 @@ Usage
 -----
     tools/gen_reference.py --latest                 # newest mod release
     tools/gen_reference.py --tag v0.7.4             # a given tag
+    tools/gen_reference.py --tag <sha> --ref-name v0.24.0
+                                  # a commit, labelled as the release it
+                                  # will become (MOD_SOURCE pin)
     tools/gen_reference.py --src ../vanguard        # a local checkout
     options: --docs DIR (docs repo root, default: this repo)
              --out FILE (default build/generated/reference.adoc)
@@ -118,7 +132,9 @@ TEXT: dict[str, dict[str, str]] = {
         "commit_fmt": " (commit `{short}`)",
         "manual_note": ("The detailed, hand-written description of each entry is in <<cvars>> and "
                         "<<commands>>; the *Manual* column links to it. Entries marked "
-                        "_not documented yet_ exist in the code but have no page in this manual yet."),
+                        "_not documented yet_ exist in the code but have no page in this manual yet. "
+                        "Entries marked _internal_ are state the mod keeps for itself or test tools "
+                        "for developers; they need no page and are not meant to be set or typed."),
         "cvars": "Cvars",
         "cvars_count_fmt": "{n} cvars registered by {{vg-name}} at `{ref}`.",
         "cvars_fun": (" Fun Mode sub-cvars only take effect while <<cvar.vg_fun>> is `1`; "
@@ -127,6 +143,8 @@ TEXT: dict[str, dict[str, str]] = {
         "fun_sub": "Fun Mode sub-cvar",
         "none": "none",
         "undocumented": "_not documented yet_",
+        # Manual column of INTERNAL_NAMES entries.
+        "internal": "_internal_",
         "commands": "Commands",
         "cmd_head": "| Command | Typed at | Handler | Manual",
         "by_name": "(by name)",
@@ -157,6 +175,7 @@ TEXT: dict[str, dict[str, str]] = {
         "label_cvar": "cvar",
         "label_command": "command",
         "no_comment": "_No comment in the source._",
+        "same_comment_fmt": "_Same source comment as `{name}` above._",
     },
     "de": {
         "title": "Generierte Referenz",
@@ -168,7 +187,10 @@ TEXT: dict[str, dict[str, str]] = {
         "commit_fmt": " (Commit `{short}`)",
         "manual_note": ("Die ausführliche, von Hand geschriebene Beschreibung jedes Eintrags steht in "
                         "<<cvars>> und <<commands>>; die Spalte *Handbuch* verlinkt dorthin. Einträge mit "
-                        "_noch nicht dokumentiert_ gibt es im Code, aber noch ohne eigene Seite in diesem Handbuch."),
+                        "_noch nicht dokumentiert_ gibt es im Code, aber noch ohne eigene Seite in diesem Handbuch. "
+                        "Einträge mit _intern_ sind Zustand, den die Mod für sich selbst speichert, oder "
+                        "Testwerkzeuge für Entwickler; sie brauchen keine Seite und sind nicht zum Setzen "
+                        "oder Eintippen gedacht."),
         "cvars": "Cvars",
         "cvars_count_fmt": "{n} Cvars, die {{vg-name}} in `{ref}` registriert.",
         "cvars_fun": (" Fun-Mode-Unter-Cvars wirken nur, solange <<cvar.vg_fun>> auf `1` steht; "
@@ -177,6 +199,7 @@ TEXT: dict[str, dict[str, str]] = {
         "fun_sub": "Fun-Mode-Unter-Cvar",
         "none": "keine",
         "undocumented": "_noch nicht dokumentiert_",
+        "internal": "_intern_",
         "commands": "Befehle",
         "cmd_head": "| Befehl | Eingabe in | Handler | Handbuch",
         "by_name": "(per Name)",
@@ -205,6 +228,7 @@ TEXT: dict[str, dict[str, str]] = {
         "label_cvar": "Cvar",
         "label_command": "Befehl",
         "no_comment": "_Kein Kommentar im Quellcode._",
+        "same_comment_fmt": "_Gleicher Quellcode-Kommentar wie bei `{name}` weiter oben._",
     },
 }
 
@@ -358,6 +382,70 @@ def is_vanguard_name(name: str) -> bool:
     return bool(VANGUARD_NAME.search(name))
 
 
+# Vanguard-named cvars and commands that are deliberately NOT documented
+# with a page in cvar/ or cmd/: internal state the mod keeps for itself
+# and test tools for the developers' rigs. An operator never sets or types
+# them, so a page would only invite misuse, yet without this list every
+# run reported them as "without a page" and the real gaps drowned in that
+# noise. They stay in Appendix B (it lists everything the code registers)
+# but are marked "internal" there instead of "not documented yet".
+# Every entry says why; check the reason against the source before adding
+# a name, and remove the entry if the name ever becomes operator-facing.
+INTERNAL_NAMES: dict[str, str] = {
+    # CVAR_TEMP, src/game/g_vg_fun_hns.c: the Omni-bot settings Hide 'n
+    # Seek saved before it changed them, so a map change can restore them
+    # (mirrored to vanguard/vgstate/ by g_vg_botstate.c). Written only by
+    # the mod; a hand-set value would restore wrong bot settings.
+    "vg_hns_botstate": "internal state (CVAR_TEMP, Hide 'n Seek bot bookkeeping)",
+    # CVAR_TEMP, src/game/g_vg_mode_zombie.c: the same bookkeeping for
+    # the Zombie mode.
+    "vg_zombie_botstate": "internal state (CVAR_TEMP, Zombie bot bookkeeping)",
+    # CVAR_TEMP, src/game/g_vg_mode_duel.c (mod v0.21.0): the saved
+    # Omni-bot balanceteams value while 1v1 Duel runs, like the two above.
+    "vg_duel_botstate": "internal state (CVAR_TEMP, 1v1 Duel bot bookkeeping)",
+    # CVAR_TEMP, src/game/g_vg_mode_trickjump.c (mod v0.21.0): the
+    # Omni-bot settings Trickjump saved before it switched the bots off
+    # (default _bots 0), restored when the mode ends; same bookkeeping as
+    # the three above.
+    "vg_tj_botstate": "internal state (CVAR_TEMP, Trickjump bot bookkeeping)",
+    # Client command, src/game/g_cmds_ext.c -> vg_ModeTrickjump_SyncCmd
+    # (mod v0.21.0): sent by the cgame itself (cg_vg_trickjump.c) to ask
+    # for the course zones it has not got yet; the server rate-limits the
+    # answer. Players never type it, so it gets no page.
+    "vg_tj_sync": "internal client-server sync (sent by the cgame, Trickjump zones)",
+    # CVAR_ROM, src/game/g_cvars.c + g_vg_cup.c (mod v0.24.0, knife round
+    # and map veto): state that must survive the map changes of a match /
+    # veto series (qagame is reloaded on every map). Only the mod writes
+    # them; admins use vg_kniferound* / vg_veto* and the ref commands, the
+    # state shows in `ref kniferound` / `ref veto status`. No pages.
+    "vg_kniferound_state": "internal state (CVAR_ROM, knife round across map changes)",
+    "vg_veto_progress": "internal state (CVAR_ROM, map veto in progress)",
+    "vg_veto_progressfmt": "internal state (CVAR_ROM, format of the running map veto)",
+    "vg_veto_series": "internal state (CVAR_ROM, picked map series)",
+    "vg_veto_seriespos": "internal state (CVAR_ROM, position in the map series)",
+    "vg_veto_savednext": "internal state (CVAR_ROM, nextmap saved during the series)",
+    # CVAR_INIT, src/game/vg_banlist_game.c: an extra TEST root key for the
+    # headless ban list tests; registered only in builds configured with
+    # -DVG_BANLIST_TEST_ROOT=ON (CMakeLists.txt), which no release workflow
+    # does. The generator cannot evaluate that #if, so without this entry
+    # every run reported it as a cvar "without a page".
+    "vg_banlist_testroot": "test builds only (-DVG_BANLIST_TEST_ROOT=ON)",
+    # Server command, src/game/g_vg_fun_d.c (vg_FunD_TestCmd): developer
+    # test driver for play dead, poison and dog tags; refuses unless
+    # developer 1.
+    "vg_fund_test": "developer test tool (needs developer 1)",
+    # Server command, src/game/g_vg_fun_insanity.c (vg_FunC_TestCmd):
+    # simulated hits, /kill and teleports for bots to test the group-C fun
+    # features; refuses unless sv_cheats 1.
+    "vg_funtest": "developer test tool (needs sv_cheats 1)",
+}
+
+
+def is_internal_name(name: str) -> bool:
+    """True for names that must not get a page (see INTERNAL_NAMES)."""
+    return name in INTERNAL_NAMES
+
+
 # A C string literal (handles escaped quotes inside).
 _STR = r'"((?:[^"\\]|\\.)*)"'
 
@@ -366,18 +454,59 @@ _STR = r'"((?:[^"\\]|\\.)*)"'
 # name (group 3). A cvar whose default is written as an upper-case string
 # macro would otherwise be skipped silently and show up neither in
 # Appendix B nor in the coverage report; the macro is resolved through
-# RE_STR_DEFINE in extract(). Flags are group 4.
+# RE_STR_DEFINE in extract().
+# A third form is a number printed with va():
+#     trap_Cvar_Register(&s.interval, "vg_example_interval",
+#                        va("%d", EXAMPLE_INTERVAL_DEFAULT), CVAR_ARCHIVE);
+# so the clamp code can share the integer macro. Neither alternative above
+# matches it, so such a cvar would be missing from Appendix B and its
+# hand-written page reported as "without code". Group 4 is the
+# argument of va("%d"/"%i", ...): an integer literal or an integer macro,
+# resolved through RE_INT_DEFINE in extract(). Flags are group 5.
 RE_TRAP_REG = re.compile(
     r"\btrap_Cvar_Register\s*\(\s*(?:&\s*[\w.\[\]>-]+|NULL)\s*,\s*" + _STR +
-    r"\s*,\s*(?:" + _STR + r"|([A-Z_][A-Z0-9_]*))\s*,\s*([^)]*?)\s*\)")
+    r"\s*,\s*(?:" + _STR + r"|([A-Z_][A-Z0-9_]*)"
+    r'|va\s*\(\s*"%[di]"\s*,\s*([A-Z_][A-Z0-9_]*|-?\d+)\s*\))'
+    r"\s*,\s*([^)]*?)\s*\)")
 
 # #define NAME "value" — string macros a cvar default may refer to.
 RE_STR_DEFINE = re.compile(r"^\s*#\s*define\s+([A-Z_][A-Z0-9_]*)\s+" + _STR, re.M)
 
+# #define NAME 300 — integer macros, for the va("%d", NAME) defaults above.
+# Only a plain (optionally negative, optionally parenthesised) decimal
+# counts; anything else stays unresolved and is shown by its macro name.
+RE_INT_DEFINE = re.compile(r"^\s*#\s*define\s+([A-Z_][A-Z0-9_]*)\s+\(?\s*(-?\d+)\s*\)?\s*(?:/[*/].*)?$", re.M)
+
 # vg_Fun_RegisterCvar("name", "default", FLAGS)
+# Name and default are each a string literal or an upper-case string macro:
+# groups 1/2 = name literal / macro, 3/4 = default literal / macro, 5 =
+# flags. The game-mode code (mod v0.18.0) registers its cvars through
+# macros - vg_Fun_RegisterCvar(VG_MODE_CVAR, "", ...) and
+# vg_Fun_RegisterCvar(VG_GG_CVAR_LADDER, VG_GG_DEF_LADDER, ...) - and so do
+# the Hide 'n Seek weapon / taunt cvars (VG_HNS_CVAR_*). A literal-only
+# pattern skipped them silently: vg_mode, vg_mode_gungame_ladder and
+# vg_fun_hns_*_weapon were missing from Appendix B. Macros are resolved
+# through RE_STR_DEFINE in extract(); a name macro that is not a known
+# string macro is skipped (it cannot be a cvar name we can show).
 RE_FUN_REG = re.compile(
-    r"\bvg_Fun_RegisterCvar\s*\(\s*" + _STR + r"\s*,\s*" + _STR +
-    r"\s*,\s*([^)]*?)\s*\)")
+    r"\bvg_Fun_RegisterCvar\s*\(\s*(?:" + _STR + r"|([A-Z_][A-Z0-9_]*))\s*,\s*(?:"
+    + _STR + r"|([A-Z_][A-Z0-9_]*))\s*,\s*([^)]*?)\s*\)")
+
+# Settings tables (mod v0.14.0+: Venom, trip mines, Hide 'n Seek, Gun Game).
+# Every number of such a feature lives in one static table
+#     static const vg_gg_setting_def_t s_vg_gg_settings[N] =
+#     { { "vg_mode_gungame_killsperstep", "1", 1, 10 }, ... };
+# and a loop registers the rows:
+#     const vg_gg_setting_def_t *d = vg_GG_Setting(i);
+#     vg_Fun_RegisterCvar(d->cvar, d->def, CVAR_ARCHIVE);
+# Neither the call (no literal) nor the rows (no "&var" first field) match
+# the patterns above, so all ~55 of these cvars were missing from Appendix
+# B. extract_setting_tables() follows the chain: loop call -> pointer
+# declaration (struct type) -> typedef (which member is name / default) ->
+# table of that type -> rows.
+# Group 1 = pointer variable, 2 = name member, 3 = default member, 4 = flags.
+RE_FUN_REG_PTR = re.compile(
+    r"\bvg_Fun_RegisterCvar\s*\(\s*(\w+)\s*->\s*(\w+)\s*,\s*\1\s*->\s*(\w+)\s*,\s*([^)]*?)\s*\)")
 
 # Cvar table row: { &var, "name", "default", FLAGS, ... }  (or NULL)
 RE_TABLE_ROW = re.compile(
@@ -385,7 +514,38 @@ RE_TABLE_ROW = re.compile(
     r"\s*,\s*([^,}]*)")
 
 # Command table row: { "name", Handler ... }
+# The shape alone is not enough: bg_misc.c's voteToggles table,
+#     { "vg_vote_allow_mode", CV_SVF_MODE },
+# maps a *cvar* name to a serverinfo flag and looks exactly like a
+# command row, so vg_vote_allow_mode was listed as a command handled by
+# "CV_SVF_MODE". A command table maps a name to code, so extract() keeps a
+# row only if one of its fields is a function (see code_functions()); the
+# first such field is the handler. That also covers g_cmds_ext.c, whose
+# rows are { "vg_link", CMD_USAGE_ANY_TIME, qtrue, qtrue, vg_Link_Cmd, ... }:
+# the second field there is a usage flag, the handler comes later.
 RE_CMD_ROW = re.compile(r'\{\s*"([A-Za-z_][\w]*)"\s*,\s*(\w+)')
+
+# Every identifier written as "name(" outside comments: function calls,
+# prototypes and definitions. A constant (CV_SVF_MODE, CMD_USAGE_ANY_TIME,
+# qtrue, NULL) is never followed by "(", a handler always is somewhere
+# (at least its definition), so this tells the two apart without a C parser.
+RE_CALLED = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
+
+# Server console commands compared by name inside a qagame console
+# dispatcher (mod v0.10.0, src/game/g_vg_admin.c):
+#     qboolean vg_Admin_ConsoleCommand(const char *cmd) { ...
+#         else if (!Q_stricmp(cmd, "vg_adm")) { ... }
+#         else if (!Q_stricmp(cmd, "vg_admin_setlevel")) { ... }
+# g_svcmds.c's ConsoleCommand calls it for every console/rcon line, so
+# these are real operator commands, but they are in no command table: the
+# generator missed them and reported their pages as "without code".
+# RE_CONSOLE_FN finds the definition of a function whose name ends in
+# ConsoleCommand (only under src/game/, where "console" is the server
+# console; cgame's CG_ConsoleCommand is the client's); RE_CONSOLE_CMP
+# finds the name tests in its body.
+RE_CONSOLE_FN = re.compile(r"^[^\n;{}()]*\b(\w*ConsoleCommand)\s*\([^;{)]*\)\s*\{", re.M)
+RE_CONSOLE_CMP = re.compile(r'\bQ_stricmp\s*\(\s*cmd\s*,\s*"([A-Za-z_]\w*)"\s*\)')
+CONSOLE_CMD_KIND = "server console / rcon"
 
 # Client-side command registration by name only.
 RE_ADDCMD = re.compile(r'\btrap_AddCommand\s*\(\s*"([A-Za-z_]\w*)"\s*\)')
@@ -1062,6 +1222,24 @@ def extract(files: dict[str, str]) -> tuple[list[Cvar], list[Command]]:
     for text in files.values():
         for m in RE_STR_DEFINE.finditer(text):
             defines.setdefault(m.group(1), m.group(2))
+    # Integer macros for va("%d", MACRO) defaults (see RE_TRAP_REG); same
+    # one-global-table rule as the string macros.
+    int_defines: dict[str, str] = {}
+    for text in files.values():
+        for m in RE_INT_DEFINE.finditer(text):
+            int_defines.setdefault(m.group(1), m.group(2))
+
+    # Function names of the whole source, for telling command tables from
+    # look-alike lookup tables (see RE_CMD_ROW / RE_CALLED).
+    funcs: set[str] = set()
+    for text in files.values():
+        funcs.update(RE_CALLED.findall(RE_COMMENT.sub("", text)))
+
+    # Rows of settings tables, keyed by the file that holds the table (see
+    # RE_FUN_REG_PTR / extract_setting_tables()). They are merged into the
+    # per-file pass below so locations, ordering and the vanguard-name
+    # filter work exactly as for every other registration.
+    table_rows = extract_setting_tables(files, defines)
 
     for path in sorted(files):
         text = files[path]
@@ -1072,11 +1250,26 @@ def extract(files: dict[str, str]) -> tuple[list[Cvar], list[Command]]:
         hits: list[tuple[int, str, str, str, str, str]] = []  # (line, name, def, flags, kind, var)
         for m in RE_TRAP_REG.finditer(text):
             if not in_spans(m.start(), spans):
-                default = m.group(2) if m.group(2) is not None else defines.get(m.group(3), m.group(3))
-                hits.append((line_of(text, m.start()), m.group(1), default, m.group(4), "cvar", ""))
+                if m.group(2) is not None:
+                    default = m.group(2)
+                elif m.group(3) is not None:
+                    default = defines.get(m.group(3), m.group(3))
+                else:
+                    # va("%d", X): what the engine stores is the decimal
+                    # text, so a literal is shown as is and a macro as its
+                    # integer value (or by name when it is not a plain
+                    # integer macro, like an unknown string macro above).
+                    default = int_defines.get(m.group(4), m.group(4))
+                hits.append((line_of(text, m.start()), m.group(1), default, m.group(5), "cvar", ""))
         for m in RE_FUN_REG.finditer(text):
             if not in_spans(m.start(), spans):
-                hits.append((line_of(text, m.start()), m.group(1), m.group(2), m.group(3), "fun", ""))
+                # Macro name/default (see RE_FUN_REG): resolve, or skip a
+                # name we cannot resolve rather than list the macro.
+                name = m.group(1) if m.group(1) is not None else defines.get(m.group(2))
+                if name is None:
+                    continue
+                default = m.group(3) if m.group(3) is not None else defines.get(m.group(4), m.group(4))
+                hits.append((line_of(text, m.start()), name, default, m.group(5), "fun", ""))
         for m in RE_TABLE_ROW.finditer(text):
             if not in_spans(m.start(), spans):
                 hits.append((line_of(text, m.start()), m.group(2), m.group(3), m.group(4), "cvar", m.group(1) or ""))
@@ -1089,6 +1282,14 @@ def extract(files: dict[str, str]) -> tuple[list[Cvar], list[Command]]:
             for m in rx.finditer(text):
                 a, b = line_of(text, m.start()), line_of(text, m.end())
                 reg_lines.update(range(a, b + 1))
+
+        # Settings-table rows of this file: their comment is the one above
+        # the TABLE (it explains every value), found by skipping the other
+        # rows, the "{" line and the declaration line. Rows sharing one
+        # comment is the same rule as the cvar-table groups above.
+        for ln, name, default, flags, first, decl in table_rows.get(path, []):
+            reg_lines.update(range(decl, ln + 1))
+            hits.append((ln, name, default, flags, "fun", ""))
 
         for ln, name, default, flags, kind, var in hits:
             if not is_vanguard_name(name):
@@ -1110,15 +1311,32 @@ def extract(files: dict[str, str]) -> tuple[list[Cvar], list[Command]]:
 
         # ---- commands ---------------------------------------------------
         for m in RE_CMD_ROW.finditer(text):
-            name, handler = m.group(1), m.group(2)
+            name = m.group(1)
             if in_spans(m.start(), spans) or not is_vanguard_name(name):
                 continue
-            # Ignore cvar tables misread as command tables: their second
-            # field is a string, which RE_CMD_ROW's \w+ cannot match, but
-            # NULL/qtrue-style constants could. Handlers are functions.
-            if handler in ("NULL", "qtrue", "qfalse", "0"):
+            # The handler is the first field that is a function (see
+            # RE_CMD_ROW / RE_CALLED). A row without one is a lookup table
+            # keyed by name (voteToggles: cvar -> flag), not a command.
+            # This replaces the old "second field is not NULL/qtrue/0"
+            # test, which let CV_SVF_MODE through as a handler.
+            fields = split_args(text, m.start() + 1)
+            handler = next((f for f in fields[1:] if re.fullmatch(r"[A-Za-z_]\w*", f) and f in funcs), "")
+            if not handler:
                 continue
             _add_cmd(cmds, files, name, handler, path, line_of(text, m.start()))
+        if path.startswith("src/game/"):
+            for fm in RE_CONSOLE_FN.finditer(text):
+                if in_spans(fm.start(), spans):
+                    continue
+                body_end = block_end(text, fm.end() - 1, spans)
+                for m in RE_CONSOLE_CMP.finditer(text, fm.end(), body_end):
+                    name = m.group(1)
+                    if in_spans(m.start(), spans) or not is_vanguard_name(name):
+                        continue
+                    # Handler = the dispatcher itself; its comment (or its
+                    # prototype's) is the best description the code has.
+                    _add_cmd(cmds, files, name, fm.group(1), path, line_of(text, m.start()),
+                             kind=CONSOLE_CMD_KIND)
         for m in RE_ADDCMD.finditer(text):
             name = m.group(1)
             if in_spans(m.start(), spans) or not is_vanguard_name(name):
@@ -1129,12 +1347,126 @@ def extract(files: dict[str, str]) -> tuple[list[Cvar], list[Command]]:
             sorted(cmds.values(), key=lambda c: c.name.lower()))
 
 
+def block_end(text: str, open_pos: int, spans: list[tuple[int, int]]) -> int:
+    """Index just after the "}" that closes the "{" at `open_pos`.
+
+    String/char literals and comments are skipped, so a brace inside
+    "..." or a comment cannot end a function body early. An unbalanced
+    block ends at the end of the text.
+    """
+    # Jump over a comment in one step (start -> end) instead of testing
+    # in_spans() per character: dispatcher bodies such as g_svcmds.c's
+    # ConsoleCommand are long and full of comments.
+    skip = dict(spans)
+    depth, i, n = 0, open_pos, len(text)
+    while i < n:
+        if i in skip:
+            i = skip[i]
+            continue
+        ch = text[i]
+        if ch in "\"'":
+            q, i = ch, i + 1
+            while i < n and text[i] != q:
+                i += 2 if text[i] == "\\" else 1
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def extract_setting_tables(files: dict[str, str], defines: dict[str, str]
+                           ) -> dict[str, list[tuple[int, str, str, str, int, int]]]:
+    """Cvars registered by a loop over a settings table (see RE_FUN_REG_PTR).
+
+    Returns {table file: [(row line 0-based, name, default, flags,
+    first row line, declaration line)]}. Each step is checked, so code that
+    only looks similar (a pointer of another struct, a table with a
+    different layout) is skipped instead of producing wrong rows:
+      1. the loop call vg_Fun_RegisterCvar(d->cvar, d->def, FLAGS) gives
+         the pointer name and the two member names, plus the flags;
+      2. the nearest "TYPE *d =" before the call gives the struct type;
+      3. "typedef struct { ... } TYPE;" gives the member order, so we know
+         which row field is the name and which the default;
+      4. every "TYPE table[...] = {" in any file gives the rows; a field
+         that is a string macro is resolved like other defaults.
+    """
+    # Struct member order per typedef name. Members are "type name;"
+    # declarations; only the last identifier before ";" matters.
+    layouts: dict[str, list[str]] = {}
+    for text in files.values():
+        for m in re.finditer(r"typedef\s+struct\s*\w*\s*\{(.*?)\}\s*(\w+)\s*;", text, re.S):
+            body = RE_COMMENT.sub("", m.group(1))
+            members = [re.findall(r"(\w+)\s*(?:\[[^\]]*\])?\s*$", d.strip())
+                       for d in body.split(";") if d.strip()]
+            layouts[m.group(2)] = [x[0] for x in members if x]
+
+    # Step 1+2: struct type -> (name member, default member, flags).
+    wanted: dict[str, tuple[str, str, str]] = {}
+    for text in files.values():
+        spans = comment_spans(text)
+        for m in RE_FUN_REG_PTR.finditer(text):
+            if in_spans(m.start(), spans):
+                continue
+            ptr, mname, mdef, flags = m.groups()
+            decls = list(re.finditer(r"\b(\w+)\s*\*\s*" + re.escape(ptr) + r"\s*=", text[:m.start()]))
+            if decls:
+                wanted.setdefault(decls[-1].group(1), (mname, mdef, flags))
+
+    out: dict[str, list[tuple[int, str, str, str, int, int]]] = {}
+    for typ, (mname, mdef, flags) in wanted.items():
+        members = layouts.get(typ)
+        # Step 3: both members must exist, else we cannot map row fields.
+        if not members or mname not in members or mdef not in members:
+            continue
+        iname, idef = members.index(mname), members.index(mdef)
+        table_rx = re.compile(r"\b" + re.escape(typ) + r"\s+\w+\s*\[[^\]]*\]\s*=\s*\{")
+        for path, text in files.items():
+            spans = comment_spans(text)
+            for t in table_rx.finditer(text):
+                if in_spans(t.start(), spans):
+                    continue
+                # Step 4: rows are the "{ ... }" groups up to the table's
+                # closing brace (depth back to 0).
+                decl_line = line_of(text, t.start())
+                i, depth = t.end(), 1
+                first = None
+                while i < len(text) and depth > 0:
+                    if in_spans(i, spans):
+                        i += 1
+                        continue
+                    ch = text[i]
+                    if ch == '"':
+                        i += 1
+                        while i < len(text) and text[i] != '"':
+                            i += 2 if text[i] == "\\" else 1
+                    elif ch == "{":
+                        fields = split_args(text, i + 1)
+                        if depth == 1 and len(fields) > max(iname, idef):
+                            name, ok_n = resolve_default(fields[iname], defines)
+                            default, ok_d = resolve_default(fields[idef], defines)
+                            if ok_n and ok_d:
+                                ln = line_of(text, i)
+                                first = ln if first is None else first
+                                out.setdefault(path, []).append(
+                                    (ln, name, default, flags, first, decl_line))
+                        depth += 1
+                    elif ch == "}":
+                        depth -= 1
+                    i += 1
+    return out
+
+
 def _add_cmd(cmds: dict[str, Command], files: dict[str, str], name: str,
              handler: str, path: str, ln: int, kind: str | None = None) -> None:
     """Record a command; its doc comment is the one above the handler.
 
     `kind` overrides the "typed at" label derived from the file, for
-    commands whose file does not say where they are typed (bridge).
+    commands whose file does not say where they are typed (console
+    dispatchers).
     """
     comment = ""
     if handler:
@@ -1243,8 +1575,11 @@ def coverage(cvars: list[Cvar], cmds: list[Command], docs: Path,
                     f"{name}: appendix {doc_default(cell)!r}, source {c.default!r} "
                     f"({c.location.path}:{c.location.line})")
     inc = included_pages(docs)
-    code_cvars = {c.name for c in cvars}
-    code_cmds = {c.name for c in cmds}
+    # Internal names never count as "without a page" (see INTERNAL_NAMES);
+    # they are listed separately so the summary still shows them.
+    code_cvars = {c.name for c in cvars if not is_internal_name(c.name)}
+    code_cmds = {c.name for c in cmds if not is_internal_name(c.name)}
+    internal = sorted({c.name for c in cvars + cmds if is_internal_name(c.name)}, key=str.lower)
     doc_cvars = {n for n in pages["cvar"] if is_vanguard_name(n)}
     doc_cmds = {n for n in pages["cmd"] if is_vanguard_name(n)}
     relp = lambda p: p.relative_to(docs).as_posix()  # noqa: E731
@@ -1253,6 +1588,13 @@ def coverage(cvars: list[Cvar], cmds: list[Command], docs: Path,
         "cvar_pages_without_code": sorted(doc_cvars - code_cvars, key=str.lower),
         "cmds_without_page": sorted(code_cmds - doc_cmds, key=str.lower),
         "cmd_pages_without_code": sorted(doc_cmds - code_cmds, key=str.lower),
+        # Informational, never a warning: present in the code, no page by design.
+        "internal": internal,
+        # A page for an internal name contradicts the list: either the
+        # name became operator-facing (drop it from INTERNAL_NAMES) or the
+        # page should not exist. Warned like the other gaps.
+        "internal_with_page": sorted(
+            (n for n in internal if n in pages["cvar"] or n in pages["cmd"]), key=str.lower),
         # A page that exists but no chapter includes never reaches readers.
         "pages_not_included": sorted(
             relp(f) for kind in ("cvar", "cmd") for f in set(pages[kind].values())
@@ -1283,6 +1625,10 @@ def annotate(cov: dict, cvars: list[Cvar], cmds: list[Command], ref: str) -> Non
     for n in cov["cmd_pages_without_code"]:
         w(f"command page {n} has no registration in the mod source at {ref}",
           cov["page_files"]["cmd"][n])
+    for n in cov.get("internal_with_page", []):
+        kind = "cvar" if n in cov["page_files"]["cvar"] else "cmd"
+        w(f"{n} is listed in INTERNAL_NAMES (tools/gen_reference.py) but has a {kind}/ page",
+          cov["page_files"][kind][n])
     for f in cov["pages_not_included"]:
         w(f"{f} is not included from any chapter in book/", f)
     for n in cov.get("etl_cvars_without_entry", []):
@@ -1356,7 +1702,8 @@ def write_adoc(cvars: list[Cvar], cmds: list[Command], cov: dict, repo: str,
         mods = ", ".join(sorted({cell(module_of(l.path)) for l in c.locations}))
         if c.kind == "fun":
             mods += " +\n" + t["fun_sub"]
-        man = f"<<cvar.{c.name}>>" if c.name in pages["cvar"] else t["undocumented"]
+        man = f"<<cvar.{c.name}>>" if c.name in pages["cvar"] else \
+            t["internal"] if is_internal_name(c.name) else t["undocumented"]
         a(f"| `{c.name}` | {mono(c.default)} | {flags} | {mods} | {man}")
     a("|===")
     a("")
@@ -1368,7 +1715,8 @@ def write_adoc(cvars: list[Cvar], cmds: list[Command], cov: dict, repo: str,
         a("|===")
         a(t["cmd_head"])
         for c in cmds:
-            man = f"<<cmd.{c.name}>>" if c.name in pages["cmd"] else t["undocumented"]
+            man = f"<<cmd.{c.name}>>" if c.name in pages["cmd"] else \
+                t["internal"] if is_internal_name(c.name) else t["undocumented"]
             h = f"`{c.handler}`" if c.handler else t["by_name"]
             a(f"| `{c.name}` | {cell(c.kind)} | {h} | {man}")
         a("|===")
@@ -1414,6 +1762,13 @@ def write_adoc(cvars: list[Cvar], cmds: list[Command], cov: dict, repo: str,
     a("")
     a(t["notes_intro"])
     a("")
+    # Long comments shared by a whole group are quoted once. Rows of a
+    # settings table (extract_setting_tables(): Hide 'n Seek, Venom, trip
+    # mines, Gun Game) all carry the 20-60 line comment above their table;
+    # quoting it for every row added ~3000 repeated lines to the PDF. Short
+    # shared comments (a group of three or fewer lines, e.g. the
+    # vanguard_dmg_* rows) stay inline: a pointer would be no shorter.
+    first_with: dict[str, str] = {}
     for item, label in ([(c, t["label_cvar"]) for c in cvars]
                         + [(c, t["label_command"]) for c in cmds]):
         a(f".`{item.name}` ({label})")
@@ -1422,7 +1777,11 @@ def write_adoc(cvars: list[Cvar], cmds: list[Command], cov: dict, repo: str,
         for l in item.locations:
             a(f"link:{blob}/{l.path}#L{l.line}[`{l.path}:{l.line}`]")
             a("")
-            if l.comment:
+            seen = first_with.get(l.comment) if l.comment.count("\n") >= 3 else None
+            if seen and seen != item.name:
+                a(t["same_comment_fmt"].format(name=seen))
+            elif l.comment:
+                first_with.setdefault(l.comment, item.name)
                 # A literal block needs no escaping; only a line that is
                 # exactly the delimiter would end it early.
                 a("....")
@@ -1447,7 +1806,12 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--src", type=Path, help="local checkout of the mod")
     g.add_argument("--tag", help="mod git ref to download (tag/branch/sha)")
     g.add_argument("--latest", action="store_true", help="newest published mod release")
-    ap.add_argument("--ref-name", help="label for --src builds (default: 'local')")
+    # Also used with --tag: MOD_SOURCE pins the next mod release as
+    # "<mod tag> <commit sha>" before that tag exists (tools/mod_source.py),
+    # so the source is fetched by commit but the appendix, the JSON and the
+    # web bundle manifest name the mod release it describes.
+    ap.add_argument("--ref-name",
+                    help="label for the mod ref (default: 'local' for --src, the ref itself for --tag/--latest)")
     ap.add_argument("--repo", default=DEFAULT_REPO)
     ap.add_argument("--docs", type=Path, default=here, help="docs repo root")
     ap.add_argument("--out", type=Path, default=here / "build/generated/reference.adoc")
@@ -1463,8 +1827,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.src:
             files, ref, sha = read_checkout(args.src), args.ref_name or "local", ""
         else:
-            ref = latest_release_tag(args.repo) if args.latest else args.tag
-            files, sha = fetch_tarball(args.repo, ref)
+            fetch_ref = latest_release_tag(args.repo) if args.latest else args.tag
+            files, sha = fetch_tarball(args.repo, fetch_ref)
+            ref = args.ref_name or fetch_ref
     except (urllib.error.URLError, KeyError, tarfile.TarError) as exc:
         print(f"error: could not get the mod source: {exc}", file=sys.stderr)
         return 2
@@ -1527,6 +1892,8 @@ def main(argv: list[str] | None = None) -> int:
                        ("cvar_pages_without_code", "cvar/ pages without code"),
                        ("cmds_without_page", "commands without a cmd/ page"),
                        ("cmd_pages_without_code", "cmd/ pages without code"),
+                       ("internal", "internal names (no page by design)"),
+                       ("internal_with_page", "internal names that have a page anyway"),
                        ("pages_not_included", "pages not included in the book"),
                        ("etl_cvars_without_entry", "ETLegacy server cvars without an Appendix C row"),
                        ("etl_entries_without_code", "Appendix C rows without code"),

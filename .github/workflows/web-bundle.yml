@@ -1,17 +1,27 @@
-# Keep the latest manual release in step with the latest MOD release.
+# Keep the website's manual in step with the latest MOD release.
 #
-# The manual's Appendix B (generated reference) and the website bundle are
-# built from the newest published release of vanguardmod/vanguard-mod. When the
-# mod ships a new release, the docs release does not change by itself, so
-# this workflow checks once a day (and on demand) and, if the mod tag differs
-# from the one recorded in the release's web bundle, rebuilds the bundle,
-# PDF and HTML of the latest published docs release and replaces those
-# release assets (for releases with a German edition, book-de/, the -de
-# assets too). vanguardmod.com's `docs:sync` then picks up the new bundle.
+# The website bundle (vanguardmod.com/docs) carries Appendix B (generated
+# reference). When the mod ships a new release, the docs release does not
+# change by itself, so this workflow checks once a day (and on demand) and,
+# if the mod tag differs from the one recorded in the release's web bundle,
+# rebuilds the WEB BUNDLES of the latest published docs release and
+# replaces only those assets (-web.zip, and -de-web.zip for releases with a
+# German edition, book-de/). vanguardmod.com's `docs:sync` then picks up
+# the new bundle.
+#
+# The PDFs, the single-file HTML and -reference.json are NEVER replaced
+# here (up to manual v0.21.0 this workflow rebuilt PDFs and HTML too).
+# WHY: the mod release ZIP bundles the docs release PDFs, and rebuilding
+# them after the mod release made the PDFs in the ZIP and on the docs
+# release differ. Instead release.yml builds them once, with Appendix B
+# from the mod source pinned in MOD_SOURCE (the upcoming mod release), and
+# they stay canonical. When the pin is right, the bundle already names the
+# new mod tag and this workflow has nothing to do; it only steps in when a
+# mod release came out without a matching manual release (or with force).
 #
 # Polling instead of a push from the mod repo: a cross-repo trigger needs a
 # token with write access to this repo stored as a secret in vanguardmod/
-# vanguard. That is an owner decision; README.md ("Website bundle") shows the
+# vanguard-mod. That is an owner decision; README.md ("Website bundle") shows the
 # one-step repository_dispatch hook that would make this instant. This
 # workflow already accepts that event (types: mod-release).
 name: Web bundle
@@ -115,32 +125,34 @@ jobs:
           ruby-version: '3.2'
           bundler-cache: true
 
-      - name: Build reference, PDF, HTML and web bundle
+      - name: Build reference and web bundles
         if: steps.plan.outputs.build == 'true'
         run: |
           set -euo pipefail
           V="${{ steps.plan.outputs.docs_tag }}"
+          # Explicit MOD_TAG: overrides the MOD_SOURCE pin (that pin is for
+          # docs releases; here the target is the latest mod release).
           make reference CONTENT=content MOD_TAG="${{ steps.plan.outputs.mod_tag }}" REF_FLAGS=--github-annotations
-          # pdf/html get the bare number like release.yml does (the book
-          # prints "v{vg-version}"); web takes the tag for its file name.
-          make pdf html CONTENT=content VERSION="${V#v}"
+          # Web bundles only, never pdf/html (see the header: the release's
+          # PDFs and HTML stay the canonical files release.yml built). web
+          # takes the tag for its file name.
           make web CONTENT=content VERSION="$V"
           mkdir dist
-          cp build/vanguardmod-manual.pdf  "dist/vanguardmod-manual-${V}.pdf"
-          cp build/vanguardmod-manual.html "dist/vanguardmod-manual-${V}.html"
           cp "build/vanguardmod-manual-${V}-web.zip" dist/
           # German edition, only for releases that have one (see export).
           if [ -d content/book-de ]; then
-            make pdf-de html-de CONTENT=content VERSION="${V#v}"
             make web-de CONTENT=content VERSION="$V"
-            cp build/vanguardmod-manual-de.pdf  "dist/vanguardmod-manual-${V}-de.pdf"
-            cp build/vanguardmod-manual-de.html "dist/vanguardmod-manual-${V}-de.html"
             cp "build/vanguardmod-manual-${V}-de-web.zip" dist/
           fi
           ls -la dist
+          # A rebuild means a mod release went out without a manual built
+          # for it (MOD_SOURCE pin), so the release PDFs (and the copies in
+          # that mod ZIP) describe an older mod release. Visible, not fatal.
+          echo "::warning::Web bundle of docs ${V} rebuilt for mod ${{ steps.plan.outputs.mod_tag }}; the release PDFs/HTML keep their Appendix B. Cut a docs release pinned to that mod source if the PDFs must match."
 
-      # --clobber replaces assets of the same name; the release text and the
-      # tag stay untouched.
-      - name: Replace release assets
+      # --clobber replaces assets of the same name (only the web bundles are
+      # in dist/); the release text, the tag, the PDFs, the HTML and
+      # -reference.json stay untouched.
+      - name: Replace web bundle assets
         if: steps.plan.outputs.build == 'true'
         run: gh release upload "${{ steps.plan.outputs.docs_tag }}" dist/* --clobber

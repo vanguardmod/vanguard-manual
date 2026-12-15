@@ -63,6 +63,8 @@ steps on every pull request.
 
 ## Releases
 
-Maintainers only: rename `[Unreleased]` to the version, tag `vX.Y.Z`;
-the release workflow builds and attaches PDF, HTML and web bundles of
-both editions (see [README → Releases](README.md#releases)).
+Maintainers only: rename `[Unreleased]` to the version, set
+`MOD_SOURCE` (`<next mod tag> <mod commit sha>` when this manual goes
+into the next mod release, otherwise `latest`), tag `vX.Y.Z`; the
+release workflow builds and attaches PDF, HTML and web bundles of both
+editions (see [README → Releases](README.md#releases)).

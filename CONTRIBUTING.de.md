@@ -66,6 +66,8 @@ Request aus.
 
 ## Releases
 
-Nur Maintainer: `[Unreleased]` in die Version umbenennen, `vX.Y.Z`
-taggen; der Release-Workflow baut PDF, HTML und Web-Bundles beider
-Ausgaben und hängt sie an (siehe [README → Releases](README.md#releases)).
+Nur Maintainer: `[Unreleased]` in die Version umbenennen, `MOD_SOURCE`
+setzen (`<nächster Mod-Tag> <Mod-Commit-SHA>`, wenn dieses Handbuch in
+das nächste Mod-Release kommt, sonst `latest`), `vX.Y.Z` taggen; der
+Release-Workflow baut PDF, HTML und Web-Bundles beider Ausgaben und
+hängt sie an (siehe [README → Releases](README.md#releases)).
