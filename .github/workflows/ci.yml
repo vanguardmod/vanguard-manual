@@ -36,7 +36,9 @@ jobs:
           ruby-version: '3.2'
           bundler-cache: true
 
-      # Generates Appendix B from the latest published mod release and
+      # Generates Appendix B from the mod source pinned in MOD_SOURCE (the
+      # latest published mod release, or the upcoming one while the manual
+      # for it is being prepared; a malformed pin fails here) and
       # reports documentation coverage (code cvars/commands without a page
       # in cvar/ or cmd/, pages without code) as warning annotations. Gaps
       # never fail CI: the manual may lag behind the mod, visibly.

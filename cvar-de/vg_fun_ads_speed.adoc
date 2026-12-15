@@ -1,0 +1,37 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fun mode: aim down sights" / "Settings".
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_ads_speed,`vg_fun_ads_speed`]]
+=== vg_fun_ads_speed
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0.6`
+| Typ           | float
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | ignoriert; solange <<cvar.vg_fun>> `0` ist, ist die Funktion aus
+| Wertebereich  | `0.2` – `1.0` (begrenzt)
+| Seit          | v0.25.0
+| Bereich       | Server; eine Map kann ihn setzen (<<fun-mode-map-settings>>)
+|===
+
+Tempo bei vollem Zielen, als Faktor des normalen Tempos: `0.6` *(Standard)* = 60 %, `1.0` = nicht langsamer. Das Minimum `0.2` verhindert, dass ein Server Spieler aus Versehen festnagelt. Sprinten geht beim Zielen nie, egal welcher Wert.
+
+Zählt nur, solange <<cvar.vg_fun_ads>> `1` ist. Mehr dazu in <<fun-mode-ads>>.
+
+[[vg_fun_ads_speed-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun_ads_speed 0.8
+----
+
+[[vg_fun_ads_speed-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-settings>>

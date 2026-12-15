@@ -9,7 +9,7 @@
 #   make all       pdf + html of both editions
 #   make check     Editions in sync (tools/check_editions.py) + generator unit tests
 #   make reference Generate Appendix B from the mod source (needs network;
-#                  MOD_TAG=v0.7.4 for a given tag, default: latest release)
+#                  MOD_TAG=v0.7.4 for a given tag, default: the MOD_SOURCE pin)
 #   make web       Build the website bundle build/vanguardmod-manual-$(VERSION)-web.zip
 #                  (chapter fragments + manifest + search index, consumed by
 #                  vanguardmod.com's `docs:sync`; see README.md)
@@ -55,8 +55,13 @@ REF_ATTR   = $$(test -f $(REFERENCE) && echo "-a vg-reference=$(abspath $(REFERE
 # `make reference` run, so both editions show the same mod release).
 REFERENCE_DE := $(OUT)/generated/reference-de.adoc
 REF_ATTR_DE   = $$(test -f $(REFERENCE_DE) && echo "-a vg-reference=$(abspath $(REFERENCE_DE))")
-# Mod tag to generate from; empty = latest published mod release.
-MOD_TAG   ?=
+# Mod ref to generate from. Empty (the default) = the pin in MOD_SOURCE
+# ("latest" published mod release, or "<mod tag> <commit sha>" for the
+# manual that ships inside the next mod release; tools/mod_source.py).
+# MOD_TAG=v0.7.4 overrides the pin (web-bundle.yml passes the latest mod
+# tag this way); MOD_REF_NAME labels it (only needed for a commit sha).
+MOD_TAG      ?=
+MOD_REF_NAME ?=
 # Extra generator flags; CI passes --github-annotations so coverage gaps
 # show up as warnings on the run and the PR.
 REF_FLAGS ?=
@@ -140,9 +145,16 @@ $(OUT)/vanguardmod-manual-de.html: $(SOURCES_DE)
 
 # Always regenerated (phony): the mod release it reads changes outside this
 # repo, so file timestamps cannot tell when it is stale.
+# The pin is resolved in the recipe (set -e + a variable, not a bare $(...)
+# in the argument list) so a malformed MOD_SOURCE fails the target instead
+# of silently generating from nothing.
 reference:
+	set -e; \
+	SRC_ARGS="$(if $(MOD_TAG),--tag $(MOD_TAG) $(if $(MOD_REF_NAME),--ref-name $(MOD_REF_NAME)))"; \
+	if [ -z "$$SRC_ARGS" ]; then SRC_ARGS=$$($(PYTHON) tools/mod_source.py MOD_SOURCE); fi; \
+	echo "Appendix B from mod source: $$SRC_ARGS"; \
 	$(PYTHON) tools/gen_reference.py \
-	    $(if $(MOD_TAG),--tag $(MOD_TAG),--latest) \
+	    $$SRC_ARGS \
 	    --docs $(CONTENT) \
 	    --out $(REFERENCE) \
 	    --out-de $(REFERENCE_DE) \

@@ -151,6 +151,19 @@ folgenden Client-Setups funktioniert ohne Änderungen:
 * Unverändertes {et-name} 2.60b
 * {etl-name}-Client (empfohlen für das beste Spielerlebnis)
 
+// German counterpart: the etLegacyClient fix of mod v0.25.0.
+Ein {etl-name}-Client (2.77 oder neuer) bekommt zusätzlich, was
+{etl-name} bietet: Unicode-Schriften (Kyrillisch und andere Buchstaben
+jenseits von Latin-1), die Zeitleiste und Knöpfe im Demo-Abspieler, das
+Seitenverhältnis der Engine, `cg_customFont1` / `cg_customFont2` und die
+{etl-name}-Menüeinträge (Listen für Auflösung und Anzeigemodus,
+Sortierung der Aufnahmen, eine Adresse in „Connect to server“
+einfügen). Mod-Versionen vor v0.25.0 haben {etl-name}-Clients nicht
+erkannt und jeden Spieler wie einen 2.60b-Client behandelt; seit v0.25.0
+klappt die Erkennung wieder. Mit `developer 1` zeigt die Konsole
+`etLegacyClient=1` (oder `0`). Normale 2.60b-Clients bleiben
+unverändert.
+
 Der Auto-Download der PK3 der Mod läuft über den Standardmechanismus
 `cl_allowDownload`; auf einem Pure-Server (`sv_pure 1`) ist er der einzige Weg,
 auf dem Clients die Client-Module bekommen, denn {etl-name} lädt niemals einzelne
@@ -268,6 +281,9 @@ der Knopf STANDARD im Steuerungsmenü lässt diese Zeilen leer. Die
 vorgeschlagenen Tasten sind in beiden Standard-Belegungen (Rechts- und
 Linkshänder) frei und kollidieren deshalb nie mit einer normalen Taste:
 
+// Since mod v0.25.0: the +vg_ads line (etmain/ui/options_controls_vanguard.menu,
+// src/cgame/cg_consolecmds.c +vg_ads / -vg_ads); a +command like +activate,
+// so it has no cmd/ page; details in <<fun-mode-ads-keys>>.
 [cols="3,3,2,3",options=header]
 |===
 | Menüzeile | Befehl | Vorschlag | Wirkt, wenn
@@ -276,6 +292,7 @@ Linkshänder) frei und kollidieren deshalb nie mit einer normalen Taste:
 | Waffe abwerfen | <<cmd.vg_drop,`vg_drop`>> `weapon` | `KP_DEL` | <<cvar.vg_fun_drop>> Bit 1
 | Granate abwerfen | <<cmd.vg_drop,`vg_drop`>> `nade` | `KP_PGUP` | <<cvar.vg_fun_drop>> Bit 2
 | Adrenalin geben | <<cmd.vg_adrenother,`vg_adrenother`>> | `KP_STAR` | <<cvar.vg_fun_adrenshare>> Bit 2, als Sanitäter
+| Über Kimme und Korn zielen | `+vg_ads` | - | <<cvar.vg_fun_ads>> (<<fun-mode-ads>>); die zwei Zeilen darunter sind <<cvar.cg_vgAdsToggle>> und <<cvar.cg_vgAdsOnAlt>>
 | Messer werfen | <<cmd.vg_throwknife,`vg_throwknife`>> | `MOUSE4` | <<cvar.vg_fun_throwknives>>
 | Tot stellen | <<cmd.vg_playdead,`vg_playdead`>> | `KP_SLASH` | <<cvar.vg_fun_playdead>>
 | Stolperdraht-Mine | <<cmd.vg_tripmine,`vg_tripmine`>> | - | <<cvar.vg_fun_tripmines>> (nur Pioniere; auch die Landminen-Taste `7` wechselt zu ihr)
@@ -535,7 +552,7 @@ einer Fehlermeldung. Deshalb:
   lassen, nicht mit einer Weiterleitung auf HTTPS. Viele Hoster schalten
   „HTTPS erzwingen“ standardmäßig ein; für den Download-Host oder -Ordner
   abschalten.
-* Prüfen: `curl -I http://dl.example.org/vanguard/<Mod-pk3>` muss `200`
+* Prüfen: `+curl -I http://dl.example.org/vanguard/<Mod-pk3>+` muss `200`
   und keinen `Location:`-Header zeigen.
 
 {etl-name}-Clients funktionieren über normales HTTP ebenso, `http://` ist
@@ -672,7 +689,7 @@ Workflow.
   auf HTTPS weiter. 2.60b hat kein TLS und folgt keinen Weiterleitungen
   (<<fastdl-http>>). `http://` nutzen und die Weiterleitung für den
   Download-Host abschalten.
-| `WARNING: FastDL: plain-http check of ... failed (HTTP 301, redirect to https://...)` (Egg)
+| `+WARNING: FastDL: plain-http check of ... failed (HTTP 301, redirect to https://...)+` (Egg)
 | Dieselbe Ursache: der Webspace leitet normales HTTP weiter. Die Dateien
   über normales HTTP ohne Weiterleitung ausliefern, dann neu starten.
 |===
@@ -1319,31 +1336,27 @@ funktionierenden {vg-name}-Server.
 
 . **Boot-Banner.** Beobachte die Serverkonsole beim Start. Das Spielmodul
   gibt bei jedem Laden einer Map ein eingerahmtes Banner aus, aus `G_InitGame`. Auf
-  einem v0.9.0-Server mit Standardkonfiguration lautet es:
+  einem v0.25.0-Server mit Standardkonfiguration lautet es:
+// German counterpart: banner of vanguard-mod v0.25.0
+// (src/game/ext/g_vg_ext_null.c, VG_Ext_PrintStartupBanner).
 +
-// Banner text as printed by vanguard (G_InitGame; colour codes removed).
 [source]
 ----
 ========================================================
-  VANGUARDMOD v0.9.0
+  VANGUARDMOD v0.25.0
 --------------------------------------------------------
-  Info:         https://vanguardmod.com
-  Mode:         cup-orthodox
-  Build mode:   community
+  Info: https://vanguardmod.com
+  Mode: cup
 ========================================================
 ----
 +
-Seit v0.10.0 endet das Banner mit einer weiteren Zeile,
-`Ban list:`, zum Beispiel `Ban list:     serial 1042 (311 entries)`: die
-signierte globale Bannliste, die jeder Server durchsetzt
-(<<global-banlist>>). Beim allerersten Start steht dort `not loaded`, bis
-eine signierte Listendatei geladen ist.
-+
 Die Version nach `VANGUARDMOD` ist die Build-Version aus dem Git-Tag
-(`v0.9.0` oben ist ein Beispiel). `Mode:` zeigt `cup-orthodox`, wenn
-<<cvar.vg_fun>> `0` ist, und `fun-public`, wenn sie `1` ist. Das Banner wird
-mit {et-name-abbr}-Farbcodes ausgegeben; ein reines Text-Log zeigt sie als
-rohe `^`-Sequenzen (zum Beispiel `^8VANGUARD^7MOD`).
+(`v0.25.0` oben ist ein Beispiel). `Mode:` zeigt `cup`, wenn
+<<cvar.vg_fun>> `0` ist, und `fun`, wenn sie `1` ist. Das Banner ist
+reiner Text ohne Farbcodes, Log-Dateien und Panel-Konsolen zeigen es
+also so, wie es hier steht. (Mod v0.24.x gab auf normalen Servern kein
+Banner aus; ältere Versionen ein größeres mit Farbcodes.) Den Zustand der
+globalen Bannliste zeigt <<cmd.vg_banlist_status>> (<<global-banlist>>).
 +
 Direkt nach dem Banner bestätigt jedes Subsystem von {vg-name} seinen
 Startzustand (Werte für eine Standardkonfiguration):
@@ -1382,21 +1395,18 @@ Die Antwort ist der in <<cmd.vg_status>> beschriebene `VG_FUN STATE`-Block. Er
 bestätigt, dass rcon funktioniert, und zeigt, ob der Server im Cup-Mode
 oder im Fun-Mode läuft.
 
-. **Die Multi-Region-Hitbox ist aktiv.** Schalte den Diagnose-Stream ein
-  (<<cvar.vanguard_hitbox_debug>>), triff einen anderen Spieler (ein Bot reicht)
-  mit einer Schusswaffe und beobachte die Serverkonsole:
+// German counterpart: the VG_DIAG diagnostics are gone in mod v0.25.0.
+. **Die Multi-Region-Hitbox ist an.** Frag den Server nach dem Schalter:
 +
 [source,console]
 ----
-] /rcon vanguard_hitbox_debug 1
+] /rcon vanguard_hitbox_mode
 ----
 +
-Eine Zeile `VG_DIAG: mdx_hit_test -> ...` pro Treffer mit Schaden bestätigt, dass
-das Subsystem der Multi-Region-Kapseln aktiv ist (das Format steht in
-<<multiregion-diagnostics>>). Die `VG_DIAG`-Zeilen sind Konsolenausgabe, keine
-Ausgabe in <<cvar.g_log>>: Du liest sie in der Standardausgabe des Servers oder in
-`etconsole.log`, wenn die Engine-Cvar `logfile` gesetzt ist. Stell die Cvar
-nach dem Test wieder auf `0` – der Stream pro Treffer ist sehr ausführlich.
+Die Antwort zeigt den Wert `1` (Standard): die Multi-Region-Kapseln
+entscheiden bei jedem Kugeltreffer die Körperzone (<<multiregion-hitbox>>).
+`0` bedeutet die Treffererkennung des Standard-{etl-name}; die Cvar ist
+latched, eine Änderung gilt also ab der nächsten Map.
 
 [[upgrading]]
 == Upgrade von einer früheren Version
@@ -1532,6 +1542,58 @@ Name sortiert hinter jedem alten Namen und ab jetzt in Versionsreihenfolge.
   `+vanguard_v0.*.pk3+`-Dateien aus dem Ordner `vanguard/` deines
   {etl-name}-Homepaths; der Client lädt die aktuelle PK3 bei der nächsten
   Verbindung neu herunter.
+
+// German counterpart of "Upgrading to v0.25.0"; keep the ids equal.
+[[upgrading-to-0.25.0]]
+=== Upgrade auf v0.25.0
+
+Ersetze die Dateien wie oben beschrieben; an der Konfiguration musst du
+nichts ändern. Was sich ändert:
+
+* **Entwicklerfunktionen entfernt.** Der stabile Build hat die
+  Entwickler- und Diagnosefunktionen früherer Releases nicht mehr: die
+  Server-Cvars `vanguard_dev` (Dev-Modus), `vanguard_hitbox_debug` und
+  `vanguard_diag_dump` (die `VG_DIAG`-Trefferdiagnose,
+  <<multiregion-diagnostics>>), die Client-Cvars `cg_vanguardDevHitboxes`,
+  `cg_vanguardDevMultibox` und `cg_vanguardDevAlpha` und die
+  Hitbox-Anzeige im Client. Lösche diese Zeilen aus einer älteren
+  `server.cfg`; sonst legt die Engine nur eine unbenutzte Cvar an.
+* **Neue Spielmodi und Fun-Funktionen, alle standardmäßig aus:**
+  Juggernaut (<<fun-mode-juggernaut>>), Freeze Tag
+  (<<fun-mode-freezetag>>) und Blueprint (<<fun-mode-blueprint>>), mit
+  Knöpfen im Abstimmungsmenü und im FUN-Panel des Admin-Menüs; Zielen
+  über Kimme und Korn (<<cvar.vg_fun_ads>>); mehr Feuerunterstützung
+  ohne Aufladekosten (<<cvar.vg_fun_nocharge_firesupport>>); die
+  Schonfrist beim Wiederaufheben nach `/vg_drop` als Cvar
+  (<<cvar.vg_fun_drop_self_grace>>); Bots einfrieren für Tests und
+  Training (<<cvar.vg_bot_freeze>>). Cup-Server bleiben unverändert.
+* **Globale Bannliste:** der Server prüft die Listendatei auf der Platte
+  einmal pro Minute und trennt neu gelistete Spieler ohne Map-Wechsel;
+  seine letzte gültige Kopie (`banlist.good`) hält die Liste auch über
+  Neustarts durchgesetzt (<<global-banlist>>). `vg_banlist_refresh`
+  übernimmt eine Datei weiterhin sofort.
+* **Cup-Konfigurationen:** `configs/vanguard6.config` und
+  `configs/vanguard_competitive.cfg` setzen jetzt <<cvar.sv_wh_active>>
+  `1`, das Anti-Wallhack der Engine (<<anti-wallhack>>).
+* **Fix, Serverkonsole:** `ref referee <Spieler>`, `ref unreferee
+  <Spieler>` und im laufenden Match `ref surrender` aus der Serverkonsole
+  oder per rcon brachten den Server zum Absturz. Die Konsole zählt jetzt
+  als Schiedsrichter: `ref referee` / `ref unreferee <Name|Slot>`
+  funktionieren, die Formen ohne Spieler geben einen Hinweis aus, und
+  `ref surrender` wird mit einer Meldung abgelehnt (eine Aufgabe braucht
+  ein Team).
+* **Start-Banner:** normale Server geben das Banner
+  `VANGUARDMOD <Version>` wieder aus (<<verifying-the-installation>>).
+* **Spieler:** die Anzeigetafel und der Reiter SCOREBOARD der
+  Nachbesprechung zeigen pro Fähigkeit ein Orden-Symbol mit der Anzahl
+  statt farbiger Buchstaben. Das Fenster `+stats` (PLAYER STATS) ist neu
+  gestaltet: eine Schrift, Abschnitte WEAPONS, COMBAT, RANK und SKILLS,
+  bündige Spalten auf Englisch und Deutsch, Fähigkeiten mit Symbol,
+  Stufensternen, XP und Orden, und „Time alive“ statt „Playtime“ (der
+  Anteil der Zeit im Team, die man am Leben war). Der Chat der
+  Nachbesprechung verdeckt die Felder im Reiter AWARDS nicht mehr, und
+  der deutsche Reiter STATISTIK überlappt nicht mehr.
+  {etl-name}-Clients werden wieder erkannt (<<client-requirements>>).
 
 [[stats-endpoints]]
 == Stats-Endpoints

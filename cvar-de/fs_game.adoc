@@ -38,7 +38,7 @@ $ etlded \
 ----
 ] /rcon serverinfo
 ----
-+
+
 Das Feld `gamename` in der Ausgabe sollte `vanguard` sein.
 
 [[_see_also_70]]

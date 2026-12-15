@@ -1,0 +1,49 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table and
+// vg_ADS_FromFloat: integer, truncated, bit 8 dropped), src/game/bg_vg_ads.h
+// (VG_ADS_GRP_* groups, default 23), src/game/bg_pmove.c
+// (vg_BG_AdsWeaponGroup: weapon -> group), src/game/g_vg_ads.c
+// (registration CVAR_ARCHIVE; /vg_funinfo naming of sniper / FG42);
+// docs/VG_FUN_MODE.md "Fun mode: aim down sights" (weapons table).
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_ads_weapons,`vg_fun_ads_weapons`]]
+=== vg_fun_ads_weapons
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `23`
+| Typ           | int (Bitmaske)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | ignoriert; solange <<cvar.vg_fun>> `0` ist, ist die Funktion aus
+| Wertebereich  | `0` – `127` (begrenzt)
+| Seit          | v0.25.0
+| Bereich       | Server; eine Map kann ihn setzen (<<fun-mode-map-settings>>)
+|===
+
+Die Waffengruppen, die über Kimme und Korn zielen können (<<cvar.vg_fun_ads>>). Bits addieren:
+
+* `1` – Pistolen: Luger, Colt, Luger und Colt mit Schalldämpfer (nicht die Akimbo-Paare)
+* `2` – MPs: MP40, Thompson, Sten, MP34
+* `4` – Pionier-Gewehre: Kar98, Carbine (nicht im Gewehrgranaten-Modus)
+* `8` – unbenutzt; wird ignoriert
+* `16` – getragene MGs: MG42 und Browning beim Tragen (nicht aufgestellt)
+* `32` – Scharfschützengewehre: K43 und Garand ohne Zielfernrohr
+* `64` – FG42 ohne Zielfernrohr
+
+Der Standard `23` (1 + 2 + 4 + 16) lässt die Scharfschützengewehre und das FG42 weg: Ihr Zielfernrohr ist schon ihr Zielen. `55` nimmt die Scharfschützengewehre dazu, `87` das FG42, `119` alle Gruppen; `0` = keine Waffe (zum Ausschalten besser <<cvar.vg_fun_ads>> nehmen). Nachkommastellen werden abgeschnitten, nie in ein anderes Bit aufgerundet. Solange ein Server Bit 32 oder 64 an hat, sagt `/vg_funinfo` das („Zielen über Kimme und Korn, auch mit Scharfschützengewehren“).
+
+Mehr dazu in <<fun-mode-ads-weapons>>.
+
+[[vg_fun_ads_weapons-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun_ads_weapons 55
+----
+
+[[vg_fun_ads_weapons-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-weapons>>

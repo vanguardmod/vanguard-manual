@@ -27,18 +27,28 @@ comes from:
 ====
 
 // Client-side cvars of the cgame module. They sit in their own group because
-// they are set by each player, not by the server admin: the filters for the
-// vanguard_dev overlay (cg_vanguard*), the strength of the fun mode's poison
-// vignette and, since mod v0.14.0, the opt-outs for the fun cameras (cg_vg*).
-// The id stays _c_cg_vanguard_client (public URL).
+// they are set by each player, not by the server admin: the strength of the
+// fun mode's poison vignette, since mod v0.14.0 the opt-outs for the fun
+// cameras and since v0.25.0 the HUD / camera options of the game modes
+// (cg_vg*). The filters of the dev hitbox overlay (cg_vanguardDev*) were
+// removed with the dev functions in mod v0.25.0. The id stays
+// _c_cg_vanguard_client (public URL).
 [[_c_cg_vanguard_client]]
-== C (cg_vanguard*, cg_vg*, client)
+== C (cg_vg*, client)
 
-include::../cvar/cg_vanguardDevAlpha.adoc[]
+include::../cvar/cg_vgAdsCrosshair.adoc[]
 
-include::../cvar/cg_vanguardDevHitboxes.adoc[]
+include::../cvar/cg_vgAdsOnAlt.adoc[]
 
-include::../cvar/cg_vanguardDevMultibox.adoc[]
+include::../cvar/cg_vgAdsSensitivity.adoc[]
+
+include::../cvar/cg_vgAdsToggle.adoc[]
+
+include::../cvar/cg_vgBpHud.adoc[]
+
+include::../cvar/cg_vgFtCam.adoc[]
+
+include::../cvar/cg_vgFtHud.adoc[]
 
 include::../cvar/cg_vgKillerCam.adoc[]
 
@@ -51,11 +61,7 @@ include::../cvar/cg_vg_poisonVignette.adoc[]
 
 include::../cvar/vanguard_cup_cvarrules.adoc[]
 
-include::../cvar/vanguard_dev.adoc[]
-
 include::../cvar/vanguard_diag_branding.adoc[]
-
-include::../cvar/vanguard_diag_dump.adoc[]
 
 include::../cvar/vanguard_diag_movement.adoc[]
 
@@ -78,8 +84,6 @@ include::../cvar/vanguard_dmg_legs.adoc[]
 include::../cvar/vanguard_dmg_shoulder_l.adoc[]
 
 include::../cvar/vanguard_dmg_shoulder_r.adoc[]
-
-include::../cvar/vanguard_hitbox_debug.adoc[]
 
 include::../cvar/vanguard_hitbox_mode.adoc[]
 
@@ -117,6 +121,8 @@ include::../cvar/vg_banners_interval.adoc[]
 include::../cvar/vg_banners_order.adoc[]
 
 include::../cvar/vg_bl.adoc[]
+
+include::../cvar/vg_bot_freeze.adoc[]
 
 include::../cvar/vg_fun.adoc[]
 
@@ -276,6 +282,8 @@ include::../cvar/vg_fun_nocharge_classes.adoc[]
 
 include::../cvar/vg_fun_nocharge_reserve.adoc[]
 
+include::../cvar/vg_fun_nocharge_firesupport.adoc[]
+
 include::../cvar/vg_fun_crazygravity.adoc[]
 
 include::../cvar/vg_fun_crazygravity_min.adoc[]
@@ -289,6 +297,18 @@ include::../cvar/vg_fun_crazygravity_warn.adoc[]
 include::../cvar/vg_fun_crazygravity_announce.adoc[]
 
 include::../cvar/vg_fun_crazygravity_mindelta.adoc[]
+
+include::../cvar/vg_fun_ads.adoc[]
+
+include::../cvar/vg_fun_ads_spread.adoc[]
+
+include::../cvar/vg_fun_ads_speed.adoc[]
+
+include::../cvar/vg_fun_ads_zoom.adoc[]
+
+include::../cvar/vg_fun_ads_time.adoc[]
+
+include::../cvar/vg_fun_ads_weapons.adoc[]
 
 include::../cvar/vg_fun_damagexp.adoc[]
 
@@ -467,6 +487,8 @@ include::../cvar/vg_fun_drop.adoc[]
 include::../cvar/vg_fun_drop_weapons.adoc[]
 
 include::../cvar/vg_fun_drop_cooldown.adoc[]
+
+include::../cvar/vg_fun_drop_self_grace.adoc[]
 
 include::../cvar/vg_fun_drop_teamonly.adoc[]
 
@@ -652,6 +674,235 @@ include::../cvar/vg_link.adoc[]
 
 include::../cvar/vg_link_enable.adoc[]
 
+// Game modes (vg_mode, mod v0.18.0) and the settings of the three modes
+// of mod v0.25.0, in the order of their settings tables in chapter 05:
+// Juggernaut, Freeze Tag, Blueprint.
+include::../cvar/vg_mode.adoc[]
+
+include::../cvar/vg_mode_jug_health.adoc[]
+
+include::../cvar/vg_mode_jug_dmg_taken.adoc[]
+
+include::../cvar/vg_mode_jug_dmg_dealt.adoc[]
+
+include::../cvar/vg_mode_jug_speed.adoc[]
+
+include::../cvar/vg_mode_jug_score_sec.adoc[]
+
+include::../cvar/vg_mode_jug_score_kill.adoc[]
+
+include::../cvar/vg_mode_jug_bounty.adoc[]
+
+include::../cvar/vg_mode_jug_winscore.adoc[]
+
+include::../cvar/vg_mode_jug_startdelay.adoc[]
+
+include::../cvar/vg_mode_jug_minplayers.adoc[]
+
+include::../cvar/vg_mode_jug_maptime.adoc[]
+
+include::../cvar/vg_mode_jug_weapon.adoc[]
+
+include::../cvar/vg_mode_ft_rounds.adoc[]
+
+include::../cvar/vg_mode_ft_wins.adoc[]
+
+include::../cvar/vg_mode_ft_roundtime.adoc[]
+
+include::../cvar/vg_mode_ft_suddendeath.adoc[]
+
+include::../cvar/vg_mode_ft_timewin.adoc[]
+
+include::../cvar/vg_mode_ft_preptime.adoc[]
+
+include::../cvar/vg_mode_ft_endtime.adoc[]
+
+include::../cvar/vg_mode_ft_minplayers.adoc[]
+
+include::../cvar/vg_mode_ft_maptime.adoc[]
+
+include::../cvar/vg_mode_ft_thawtime.adoc[]
+
+include::../cvar/vg_mode_ft_thawradius.adoc[]
+
+include::../cvar/vg_mode_ft_thawsight.adoc[]
+
+include::../cvar/vg_mode_ft_thawstack.adoc[]
+
+include::../cvar/vg_mode_ft_thawmax.adoc[]
+
+include::../cvar/vg_mode_ft_thawdecay.adoc[]
+
+include::../cvar/vg_mode_ft_autothaw.adoc[]
+
+include::../cvar/vg_mode_ft_thawhealth.adoc[]
+
+include::../cvar/vg_mode_ft_thawprotect.adoc[]
+
+include::../cvar/vg_mode_ft_thawspot.adoc[]
+
+include::../cvar/vg_mode_ft_syringe.adoc[]
+
+include::../cvar/vg_mode_ft_syringeboost.adoc[]
+
+include::../cvar/vg_mode_ft_hazard.adoc[]
+
+include::../cvar/vg_mode_ft_hazarddelay.adoc[]
+
+include::../cvar/vg_mode_ft_frozenview.adoc[]
+
+include::../cvar/vg_mode_ft_latejoin.adoc[]
+
+include::../cvar/vg_mode_ft_mines.adoc[]
+
+include::../cvar/vg_mode_ft_airstrikes.adoc[]
+
+include::../cvar/vg_mode_ft_teamdamage.adoc[]
+
+include::../cvar/vg_mode_ft_cleanup.adoc[]
+
+include::../cvar/vg_mode_ft_xp_thaw.adoc[]
+
+include::../cvar/vg_mode_ft_xp_win.adoc[]
+
+include::../cvar/vg_mode_ft_xp_survive.adoc[]
+
+include::../cvar/vg_mode_ft_tint.adoc[]
+
+include::../cvar/vg_mode_ft_markers.adoc[]
+
+include::../cvar/vg_mode_ft_weapon.adoc[]
+
+include::../cvar/vg_mode_bp_rounds.adoc[]
+
+include::../cvar/vg_mode_bp_wins.adoc[]
+
+include::../cvar/vg_mode_bp_roundtime.adoc[]
+
+include::../cvar/vg_mode_bp_overtime.adoc[]
+
+include::../cvar/vg_mode_bp_preptime.adoc[]
+
+include::../cvar/vg_mode_bp_endtime.adoc[]
+
+include::../cvar/vg_mode_bp_minplayers.adoc[]
+
+include::../cvar/vg_mode_bp_maptime.adoc[]
+
+include::../cvar/vg_mode_bp_nosites.adoc[]
+
+include::../cvar/vg_mode_bp_respawn.adoc[]
+
+include::../cvar/vg_mode_bp_spawns.adoc[]
+
+include::../cvar/vg_mode_bp_spawnradius.adoc[]
+
+include::../cvar/vg_mode_bp_stages.adoc[]
+
+include::../cvar/vg_mode_bp_cost.adoc[]
+
+include::../cvar/vg_mode_bp_coststep.adoc[]
+
+include::../cvar/vg_mode_bp_buildtime.adoc[]
+
+include::../cvar/vg_mode_bp_buildstep.adoc[]
+
+include::../cvar/vg_mode_bp_buildstack.adoc[]
+
+include::../cvar/vg_mode_bp_buildmax.adoc[]
+
+include::../cvar/vg_mode_bp_chargecost.adoc[]
+
+include::../cvar/vg_mode_bp_builddecay.adoc[]
+
+include::../cvar/vg_mode_bp_powerbuild.adoc[]
+
+include::../cvar/vg_mode_bp_powertime.adoc[]
+
+include::../cvar/vg_mode_bp_powercost.adoc[]
+
+include::../cvar/vg_mode_bp_satchel.adoc[]
+
+include::../cvar/vg_mode_bp_dynamite.adoc[]
+
+include::../cvar/vg_mode_bp_knockdown.adoc[]
+
+include::../cvar/vg_mode_bp_sabotagecd.adoc[]
+
+include::../cvar/vg_mode_bp_sabotagefloor.adoc[]
+
+include::../cvar/vg_mode_bp_sabotagemargin.adoc[]
+
+include::../cvar/vg_mode_bp_tick.adoc[]
+
+include::../cvar/vg_mode_bp_stockmax.adoc[]
+
+include::../cvar/vg_mode_bp_capturetime.adoc[]
+
+include::../cvar/vg_mode_bp_capturedecay.adoc[]
+
+include::../cvar/vg_mode_bp_contestpause.adoc[]
+
+include::../cvar/vg_mode_bp_carry.adoc[]
+
+include::../cvar/vg_mode_bp_pickupms.adoc[]
+
+include::../cvar/vg_mode_bp_killdrop.adoc[]
+
+include::../cvar/vg_mode_bp_killdropprot.adoc[]
+
+include::../cvar/vg_mode_bp_killdropmode.adoc[]
+
+include::../cvar/vg_mode_bp_droplife.adoc[]
+
+include::../cvar/vg_mode_bp_dropmax.adoc[]
+
+include::../cvar/vg_mode_bp_carrytimeout.adoc[]
+
+include::../cvar/vg_mode_bp_carryspeed.adoc[]
+
+include::../cvar/vg_mode_bp_catchup.adoc[]
+
+include::../cvar/vg_mode_bp_catchupmax.adoc[]
+
+include::../cvar/vg_mode_bp_supplyboost.adoc[]
+
+include::../cvar/vg_mode_bp_supplytime.adoc[]
+
+include::../cvar/vg_mode_bp_supplycap.adoc[]
+
+include::../cvar/vg_mode_bp_siteradius.adoc[]
+
+include::../cvar/vg_mode_bp_foundryradius.adoc[]
+
+include::../cvar/vg_mode_bp_zoneheight.adoc[]
+
+include::../cvar/vg_mode_bp_weapon.adoc[]
+
+include::../cvar/vg_mode_bp_mines.adoc[]
+
+include::../cvar/vg_mode_bp_airstrikes.adoc[]
+
+include::../cvar/vg_mode_bp_cleanup.adoc[]
+
+include::../cvar/vg_mode_bp_xp_build.adoc[]
+
+include::../cvar/vg_mode_bp_xp_haul.adoc[]
+
+include::../cvar/vg_mode_bp_xp_sabotage.adoc[]
+
+include::../cvar/vg_mode_bp_xp_capture.adoc[]
+
+include::../cvar/vg_mode_bp_xp_save.adoc[]
+
+include::../cvar/vg_mode_bp_xp_win.adoc[]
+
+include::../cvar/vg_mode_bp_markers.adoc[]
+
+include::../cvar/vg_mode_bp_carriervisible.adoc[]
+
+include::../cvar/vg_mode_bp_victorycam.adoc[]
+
 include::../cvar/vg_progressdb.adoc[]
 
 [[cvars-inherited]]
@@ -788,7 +1039,8 @@ include::../cvar/g_logSync.adoc[]
 
 // g_debugHitboxes is an upstream ETLegacy cheat cvar. It lives here, not in
 // the vanguard_* section, because the mod does not change it; it is listed
-// because admins confuse it with vanguard_hitbox_debug (see that page).
+// because admins confused it with the capsule diagnostics of mod v0.24.1
+// and older (removed with the dev functions in v0.25.0).
 include::../cvar/g_debugHitboxes.adoc[]
 
 [NOTE]

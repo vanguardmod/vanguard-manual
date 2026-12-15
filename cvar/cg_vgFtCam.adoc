@@ -1,0 +1,24 @@
+// Source: vanguard-mod v0.25.0: src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE) and src/cgame/cg_vg_freezetag.c (behaviour).
+[[cvar.cg_vgFtCam,`cg_vgFtCam`]]
+=== cg_vgFtCam
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `1`
+| Type          | bool (`0` or `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (client game module)
+| Since         | v0.25.0
+| Scope         | client
+|===
+
+The view while the player is frozen in Freeze Tag. `1` *(default)*: the camera orbits around the own frozen body, the mouse wheel zooms, if the server allows it (<<cvar.vg_mode_ft_frozenview>> `1` or `2`). `0`: the plain body view. Only while the game mode Freeze Tag runs.
+
+More in <<fun-mode-freezetag>>.
+
+[[cg_vgFtCam-see-also]]
+==== See also
+
+* <<cvar.vg_mode_ft_frozenview>>
+* <<cvar.cg_vgFtHud>>

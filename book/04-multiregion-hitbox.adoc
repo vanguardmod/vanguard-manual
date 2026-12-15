@@ -100,23 +100,15 @@ The whole multi-region path is switched by `vanguard_hitbox_mode`
 (default `1`, latched). At `0` the game uses the stock {etl-name} hit
 detection unchanged.
 
-To see the regions, put the server in dev mode (`vanguard_dev 1`, never on
-a public server): every client may then draw them.
-`cg_vanguardDevMultibox 1` draws the capsules, `cg_vanguardDevHitboxes 1`
-the old {etl-name} boxes, `cg_vanguardDevAlpha` sets the line opacity.
-Colours: head red, neck amber, chest yellow, gut orange, groin pink,
-shoulders and arms blue, knees green, lower legs cyan. Your own regions
-show with `cg_thirdperson` (a cheat cvar); that works since
-v0.10.0, in v0.9.0 the overlay draws other players only.
-
-Up to v0.11.x the overlay ignored the upper-body rotation. When a player
-looked up or down, turned or leaned, the head sphere and torso boxes were
-drawn up to about 13 units away from the model: in front of the face of
-a crouching player, or a head above a player looking down. Only the
-drawing was wrong. The server always placed the capsules correctly. Since
-v0.12.0 the overlay uses the server's formulas and draws the head sphere
-from the rendered head. The screenshots and the animation below were
-taken with the v0.12.0 overlay.
+// Mod v0.25.0 removed the dev functions (owner decision for the stable
+// build): the overlay cvars vanguard_dev, cg_vanguardDevMultibox,
+// cg_vanguardDevHitboxes and cg_vanguardDevAlpha no longer exist. The
+// screenshots stay: they show where the regions sit.
+The screenshots below show the regions as the client hitbox overlay drew
+them (mod v0.12.0 to v0.24.1). Colours: head red, neck amber, chest
+yellow, gut orange, groin pink, shoulders and arms blue, knees green,
+lower legs cyan. The overlay and the dev mode it needed were developer
+functions; since mod v0.25.0 the stable build no longer has them.
 
 // Screenshot from https://github.com/vanguardmod/vanguard-media (hitboxes/); see its INDEX.md for how it was taken.
 .Multi-region hitbox, standing, front
@@ -283,131 +275,21 @@ and the pause timer behave differently. Cup rulesets that require
 `sv_fps 20` use the `custom` profile.
 ====
 
+// Mod v0.25.0 removed the hit diagnostics (vanguard_hitbox_debug,
+// vanguard_diag_dump, the VG_DIAG / VG_DIAG_DUMP console lines) with the
+// other dev functions. The id stays: it is a URL on vanguardmod.com.
 [[multiregion-diagnostics]]
 == Diagnostics
 
-When debugging hit-detection in production, the cvar
-<<cvar.vanguard_hitbox_debug>> emits `VG_DIAG:` lines for every damage
-event that goes through the multi-region path. A separate one-shot
-dump (`VG_DIAG_DUMP:`) gives the full bone and capsule world positions
-for one hit.
+Up to mod v0.24.1 the cvars `vanguard_hitbox_debug` and
+`vanguard_diag_dump` printed `VG_DIAG:` lines and a one-shot
+`VG_DIAG_DUMP:` block for hits on the multi-region path. They were
+developer functions; since mod v0.25.0 the stable build no longer has
+them. Remove them from an older `server.cfg`, otherwise the engine
+only sets an unused cvar.
 
-Both are printed to the **server console**, not to the game log
-(<<cvar.g_log>>). Read them on the server's standard output, or set the
-engine cvar `logfile` to `1` (or `2`) so the engine also writes the
-console to `etconsole.log`.
-
-[[_vg_diag_lines]]
-=== `VG_DIAG:` lines
-
-With <<cvar.vanguard_hitbox_debug>> at `1`, every bullet hit on a player
-prints one line:
-
-[source]
-----
-VG_DIAG: mdx_hit_test -> hit_type=<n> impactpoint=<0-9> fraction=<0.000> mod=<n> attacker=<slot> target=<slot>
-----
-
-`impactpoint` uses the values from <<multiregion-hitbox>> (`0` = no
-capsule matched), `fraction` is the position of the hit along the
-trace, `mod` is the means-of-death number of the weapon, and
-`attacker`/`target` are the client slots of shooter and victim (since
-mod v0.10.0).
-
-A hit that matched a capsule adds a line with the result (since mod
-v0.10.0):
-
-[source]
-----
-VG_DIAG: hit attacker=<slot> target=<slot> region=<name> mult=<x.xx> take=<n> hp_before=<n> helmet=<state> mod=<n>
-----
-
-`take` is the damage after the region multiplier (and, for a head hit,
-after the helmet reduction), `hp_before` the victim's health before the
-hit. `helmet` is `popped(first head hit)` for the first head hit of a
-life (80 % damage, except scoped K43/Garand), `already-off` for later
-head hits (full damage) and `n/a` for other regions.
-
-When a hit matches no capsule, a second line explains what happened:
-
-[source]
-----
-VG_DIAG: strict-hitbox reject (AABB hit but no capsule) attacker=<slot> target=<slot> weapon=<n> mod=<n>
-VG_DIAG: strict-hitbox BYPASS (splash/self mod=<n>) attacker=<slot> target=<slot> weapon=<n>
-----
-
-`reject` means the hit was discarded by strict mode; `BYPASS` means it
-was a splash-damage hit that strict mode lets through.
-
-[[_vg_diag_dump_block]]
-=== `VG_DIAG_DUMP:` block
-
-The dump fires once, on the next bullet hit on a player after either
-
-* <<cvar.vanguard_hitbox_debug>> changes from `0` to `1`, or
-* <<cvar.vanguard_diag_dump>> is set to `1` (the cvar resets itself to
-  `0`, so set it again before each further dump).
-
-The block has this shape (numbers replaced by placeholders):
-
-[source]
-----
-VG_DIAG_DUMP: capsule diagnostic (Phase 7.0.1 recon)
-VG_DIAG_DUMP:   trigger=manual (vanguard_diag_dump 1)
-VG_DIAG_DUMP:   resolve_status head=0 neck=0 spine_mid=0 pelvis=0 clav_l=0 clav_r=0 (0=ok, -1=tag not in model)
-VG_DIAG_DUMP:   attacker=<slot> target=<slot> weapon=<n> mod=<n> level.time=<ms>
-VG_DIAG_DUMP:   targ->r.currentOrigin = (x, y, z)
-VG_DIAG_DUMP:   targ->client->ps.viewangles = (pitch, yaw, roll)
-VG_DIAG_DUMP:   targ->timeShiftTime = <ms> (lagcomp ACTIVE|off)
-VG_DIAG_DUMP:   refent.origin    = (x, y, z)
-VG_DIAG_DUMP:   refent.axis[0] (fwd)  = (x, y, z)
-VG_DIAG_DUMP:   refent.axis[1] (left) = (x, y, z)
-VG_DIAG_DUMP:   refent.axis[2] (up)   = (x, y, z)
-VG_DIAG_DUMP:   head.axis[0] (head forward)                  = (x, y, z)
-VG_DIAG_DUMP:   head.axis[1] (head left)                     = (x, y, z)
-VG_DIAG_DUMP:   head.axis[2] (head up)                       = (x, y, z)
-VG_DIAG_DUMP:   refent.torsoFrameModel=<n> torsoFrame=<n> torsoOldFrame=<n> torsoBacklerp=<0.000>
-VG_DIAG_DUMP:   refent.frameModel=<n> frame=<n> oldframe=<n> backlerp=<0.000>
-VG_DIAG_DUMP:   _vg_head      (tag_head + 0.5,0,6.5 head frame) = (x, y, z)
-VG_DIAG_DUMP:   stock head    (mdx_head_position)      = (x, y, z) gap=<len>
-VG_DIAG_DUMP:   _vg_neck      (Bip01 Neck, no offset)       = (x, y, z)
-VG_DIAG_DUMP:   _vg_spine_mid (Bip01 Spine1, no offset)     = (x, y, z)
-VG_DIAG_DUMP:   _vg_pelvis    (Bip01 Pelvis, no offset)     = (x, y, z)
-VG_DIAG_DUMP:   _vg_clav_l    (Bip01 L Clavicle, no offset) = (x, y, z)
-VG_DIAG_DUMP:   _vg_clav_r    (Bip01 R Clavicle, no offset) = (x, y, z)
-VG_DIAG_DUMP:   delta head-neck = (x, y, z) |delta|=<len>
-VG_DIAG_DUMP:   muzzleTrace = (x, y, z)
-VG_DIAG_DUMP:   trace endpoint (point) = (x, y, z)
-VG_DIAG_DUMP: end of dump (re-arm: vanguard_hitbox_debug 0->1, OR set vanguard_diag_dump 1)
-----
-
-The `trigger=` line reads `manual (vanguard_diag_dump 1)` or
-`auto (vanguard_hitbox_debug 0->1 re-arm)`. A `resolve_status` of `-1`
-means the bone tag was not found in the player model.
-
-[NOTE]
-====
-These lines are a debugging aid, not a stable machine-readable format.
-The field set may change between releases; the `VG_DIAG:` and
-`VG_DIAG_DUMP:` prefixes are kept so the lines stay easy to `grep`.
-====
-
-To extract just the diagnostic stream from the console log:
-
-[source,console]
-----
-$ grep -E 'VG_DIAG(_DUMP)?:' etconsole.log
-----
-
-[CAUTION]
-====
-The diagnostic output is verbose and is **not appropriate for long-running
-production servers** — the per-shot rate scales with player count and
-weapon fire rate. Enable it for the duration of a test, then disable it.
-The `VG_DIAG_DUMP:` burst is a one-shot and self-disables; the per-shot
-`VG_DIAG:` stream stays on until <<cvar.vanguard_hitbox_debug>> is
-explicitly set back to `0`.
-====
-
-See also: <<cvar.vanguard_hitbox_strict>>, <<cvar.vanguard_hitbox_debug>>,
-<<cvar.vanguard_diag_dump>>.
+To check hits on a test server, use the stock {etl-name} cheat cvars
+(`sv_cheats 1`): `cg_debugBullets` shows the bullet traces (screenshot
+above) and <<cvar.g_debugHitboxes>> the old {etl-name} boxes. The
+regions and their multipliers are in <<multiregion-hitbox>>; see also
+<<cvar.vanguard_hitbox_strict>>.

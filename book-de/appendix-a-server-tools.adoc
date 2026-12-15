@@ -386,10 +386,10 @@ und -Schwerkraft) und ändern nur, was abweicht:
 
 | `scrim`
 | Training und Scrims: `sv_fps 40`, 16 Slots, Friendly Fire an, kein
-  Warmup (schnelle Restarts), keine Klassenlimits, `vanguard_netcode_profile cup`,
-  und Diagnose an: <<cvar.vanguard_hitbox_debug,`vanguard_hitbox_debug 1`>>
-  und <<cvar.vanguard_dev,`vanguard_dev 1`>>, damit Spieler im Training die
-  `VG_DIAG`-Ausgabe aufzeichnen können. Nicht für Matches gedacht, die zählen.
+  Warmup (schnelle Restarts), keine Klassenlimits, `vanguard_netcode_profile cup`.
+  Nicht für Matches gedacht, die zählen. (Bis Mod v0.24.1 schaltete es
+  auch die Trefferdiagnose und den Dev-Modus ein; Mod v0.25.0 hat beide
+  entfernt.)
 |===
 
 Die Profile sind YAML-Dateien, und du kannst eigene hinzufügen, zum Beispiel ein

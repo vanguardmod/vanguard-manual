@@ -1,7 +1,8 @@
 // Public global ban list reload. src/game/vg_banlist_game.c
 // (VG_Banlist_RefreshCmd; also reached through the cvar value "refresh")
 // and src/game/g_svcmds.c. The public mod reloads the signed file from
-// disk; it does not download.
+// disk; it does not download. The 60 s on-disk re-check
+// (VG_BLG_RECHECK_MS) makes the command optional.
 [[cmd.vg_banlist_refresh,`vg_banlist_refresh`]]
 === vg_banlist_refresh
 
@@ -13,9 +14,10 @@
 | Scope         | server
 |===
 
-Re-reads the signed global ban list file from disk now instead of
-waiting for the next map start. Use it after you have refreshed the file
-on disk (<<global-banlist>>). The result goes to the server log:
+Re-reads the signed global ban list file from disk now. Without it the
+server notices a changed file by itself within a minute (and at every
+map start), so you only need it to apply a file you placed by hand at
+once (<<global-banlist>>). The result goes to the server log:
 
 [source]
 ----

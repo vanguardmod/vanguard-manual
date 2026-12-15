@@ -1,0 +1,42 @@
+// Source: vanguard-mod src/game/bg_vg_mode.h (VG_MODE_CVAR), src/game/g_vg_mode.c
+// (registration CVAR_ARCHIVE through the fun registry, name parsing, the
+// mode registry) and docs/GAME_MODES.md "Choosing a mode". The page came
+// with the three new modes of mod v0.25.0, whose pages link here; the cvar
+// itself exists since v0.18.0. The mode list is the registry of v0.25.0.
+[[cvar.vg_mode,`vg_mode`]]
+=== vg_mode
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default     | `""`
+| Type        | string
+| Flags       | `CVAR_ARCHIVE`
+| Origin      | {vg-name}
+| In cup mode | ignored; no game mode runs while <<cvar.vg_fun>> is `0`
+| Range       | a mode name (below), `none`, or empty
+| Since       | v0.18.0
+| Scope       | server
+|===
+
+The game mode of a fun server. A game mode replaces how the map is won; only one runs at a time. The built-in names are `hns` (Hide 'n Seek, <<fun-mode-hns>>), `gungame`, `zombie`, `trickjump`, `lms` (Last Man Standing), `duel` (1v1 Duel), `oitc` (One in the Chamber) and, since mod v0.25.0, `juggernaut` (<<fun-mode-juggernaut>>), `freezetag` (<<fun-mode-freezetag>>) and `blueprint` (<<fun-mode-blueprint>>); a server can add modes written in Lua. `none` (also `off`, `0`, `normal`) is the normal game. Empty (the default) means no mode was chosen, and the old switch <<cvar.vg_fun_hns>> decides as before.
+
+An unknown name plays the normal game and writes one warning with the list of known modes to the server log.
+
+Other ways to choose a mode: `!mode <name>` (permission `mode`, <<privileges>>) or the GAME MODE row of the admin FUN panel (<<admin-fun-panel>>), a vote (`/callvote mode <name>`, *ESC → VOTE → MISC → GAME MODE*; allowed by `vg_vote_allow_mode`, limited by `vg_vote_modes`), and a map setting, which beats this cvar for that map (<<fun-mode-map-settings>>).
+
+[[vg_mode-example]]
+==== Example
+
+[source,console]
+----
+set vg_mode freezetag
+----
+
+[[vg_mode-see-also]]
+==== See also
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_hns>>
+* <<cvar.vg_mode_jug_weapon>>
+* <<cvar.vg_mode_ft_rounds>>
+* <<cvar.vg_mode_bp_rounds>>

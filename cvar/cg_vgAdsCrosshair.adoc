@@ -1,0 +1,27 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+[[cvar.cg_vgAdsCrosshair,`cg_vgAdsCrosshair`]]
+=== cg_vgAdsCrosshair
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0`
+| Type          | bool (`0` or `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (client game module)
+| Since         | v0.25.0
+| Scope         | client
+|===
+
+`0` *(default)*: the crosshair hides once the sights are half way up; the sights are the crosshair then. `1`: keep the crosshair while aiming.
+
+Only counts on a server that runs <<cvar.vg_fun_ads>>; on every other server, and on every cup server, this cvar does nothing. More in <<fun-mode-ads>>.
+
+[[cg_vgAdsCrosshair-see-also]]
+==== See also
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-sights>>

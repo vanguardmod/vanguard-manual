@@ -1,0 +1,24 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.cg_vgFtHud,`cg_vgFtHud`]]
+=== cg_vgFtHud
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `7`
+| Typ           | int (bit mask)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (Client-Spielmodul)
+| Seit          | v0.25.0
+| Bereich       | Client
+|===
+
+Der eigene Schalter des Spielers für die Teile der Freeze-Tag-Anzeige, eine Bitmaske: `1` der Auftau-Balken, `2` der Frost-Schleier mit seinem Text, solange er eingefroren ist, `4` die Teamzeile (stehende Spieler je Team). `7` *(Standard)* zeigt alles, `0` nichts. Nur während der Spielmodus Freeze Tag läuft; sonst tut diese Cvar nichts.
+
+Mehr dazu in <<fun-mode-freezetag>>.
+
+[[cg_vgFtHud-see-also]]
+==== Siehe auch
+
+* <<cvar.cg_vgFtCam>>
+* <<cvar.vg_mode_ft_markers>>
+* <<cvar.vg_mode_ft_tint>>

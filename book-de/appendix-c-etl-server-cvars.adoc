@@ -435,7 +435,7 @@ Speicher, der Watchdog, Lua-Module und die Debug-Schalter des Spielmoduls. `com_
 [[etl-server-cvars-hitbox]]
 == Hitbox / Kampf
 
-Dieser Tab enthält die eigenen Cvars von {vg-name}, dokumentiert in <<cvars>>: <<cvar.vanguard_hitbox_mode,vanguard_hitbox_mode>>, <<cvar.vanguard_hitbox_strict,vanguard_hitbox_strict>>, <<cvar.vanguard_hitbox_debug,vanguard_hitbox_debug>>, <<cvar.vanguard_diag_dump,vanguard_diag_dump>>, <<cvar.vanguard_dmg_head,vanguard_dmg_head>>, <<cvar.vanguard_dmg_chest,vanguard_dmg_chest>>, <<cvar.vanguard_dmg_gut,vanguard_dmg_gut>>, <<cvar.vanguard_dmg_groin,vanguard_dmg_groin>>, <<cvar.vanguard_dmg_shoulder_l,vanguard_dmg_shoulder_l>>, <<cvar.vanguard_dmg_shoulder_r,vanguard_dmg_shoulder_r>>, <<cvar.vanguard_dmg_knee_l,vanguard_dmg_knee_l>>, <<cvar.vanguard_dmg_knee_r,vanguard_dmg_knee_r>>, <<cvar.vanguard_dmg_legs,vanguard_dmg_legs>>, <<cvar.vanguard_dmg_default,vanguard_dmg_default>>.
+Dieser Tab enthält die eigenen Cvars von {vg-name}, dokumentiert in <<cvars>>: <<cvar.vanguard_hitbox_mode,vanguard_hitbox_mode>>, <<cvar.vanguard_hitbox_strict,vanguard_hitbox_strict>>, <<cvar.vanguard_dmg_head,vanguard_dmg_head>>, <<cvar.vanguard_dmg_chest,vanguard_dmg_chest>>, <<cvar.vanguard_dmg_gut,vanguard_dmg_gut>>, <<cvar.vanguard_dmg_groin,vanguard_dmg_groin>>, <<cvar.vanguard_dmg_shoulder_l,vanguard_dmg_shoulder_l>>, <<cvar.vanguard_dmg_shoulder_r,vanguard_dmg_shoulder_r>>, <<cvar.vanguard_dmg_knee_l,vanguard_dmg_knee_l>>, <<cvar.vanguard_dmg_knee_r,vanguard_dmg_knee_r>>, <<cvar.vanguard_dmg_legs,vanguard_dmg_legs>>, <<cvar.vanguard_dmg_default,vanguard_dmg_default>>.
 
 [[etl-server-cvars-anticheat]]
 == Anti-Cheat & Dev
@@ -452,7 +452,7 @@ Der Anti-Wallhack von ETLegacy auf Engine-Seite. Er sendet einem Spieler nur die
 | [[etl-cvar.sv_onlyVisibleClients,`sv_onlyVisibleClients`]]`sv_onlyVisibleClients` | `+0+` | Bittet ETLegacy-Clients, nur Spieler zu zeichnen, die sie tatsächlich sehen können (clientseitige Anti-Wallhack-Hilfe). `0`/`1`.
 |===
 
-Der Builder zeigt im selben Tab auch diese {vg-name}-Cvars: <<cvar.vanguard_dev,vanguard_dev>>, <<cvar.vanguard_perf_stats,vanguard_perf_stats>>, <<cvar.vanguard_diag_movement,vanguard_diag_movement>>.
+Der Builder zeigt im selben Tab auch diese {vg-name}-Cvars: <<cvar.vanguard_perf_stats,vanguard_perf_stats>>, <<cvar.vanguard_diag_movement,vanguard_diag_movement>>.
 
 [[etl-server-cvars-fun]]
 == Fun-Mode (vg_fun)

@@ -48,8 +48,8 @@ den Modus wechseln.
 
 * `vg_fun` ist eine Serverinfo-Cvar, daher ist der Modus im Serverbrowser
   und über `serverstatus` schon *vor* dem Verbinden sichtbar.
-* Das Banner der Serverkonsole zeigt beim Start `Mode: cup-orthodox` oder
-  `Mode: fun-public`, und jeder Map-Start schreibt
+* Das Banner der Serverkonsole zeigt beim Start `Mode: cup` oder `Mode: fun`,
+  und jeder Map-Start schreibt
   `VG_Fun: mode=cup|fun (...)` ins Log.
 * Admins können auf der Serverkonsole `vg_status` ausführen, um den Modus
   und die vollständige Liste der Unter-Cvars mit ihren Cup-Standardwerten zu
@@ -1091,8 +1091,10 @@ endif::[]
 
 <<cvar.vg_fun_nocharge>> hält den Ladebalken voll: endlos Packs, Minen,
 Luftschläge und Panzerfaust-Schüsse. <<cvar.vg_fun_nocharge_classes>>
-beschränkt es auf einige Klassen. Die normalen Team-Limits für Minen,
-Luftschläge und Artillerie gelten weiter.
+beschränkt es auf einige Klassen. Die normalen Team-Limits für Minen
+gelten weiter; seit Mod v0.25.0 wird das Team-Budget für Luftschläge und
+Artillerie angehoben, solange es an ist
+(<<fun-mode-no-charge-firesupport>>).
 
 Das und unendliche Granaten können die Map mit Objekten füllen. ET hat
 1024 Entity-Plätze, und der Server bricht ab, wenn sie ausgehen. Darum
@@ -1111,6 +1113,49 @@ ifndef::backend-pdf[]
 .Ein Health-Pack ohne die Cvar (der Ladebalken unten rechts sinkt), dann vier weitere mit `vg_fun_nocharge 1`: der Balken bleibt voll
 image::fun-modes-no-charge.gif[Keine Ladekosten]
 endif::[]
+
+// Source: vanguard-mod v0.25.0, src/game/g_vg_fun_insanity.c
+// (vg_fun_nocharge_firesupport registration, vg_FunC_FireSupport gate),
+// src/game/g_weapon.c (G_VG_FunFireSupport), src/game/bg_vg_funwar.c
+// (vg_FS_Parse, vg_FS_Clamp, vg_FS_Step: raise only), src/game/g_vg_fun_warcmds.c
+// (!insanity firesupport); docs/VG_FUN_MODE.md "Fire support with no charge cost".
+// German counterpart of book/05; keep the ids equal.
+[[fun-mode-no-charge-firesupport]]
+==== Feuerunterstützung ohne Ladekosten
+
+Luftschläge und Artillerie haben zwei Grenzen: den Ladebalken des Field
+Ops und ein *Team-Budget pro Minute*. Ohne Ladekosten fällt der Balken
+weg, es bleibt nur das Team-Budget, und Field Ops (besonders Bots)
+verbrauchen es in Sekunden; alle anderen lesen dann „All available
+planes are already en-route“ oder „Insufficient fire support“. Seit Mod
+v0.25.0 hebt <<cvar.vg_fun_nocharge_firesupport>> dieses Budget an,
+solange „Keine Ladekosten“ an ist:
+
+[cols="1,3",options="header",frame=all]
+|===
+| Wert | Budget pro Team und Minute
+| `0` | das normale Budget: `team_maxAirstrikes` / `team_maxArtillery`, wenn gesetzt, sonst die normale Formel mit `g_heavyWeaponRestriction`
+| `30` (Standard) | mindestens 30 Luftschläge *und* 30 Artillerieschläge
+| `1`-`600` | mindestens so viele von beidem
+| `-1` | keine Grenze
+|===
+
+* *Nie weniger:* Das Budget ist das größere aus normalem Budget und
+  diesem Wert. Ein Server, der schon mehr erlaubt, behält das, und ein
+  Server ohne Grenze bleibt ohne.
+* *Nur ohne Ladekosten:* Das höhere Budget zählt für einen Schlag nur,
+  wenn der Ladebalken des Anfordernden von <<cvar.vg_fun_nocharge>>
+  abgedeckt ist (seine Klasse in <<cvar.vg_fun_nocharge_classes>>).
+  Sonst entscheidet die normale Regel. Ein Cup-Server liest die Cvar nie.
+* *Entity-Schutz:* Jeder Schlag erzeugt etwa ein Dutzend Bomben. Solange
+  weniger als <<cvar.vg_fun_nocharge_reserve>> Entity-Plätze frei sind,
+  gilt wieder das normale Budget.
+* *Admins:* `!insanity firesupport <default|1-600|nolimit>`
+  (<<fun-mode-war-insanity>>) oder die Knöpfe unter FEUERUNTERSTÜTZUNG
+  (STANDARD, 30 / MIN, 60 / MIN, UNBEGRENZT) auf der Spaß-Seite des
+  Admin-Menüs (<<admin-fun-panel-war>>). `/vg_funinfo` zeigt
+  „Feuerunterstützung 30 pro Minute“ neben „keine Ladebalken-Kosten“.
+  Eine Map kann ihren eigenen Wert setzen (<<fun-mode-map-settings>>).
 
 [[fun-mode-crazy-gravity]]
 === Verrückte Schwerkraft
@@ -1135,6 +1180,154 @@ set vg_fun_crazygravity_max 1000
 // itself is only linked to keep the embedded GIF weight per edition small.
 .Verrückte Schwerkraft: der neue Wert wird angesagt. https://github.com/vanguardmod/vanguard-media/blob/main/gifs/fun-modes-crazy-gravity.gif[Animation]
 image::fun-modes-crazy-gravity-still.png[Verrückte Schwerkraft,pdfwidth=80%]
+
+// Source: vanguard-mod v0.25.0: src/game/bg_vg_ads.c / bg_vg_ads.h
+// (settings table: names, defaults, ranges; weapon groups; Alt Weapon
+// rules), src/game/bg_pmove.c (vg_BG_AdsWeaponGroup, vg_PM_AdsTick: when
+// the sights may come up, no sprint), src/game/g_vg_ads.c (registration
+// through the fun registry with CVAR_ARCHIVE, bots filtered, off in
+// Trickjump, /vg_funinfo text), src/cgame/cg_cvars.c (cg_vgAds*),
+// src/cgame/cg_consolecmds.c (+vg_ads / -vg_ads), src/cgame/cg_vg_ads.c,
+// cg_vg_adssights.h, cg_vg_adspose.c (sight poses, sleeve fade, recoil),
+// etmain/ui/options_controls_vanguard.menu (menu lines; German labels
+// from assets/locale/de.po); docs/VG_FUN_MODE.md "Fun mode: aim down
+// sights", "The Alt Weapon key aims too", "Sight poses". No screenshot
+// yet: images/ has none. German counterpart of book/05; keep the ids equal.
+[[fun-mode-ads]]
+=== Zielen über Kimme und Korn
+
+Seit Mod v0.25.0 können Spieler über Kimme und Korn zielen: Die Waffe
+wandert von der Hüfte ans Auge, die Sicht zoomt etwas heran und die
+Schüsse werden genauer, dafür geht man langsamer und kann nicht
+sprinten. *Standardmäßig aus* (<<cvar.vg_fun_ads>> `0`); es braucht
+<<cvar.vg_fun>> `1` und ist aus, solange der Spielmodus Trickjump läuft
+(faire Rekorde). Cup-Server sehen nichts davon: Waffen, Tasten und
+Netzwerkdaten bleiben genau wie im Original.
+
+[[fun-mode-ads-keys]]
+==== Tasten: Alt-Waffe und +vg_ads
+
+Zwei Wege, beide gehen gleichzeitig:
+
+* *Die Alt-Waffe-Taste zielt mit* (nichts zu belegen): das normale
+  „Schalte zur Alternative“ (`weapalt`, die rechte Maustaste in beiden
+  Standard-Belegungen) hebt die Visierung bei Waffen *ohne nutzbare
+  Alt-Funktion*, zum Beispiel den MPs, den Pistolen aller Klassen außer
+  Covert Ops oder einem Kar98 / Carbine ohne geladene Gewehrgranate.
+  Sonst bleibt sie die normale Alt-Funktion: Zielfernrohr, Gewehrgranate,
+  Schalldämpfer, MG-Zweibein, Messerwurf, Fernglas. Dein eigener Schalter:
+  <<cvar.cg_vgAdsOnAlt>> (`0` = die Taste bleibt ganz original).
+* *Eine eigene Taste:* `+vg_ads` unter *Optionen → Steuerung →
+  VANGUARDMOD → Über Kimme und Korn zielen* belegen (<<key-bindings>>)
+  oder in der Konsole, zum Beispiel `bind MOUSE4 +vg_ads`. Sie zielt mit
+  jeder Waffe, die zielen kann, auch mit denen, deren Alt-Funktion die
+  Alt-Waffe-Taste behält (Pistole eines Covert Ops). Sie hat keine
+  Standardtaste.
+
+*Halten oder Umschalten* (beide Tasten): Mit <<cvar.cg_vgAdsToggle>> `0`
+(Standard) zielst du, solange die Taste gedrückt ist; mit `1` hebt ein
+Druck die Visierung und der nächste senkt sie (Menü: „Zielen: Umschalten
+statt Halten“). Umgeschaltetes Zielen endet von selbst, wenn es nicht
+mehr passt (Waffe gewechselt, Sprint beim Laufen gedrückt, Tod, Limbo,
+der Server schaltet die Funktion aus).
+
+[[fun-mode-ads-weapons]]
+==== Waffen
+
+<<cvar.vg_fun_ads_weapons>> ist eine Bitmaske von Waffengruppen; der
+Standard `23` (= 1 + 2 + 4 + 16) sind alle Gruppen außer den
+Scharfschützengewehren und dem FG42:
+
+[cols="1,2,4,1",options="header",frame=all]
+|===
+| Bit | Gruppe | Waffen | Standard
+| `1` | Pistolen | Luger, Colt, Luger und Colt mit Schalldämpfer (nicht die Akimbo-Paare) | an
+| `2` | MPs | MP40, Thompson, Sten, MP34 | an
+| `4` | Pionier-Gewehre | Kar98, Carbine (nicht im Gewehrgranaten-Modus) | an
+| `8` | - | unbenutzt, wird ignoriert | -
+| `16` | getragene MGs | MG42 und Browning beim Tragen; ein aufgestelltes MG zielt wie bisher | an
+| `32` | Scharfschützengewehre | K43 und Garand *ohne* Zielfernrohr (das Zielfernrohr bleibt auf der Alt-Taste) | aus
+| `64` | FG42 | ohne Zielfernrohr | aus
+|===
+
+Die Scharfschützengewehre sind absichtlich aus: Ihr Zielfernrohr ist
+schon ihr Zielen, und ein zweites, schnelleres würde die
+Fernkampf-Klasse noch stärker machen. Einschalten mit `55`
+(+ Scharfschützengewehre), `87` (+ FG42) oder `119` (alle Gruppen). Bei
+der K43 steht die Zielfernrohrmontage dort, wo Kimme und Korn wären, sie
+hat also kein freies Visierbild. Messer, Granaten, Panzerfaust,
+Flammenwerfer, Mörser, Gewehrgranaten, Zielfernrohr-Modi, Fernglas, die
+Venom und die Werkzeuge zielen nie über Kimme und Korn.
+
+[[fun-mode-ads-rules]]
+==== Wann die Visierung hochkommt
+
+* *Nicht möglich* beim Waffenwechsel und Nachladen, auf einer Leiter,
+  beim Schwimmen, an MG, Flak oder Panzer, mit Fernglas oder
+  Zielfernrohr, tot, im Limbo oder beim Totstellen. Eine Taste, die
+  durch so einen Moment gehalten wird, hebt die Visierung, sobald er
+  vorbei ist. Liegend und geduckt geht es.
+* *Zielen beendet den Sprint:* Solange du zielen willst, wird Sprint
+  ignoriert.
+* *Bots zielen nie über Kimme und Korn:* Der Server entfernt die
+  Eingabe aus jedem Bot-Befehl.
+* *Der Bonus wächst mit:* Streuung, Tempo und Zoom folgen der Visierung,
+  die <<cvar.vg_fun_ads_time>> zum Hochkommen braucht. Die Taste vor
+  jedem Schuss kurz anzutippen bringt also nicht den vollen Bonus.
+
+[[fun-mode-ads-sights]]
+==== Was du siehst
+
+* Kimme und Korn liegen auf der Bildmitte, wo die Kugeln hingehen, bei
+  jedem `cg_fov`, jedem Seitenverhältnis und jedem Blickwinkel; ein
+  höheres `cg_fov` macht die Waffe nur kleiner, wie an der Hüfte.
+* Der Ärmel der zweihändigen Waffen (beim FG42 die linke Hand) blendet
+  beim Anlegen aus. Bei vollem Zielen ist der Rückstoß der Hand
+  gedämpft, die Visierung bleibt auf dem Ziel; der Sichtrückstoß bleibt.
+* Das Fadenkreuz verschwindet, sobald die Visierung halb oben ist
+  (<<cvar.cg_vgAdsCrosshair>> `1` behält es). Die Maus wird mit dem Zoom
+  langsamer, so wandert das Ziel genauso schnell über den Bildschirm wie
+  aus der Hüfte (<<cvar.cg_vgAdsSensitivity>> setzt einen eigenen
+  Faktor).
+* Zuschauer, die dir folgen, und Demos zeigen die Visierung auch.
+* Manche Original-Modelle begrenzen das Bild: Der Diopter der Sten hat
+  kein Loch (mit dem Korn über der Scheibe zielen), die Klappe des
+  Browning keine Öffnung (mit dem Kornring zielen), und beim FG42 steht
+  die Zielfernrohrmontage dort, wo die Kimme wäre.
+
+[[fun-mode-ads-settings]]
+==== Einstellungen
+
+[cols="3,1,1,4",options="header"]
+|===
+| Cvar | Standard | Bereich | Was sie tut
+| <<cvar.vg_fun_ads>> | `0` | `0` – `1` | Zielen über Kimme und Korn an
+| <<cvar.vg_fun_ads_spread>> | `0.6` | `0.1` – `1.0` | Streuung bei vollem Zielen (`0.6` = 40 % weniger)
+| <<cvar.vg_fun_ads_speed>> | `0.6` | `0.2` – `1.0` | Tempo bei vollem Zielen
+| <<cvar.vg_fun_ads_zoom>> | `1.2` | `1.0` – `2.0` | Zoom bei vollem Zielen (`1.0` = keiner)
+| <<cvar.vg_fun_ads_time>> | `200` | `0` – `1000` | ms, bis die Visierung oben (und wieder unten) ist; `0` = sofort
+| <<cvar.vg_fun_ads_weapons>> | `23` | `0` – `127` | Waffengruppen (Tabelle oben)
+|===
+
+Alle sechs sind archivierte Fun-Cvars: `vg_status` listet sie, eine Map
+kann sie setzen (<<fun-mode-map-settings>>), Werte außerhalb des
+Bereichs werden begrenzt. `!insanity ads` (<<fun-mode-war-insanity>>)
+oder KIMME UND KORN auf der Spaß-Seite des Admin-Menüs
+(<<admin-fun-panel-war>>) schaltet <<cvar.vg_fun_ads>>. `/vg_funinfo`
+nennt „Zielen über Kimme und Korn“, solange es an ist („..., auch mit
+Scharfschützengewehren“, „..., auch mit FG42“, wenn diese Gruppen an
+sind).
+
+Spieler-Optionen (archiviert): <<cvar.cg_vgAdsToggle>> und
+<<cvar.cg_vgAdsOnAlt>> (auch unter *Optionen → Steuerung → VANGUARDMOD*),
+<<cvar.cg_vgAdsSensitivity>> und <<cvar.cg_vgAdsCrosshair>> (Konsole).
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_ads 1
+set vg_fun_ads_weapons 55
+----
 
 [[fun-mode-xp]]
 === XP für Schaden und Skills für jede Klasse
@@ -1481,7 +1674,23 @@ Die Schalter von `!insanity` (Aliase in Klammern) und was sie setzen:
 | `venom` | <<cvar.vg_fun_venom>> | `1` (das mobile MG der Soldaten wird zur Venom); abgelehnt, solange die Waffen-Assets nicht installiert sind (<<fun-mode-venom>>)
 | `tripmines` (`tripmine`, `mines`) | <<cvar.vg_fun_tripmines>> | `1` (Pioniere bekommen Stolperdraht-Minen, <<fun-mode-tripmines>>); Ausschalten entfernt jede angebrachte Mine (seit v0.15.0)
 | `hns` (`hideandseek`, `hidenseek`) | <<cvar.vg_fun_hns>> | `1` (Runden Verstecken, <<fun-mode-hns>>; auch `!hns on\|off`); Ausschalten bricht die Runde ab und stellt die Teams wieder her (seit v0.16.0)
+| `ads` (`aimdownsights`, `ironsights`, `sights`) | <<cvar.vg_fun_ads>> | `1` (Zielen über Kimme und Korn, <<fun-mode-ads>>; seit v0.25.0)
 |===
+
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_funwar.c (vg_ins_features
+// row "ads" and its aliases; vg_FS_IsWord / vg_FS_Parse for firesupport),
+// src/game/g_vg_fun_warcmds.c (vg_FW_FireSupport); docs/ADMIN.md "!insanity".
+Seit Mod v0.25.0 setzt `!insanity` auch einen Wert, der kein
+An/Aus-Schalter ist: `!insanity firesupport <default|1-600|nolimit>`
+setzt <<cvar.vg_fun_nocharge_firesupport>>, das Budget des Teams für
+Luftschläge und Artillerie pro Minute, solange „Keine Ladekosten“ an ist
+(<<fun-mode-no-charge-firesupport>>). `default` (auch `standard`,
+`stock`, `off`, `0`) ist das normale Budget, `nolimit` (auch
+`unlimited`, `unbegrenzt`, `-1`) hebt die Grenze auf; statt
+`firesupport` gehen auch `fire`, `strikes`, `airstrikes`, `artillery`
+und `arty`. Ohne Wert zeigt es das aktuelle Budget. Recht, Bedingungen,
+Ansage und Log wie bei den Schaltern; ein anderer Wert als `default`
+erinnert dich, wenn „Keine Ladekosten“ aus ist.
 
 * *Whitelist:* Die beiden Befehle können nur die Cvars dieser zwei
   Tabellen setzen; ein Cvar-Name wird nie vom Admin übernommen. Alle
@@ -1779,6 +1988,20 @@ Magazine (`7` = alles).
   jeden Gegenstand auf (drüberlaufen mit `cg_autoactivate 1`, sonst
   `+activate`). Ein Magazin passt zur Waffe, aus der es stammt, und zu
   ihrem Gegenstück im anderen Team (MP40/Thompson usw.).
+// Source: vanguard-mod v0.25.0, src/game/g_vg_fun_a.c (vg_fun_drop_self_grace:
+// registration CVAR_ARCHIVE, clamp 0..60000), src/game/g_vg_fun_drop.c
+// (touch rule: grenades and clips only, +activate always works),
+// src/game/g_vg_funmap_core.c (map whitelist); docs/VG_FUN_MODE.md "Drop
+// and give items". Was a fixed 3000 ms before v0.25.0.
+* *Eigener Abwurf:* Der Werfer nimmt seine eigene Granate oder sein
+  eigenes Magazin <<cvar.vg_fun_drop_self_grace>> ms lang (Standard
+  `3000`) nicht schon durch Berühren zurück, damit es nicht sofort
+  wieder in seinen Taschen landet, während er weggeht. Mit `+activate`
+  kann er es sofort zurücknehmen; nach der Frist geht es auch wieder
+  durch Berühren. `0` schaltet die Frist aus (Berühren gibt es sofort
+  zurück). Abgeworfene Waffen sind nicht betroffen: Für sie gilt die
+  normale Regel, sie brauchen immer `+activate`. Seit Mod v0.25.0 ist
+  die Frist einstellbar; vorher waren es feste 3 Sekunden.
 * *Grenzen:* <<cvar.vg_fun_drop_teamonly>> Sekunden lang kann nur das
   Team des Werfers einen Abwurf nehmen; nach
   <<cvar.vg_fun_drop_lifetime>> Sekunden verschwindet er.
@@ -1792,6 +2015,7 @@ Magazine (`7` = alles).
 | <<cvar.vg_fun_drop>> | `0` | `0` – `7`
 | <<cvar.vg_fun_drop_weapons>> | `1` | `1` – `3`
 | <<cvar.vg_fun_drop_cooldown>> | `1500` | `250` – `60000`
+| <<cvar.vg_fun_drop_self_grace>> | `3000` | `0` – `60000`
 | <<cvar.vg_fun_drop_teamonly>> | `10` | `0` – `60`
 | <<cvar.vg_fun_drop_lifetime>> | `30` | `5` – `120`
 | <<cvar.vg_fun_drop_nades>> | `1` | `1` – `5`
@@ -2706,6 +2930,864 @@ Lockruf-Sound, von einer Map gesetzt werden (<<fun-mode-map-settings>>).
 | <<cvar.vg_fun_hns_xp_seekwin>> | `2` | `0` – `100` | XP für jeden Sucher, wenn alle gefunden sind
 | <<cvar.vg_fun_hns_bots>> | `1` | `0` – `2` | Omni-Bots `0` gekickt, `1` Sucher, `2` beide
 |===
+
+// Source: vanguard-mod game mode Juggernaut (mod v0.25.0):
+// German counterpart of the English section; keep the ids equal.
+[[fun-mode-juggernaut]]
+=== Juggernaut
+
+Seit Mod v0.25.0 kann ein Fun-Server *Juggernaut* spielen: ein Spieler
+trägt die Krone und ist der Juggernaut, ein zähes, hart treffendes Ziel
+mit einer schweren Waffe, und alle anderen jagen ihn. Wer den
+Juggernaut tötet, übernimmt die Krone. Die Regeln sind {vg-name}s
+eigene; „ein starker Spieler, der Killer erbt die Krone“ ist eine
+verbreitete Spielidee, und kein Code einer anderen Mod wurde verwendet.
+Der Name bleibt auch auf Deutsch „Juggernaut“, wie bei den anderen
+Modi.
+
+Juggernaut ist ein *Spielmodus*: er ersetzt, wie die Map gewonnen wird,
+und es läuft immer nur ein Modus. Du startest ihn so:
+
+* mit der Server-Cvar `vg_mode juggernaut` (wird gespeichert;
+  `vg_mode none` ist wieder das normale Spiel);
+* mit `!mode juggernaut` im Chat (Recht `mode`, <<privileges>>) oder
+  dem Knopf *JUGGERNAUT* in der Reihe SPIELMODUS des FUN-Panels im
+  Admin-Menü (<<admin-fun-panel>>); `!mode none` oder *NORMALES SPIEL*
+  beendet ihn;
+* per Abstimmung: `/callvote mode juggernaut` oder *ESC → ABSTIMMEN →
+  SONSTIGES → SPIELMODUS → JUGGERNAUT* (dritte Reihe der Seite
+  SPIELMODUS, neben FREEZE TAG und BLUEPRINT). Der Server erlaubt
+  Modus-Abstimmungen mit `vg_vote_allow_mode 1` (Standard) und kann sie
+  mit `vg_vote_modes` auf eine Liste von Modi beschränken;
+* über eine Map: `vg_mode juggernaut` im Worldspawn oder in ihrer
+  `.vgfun`-Datei (<<fun-mode-map-settings>>).
+
+Nur auf Fun-Servern: auf einem Cup-Server (<<cvar.vg_fun>> `0`) läuft
+nie ein Spielmodus.
+
+[[fun-mode-juggernaut-crown]]
+==== Die Krone
+
+Juggernaut ist Jeder-gegen-jeden und hat keine Runden. Alle jagen alle,
+also zählt ein Kill an einem Teamkameraden wie jeder andere Kill (keine
+Teamkill-Strafe), und Eigenbeschuss gilt immer.
+
+* *Der erste Juggernaut:* sobald <<cvar.vg_mode_jug_minplayers>>
+  Spieler (Standard 2, Bots zählen) bei Achse und Alliierten sind und
+  <<cvar.vg_mode_jug_startdelay>> Sekunden (5) vergangen sind, wird ein
+  zufälliger lebender Spieler gekrönt.
+* *Stärken:* der Juggernaut hat <<cvar.vg_mode_jug_health>> maximale
+  Gesundheit (250), nimmt <<cvar.vg_mode_jug_dmg_taken>> Prozent jedes
+  Treffers (70 %, immer mindestens 1 Schaden, er bleibt also tötbar),
+  macht <<cvar.vg_mode_jug_dmg_dealt>> Prozent Schaden (150 %) und läuft
+  mit <<cvar.vg_mode_jug_speed>> Prozent des normalen Tempos (110 %). Das
+  Spiel sagt das Tempo auf dem Client voraus, es fühlt sich also flüssig
+  an.
+* *Schwere Waffe:* <<cvar.vg_mode_jug_weapon>> gibt dem Juggernaut
+  `flamer` (den Flammenwerfer, Standard), `mg` (das Maschinengewehr
+  seines Teams), `panzer` (die Panzerfaust), `venom` (die Venom, nur wenn
+  der Server sie eingeschaltet hat, <<fun-mode-venom>>; sonst den
+  Flammenwerfer) oder `stock` (keine zusätzliche Waffe, nur die
+  Stärken); ein Tippfehler bedeutet `flamer`. Messer und
+  Klassenwerkzeuge behält er. Die Waffe kommt im Moment der Krönung und
+  wieder bei jedem Spawn, solange er die Krone trägt.
+* *Der Killer erbt:* wer den Juggernaut tötet, wird der neue
+  Juggernaut, mit voller (verstärkter) Gesundheit, und bekommt
+  <<cvar.vg_mode_jug_bounty>> Punkte (5). Nach einem Selbstmord oder
+  einem Tod ohne Killer (Sturz, die Welt) bekommt ein zufälliger
+  lebender Spieler die Krone.
+
+[[fun-mode-juggernaut-score]]
+==== Punkte und Sieger
+
+* Der Juggernaut bekommt <<cvar.vg_mode_jug_score_sec>> Punkt pro
+  Sekunde, die er überlebt (1; Bruchteile einer Sekunde werden
+  mitgenommen, nichts geht verloren), und
+  <<cvar.vg_mode_jug_score_kill>> Punkte für jeden seiner Kills (2).
+* Ein Jäger bekommt das Kopfgeld, wenn er die Krone holt.
+* Die Punkte sind die normale Punktzahl der Anzeigetafel. Wer zuerst
+  <<cvar.vg_mode_jug_winscore>> Punkte (100) hat, gewinnt die Map. Mit
+  `vg_mode_jug_winscore 0` gibt es keine Punktgrenze: die Uhr der Map
+  beendet sie, und die höchste Punktzahl gewinnt.
+* <<cvar.vg_mode_jug_maptime>> stellt die Uhr der Map, solange der
+  Modus läuft: `-1` (Standard) das Zeitlimit der Map, `0` keine Uhr (die
+  Siegpunktzahl beendet die Map), N Minuten. Mit
+  `vg_mode_jug_maptime 0` und `vg_mode_jug_winscore 0` zusammen würde
+  nichts die Map beenden; dann behält die Map ihr eigenes Zeitlimit, und
+  der Server warnt.
+
+*Was die Spieler sehen* (Englisch und Deutsch): ein Banner mit dem
+Juggernaut, seiner Waffe und seinen Punkten gegen die Siegpunktzahl,
+darunter der Führende, wenn jemand anderes vorn liegt, eine Meldung in
+der Bildmitte, wenn die Krone wechselt („Name übernimmt die Krone!“),
+und am Ende „Juggernaut: Name gewinnt die Map mit N Punkten“. Die
+Spieler-Option `cg_vgModeHud 0` blendet das Banner aus, wie bei den
+anderen Spielmodi.
+
+*Bots:* Omni-Bot spielt Juggernaut ohne Einrichtung; Bots jagen den
+Juggernaut und nutzen die schwere Waffe, wenn sie die Krone tragen.
+
+[[fun-mode-juggernaut-admin]]
+==== Admin und Log
+
+`!mode` zeigt den laufenden Modus. `games.log` bekommt `VG_Jug:`-Zeilen
+mit Slots und Zahlen (nie einem Namen), `t` sind Sekunden seit dem
+Start der Map:
+
+[source,text]
+----
+VG_Jug: crown client=3 initial weapon=flamer t=5
+VG_Jug: jugkill killer=3 victim=6 points=2 t=26
+VG_Jug: dethrone victim=3 killer=6 bounty=5 t=88
+VG_Jug: crown client=6 inherited weapon=flamer t=88
+VG_Jug: jug lost (no valid killer) victim=6 t=140
+VG_Jug: uncrown client=6 t=140
+VG_Jug: winscore client=4 score=100 winscore=100 t=612
+----
+
+`crown` / `uncrown` zeigen, wer die Krone trägt, `jugkill` und
+`dethrone` die Punkte eines Kills, `winscore` den Treffer, der die Map
+beendet hat. Slots führen über die `VG_Player:`-Zeilen zu GUID-Hashes.
+
+[[fun-mode-juggernaut-settings]]
+==== Einstellungen
+
+Jeder Wert wird auf seinen Bereich begrenzt und kann von einer Map
+gesetzt werden (<<fun-mode-map-settings>>).
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Standard | Bereich | Was
+| <<cvar.vg_mode_jug_health>> | `250` | `50` – `5000` | maximale Gesundheit des Juggernaut
+| <<cvar.vg_mode_jug_dmg_taken>> | `70` | `5` – `100` | Prozent jedes Treffers, die er nimmt (unter 100 = zäher)
+| <<cvar.vg_mode_jug_dmg_dealt>> | `150` | `25` – `1000` | Prozent des Schadens, den er macht (über 100 = härtere Treffer)
+| <<cvar.vg_mode_jug_speed>> | `110` | `50` – `250` | Prozent des normalen Lauftempos
+| <<cvar.vg_mode_jug_score_sec>> | `1` | `0` – `100` | Punkte pro Sekunde mit der Krone
+| <<cvar.vg_mode_jug_score_kill>> | `2` | `0` – `100` | Punkte pro Kill des Juggernaut
+| <<cvar.vg_mode_jug_bounty>> | `5` | `0` – `100` | Punkte für den Spieler, der den Juggernaut tötet
+| <<cvar.vg_mode_jug_winscore>> | `100` | `0` – `100000` | der erste Spieler mit dieser Punktzahl gewinnt die Map, `0` = die Uhr entscheidet
+| <<cvar.vg_mode_jug_startdelay>> | `5` | `0` – `60` | Sekunden, bis der erste Juggernaut gekrönt wird
+| <<cvar.vg_mode_jug_minplayers>> | `2` | `2` – `64` | nötige Spieler bei Achse und Alliierten (Bots zählen)
+| <<cvar.vg_mode_jug_maptime>> | `-1` | `-1` – `1440` | Uhr der Map: `-1` das Zeitlimit der Map, `0` keine (die Siegpunktzahl beendet die Map), N Minuten
+| <<cvar.vg_mode_jug_weapon>> | `flamer` | `flamer`, `mg`, `panzer`, `venom`, `stock` | die schwere Waffe des Juggernaut; ein Tippfehler bedeutet `flamer`
+|===
+
+// Source: vanguard-mod game mode Freeze Tag (mod v0.25.0):
+// German counterpart of the English section; keep the ids equal.
+// Screenshots follow with the QA pass (the -de variants of
+// vanguard-media, fun-modes/fun-modes-ft-*).
+[[fun-mode-freezetag]]
+=== Freeze Tag
+
+Seit Mod v0.25.0 kann ein Fun-Server *Freeze Tag* spielen: Team-Runden,
+in denen ein getöteter Spieler nicht tot ist, sondern *eingefroren*,
+und seine Teamkameraden tauen ihn auf, indem sie sich neben ihn
+stellen. Das Team, das alle Gegner einfriert, gewinnt die Runde. Der
+Modus ist ein eigener von {vg-name}: Freeze Tag ist ein Kinderspiel
+(„Fangen mit Erlösen“), und kein Code, Text, Bild oder Sound des Freeze
+Tag eines anderen Spiels oder einer anderen Mod wurde verwendet. Der
+Name bleibt auch auf Deutsch „Freeze Tag“, wie bei den anderen Modi.
+
+Freeze Tag ist ein *Spielmodus*: er ersetzt, wie die Map gewonnen wird,
+und es läuft immer nur ein Modus. Du startest ihn so:
+
+* mit der Server-Cvar `vg_mode freezetag` (wird gespeichert;
+  `vg_mode none` ist wieder das normale Spiel);
+* mit `!mode freezetag` im Chat (Recht `mode`, <<privileges>>) oder dem
+  Knopf *FREEZE TAG* in der Reihe SPIELMODUS des FUN-Panels im
+  Admin-Menü (<<admin-fun-panel>>); `!mode none` oder *NORMALES SPIEL*
+  beendet ihn;
+* per Abstimmung: `/callvote mode freezetag` oder *ESC → ABSTIMMEN →
+  SONSTIGES → SPIELMODUS → FREEZE TAG*. Der Server erlaubt
+  Modus-Abstimmungen mit `vg_vote_allow_mode 1` (Standard) und kann sie
+  mit `vg_vote_modes` auf eine Liste von Modi beschränken;
+* über eine Map: `vg_mode freezetag` im Worldspawn oder in ihrer
+  `.vgfun`-Datei (<<fun-mode-map-settings>>).
+
+Nur auf Fun-Servern: auf einem Cup-Server (<<cvar.vg_fun>> `0`) läuft
+nie ein Spielmodus. Unter dem normalen Spieltyp Last Man Standing läuft
+Freeze Tag nicht.
+
+[[fun-mode-freezetag-round]]
+==== Eine Runde
+
+. *Warten:* eine Runde braucht `vg_mode_ft_minplayers` Spieler
+  (Standard 2, Bots zählen) bei Achse und Alliierten, mindestens einen
+  in jedem Team.
+. *Countdown* (`vg_mode_ft_preptime`, Standard 8 s): alle spawnen am
+  Spawn ihres Teams neu, und niemand kann jemanden verletzen.
+  Landminen, Dynamit, Sprengladungen, Rauch und laufende Luft- und
+  Artillerieangriffe aus der letzten Runde werden entfernt.
+. *Kampf:* niemand spawnt neu. Ein Spieler, dessen Gesundheit auf 0
+  fällt, *egal wodurch* (ein Gegner, ein Teamkamerad, ein Sturz, die
+  eigene Granate, `/kill`), ist dort *eingefroren*, wo er fiel.
+. *Rundensieg:* sobald in einem Team *niemand mehr steht*, gewinnt das
+  andere Team die Runde. Verlieren beide Teams ihren letzten stehenden
+  Spieler im selben Moment, ist es unentschieden.
+. *Sudden Death:* in den letzten `vg_mode_ft_suddendeath` Sekunden (60)
+  der Rundenuhr (`vg_mode_ft_roundtime`, 300 s) taut niemand mehr auf.
+  Eine rote HUD-Zeile und eine Meldung kündigen es an. So endet jede
+  Runde.
+. *Ablauf der Uhr:* läuft die Rundenuhr ab, gewinnt das Team mit mehr
+  stehenden Spielern; gleich viele sind unentschieden
+  (`vg_mode_ft_timewin 0`: immer unentschieden). Das Zeitlimit der Map
+  beendet eine laufende Runde genauso.
+. *Banner* (`vg_mode_ft_endtime`, 6 s), dann der nächste Countdown.
+
+*Die Map* endet nach `vg_mode_ft_rounds` Runden (9) oder sobald ein
+Team `vg_mode_ft_wins` Rundensiege hat (5): ein „Best of 9“. Das Team
+mit mehr Rundensiegen gewinnt die Map; bei Gleichstand bleibt der
+eigene Sieger der Map. Runden und Rundensiege zählen pro Map: wer
+Freeze Tag auf derselben Map aus- und wieder einschaltet, spielt mit
+derselben Runde und demselben Stand weiter, eine Abstimmung setzt ein
+verlorenes „Best of 9“ also nicht zurück (eine neue Map beginnt bei
+0 : 0). Standardmäßig gilt weiter das Zeitlimit der Map
+(`vg_mode_ft_maptime -1`); `0` schaltet die Map-Uhr ab, solange der
+Modus läuft (die Runden beenden die Map), eine Zahl von Minuten setzt
+eine eigene Map-Uhr. Missionsziele können die Map nicht beenden,
+solange Freeze Tag läuft. Türen und Bauten behalten ihren Zustand von
+Runde zu Runde: ET kann sie nicht zurücksetzen, ohne die Map neu zu
+starten.
+
+[[fun-mode-freezetag-frozen]]
+==== Eingefroren
+
+Ein Eingefrorener liegt, wo er fiel, mit einem blassen Eis-Look. Er
+bleibt im letzten Bild seines Sturzes statt in ETs Verwundeten-Animation,
+liegt also still wie ein Eisblock; beim Auftauen steht er ganz normal auf.
+
+* Er *kann nicht aufgeben*: Springen, `/forcetapout` und `/kill`
+  antworten nur „Du bist eingefroren: nur ein Teamkamerad kann dich
+  auftauen“. Er verblutet nicht.
+* *Kein Schaden* erreicht einen eingefrorenen Körper, und niemand wird
+  je zerfetzt: auch ein direkter Panzerfaust-Treffer, Dynamit oder ein
+  Artillerieschlag lässt einen Körper liegen, also kann jeder
+  Eingefrorene aufgetaut werden.
+* Der Körper blockiert niemanden.
+* Er kann chatten und „Sanitäter!“ rufen; in diesem Modus heißt das
+  „taut mich auf“.
+* Statt des normalen „Aufgeben“-Textes sieht er einen leichten
+  Frost-Schleier, „Du bist EINGEFROREN - ein Teamkamerad muss neben dir
+  stehen“ und die Zeit, bis er von selbst auftaut. Er kann die Kamera
+  um seinen eigenen Körper kreisen lassen: die Maus dreht sie, das
+  Mausrad zoomt (Spieler-Option `cg_vgFtCam 1`, Standard; der Server
+  erlaubt es mit `vg_mode_ft_frozenview 1`, Standard).
+* Niemand bleibt für immer eingefroren: nach `vg_mode_ft_autothaw`
+  Sekunden (90) taut er von selbst auf (nicht im Sudden Death).
+* Ein Körper, der liegt, wo ihn niemand gefahrlos auftauen kann, wird
+  nach `vg_mode_ft_hazarddelay` Sekunden (3) an den Spawn seines Teams
+  versetzt, weiter eingefroren (`vg_mode_ft_hazard 1`: dort aufgetaut;
+  im Sudden Death nur versetzt). So verliert ein Team nie einen Spieler,
+  den niemand erreichen kann. Gemeint ist ein Körper in einer Todeszone,
+  unter Wasser, in Lava oder Schleim, in einer Tür oder einem Bauwerk,
+  das sich über ihm geschlossen hat, oder einer, der immer weiter fällt
+  (eine Grube, aus der Welt heraus). Die Wände und Böden der Map selbst
+  zählen nie. Solange der Körper wartet, taut er nicht auf, damit seine
+  Teamkameraden nicht in derselben Zone sterben. Mehrere versetzte
+  Körper bekommen jeder einen eigenen freien Spawnpunkt, zuerst einen
+  trockenen: an einem Spawn an der Wasserlinie (der Weststrand von
+  battery) würde ein liegender Körper wieder versinken. Wurde ein Körper
+  einmal an seinen Spawn versetzt, versetzen ihn Wasser und Fallen nicht
+  mehr, bis er auftaut.
+* Mit der Fun-Option `vg_fun_dragbodies 1` kann ein Sanitäter einen
+  eingefrorenen Teamkameraden mit `+activate` ziehen, so wie einen
+  verwundeten: aus dem Feuer oder in Deckung. Gegnerische Körper lassen
+  sich nicht ziehen.
+
+[[fun-mode-freezetag-thaw]]
+==== Einen Teamkameraden auftauen
+
+* *Stell dich neben den Körper.* Jeder stehende Teamkamerad innerhalb
+  von `vg_mode_ft_thawradius` (100 Einheiten, auch in der Höhe, also
+  kein Auftauen durch einen Boden), der *den Körper sehen kann*
+  (`vg_mode_ft_thawsight 1`), taut ihn auf. Du musst nichts drücken und
+  darfst dich dabei bewegen und schießen.
+* Ein Teamkamerad braucht `vg_mode_ft_thawtime` (3000 ms). Jeder weitere
+  bringt `vg_mode_ft_thawstack` (50 %) mehr Tempo, bis zu
+  `vg_mode_ft_thawmax` (3) Auftauende: zwei brauchen 2 s, drei 1,5 s.
+* Ist niemand in der Nähe, sinkt der Balken um `vg_mode_ft_thawdecay`
+  (33 %) eines vollen Balkens pro Sekunde; eine kurze Pause kostet also
+  nicht alles.
+* *Sanitäter:* ein Spritzenstich bei einem eingefrorenen Teamkameraden
+  bringt `vg_mode_ft_syringeboost` (50 %) auf seinen Balken
+  (`vg_mode_ft_syringe 2`, Standard); ein Stich, der den Balken füllt,
+  taut ihn auf. Mit `1` taut ein Stich sofort auf (die normale
+  Wiederbelebung), mit `0` wirkt die Spritze bei Eingefrorenen nicht.
+  Der Stich reicht etwa 64 Einheiten weit, also innerhalb des
+  Standard-Auftauradius: ein stechender Sanitäter taut auch durch sein
+  Danebenstehen auf. Setzt ein Server `vg_mode_ft_thawradius` unter 64,
+  kann ein Sanitäter von außerhalb des Radius stechen; dann sinkt der
+  Balken zwischen den Stichen, und Stiche allein tauen kaum je auf
+  (`vg_mode_ft_thawdecay 0` hält sie).
+* Ein Aufgetauter steht *an seinem Körper* auf
+  (`vg_mode_ft_thawspot 0`; `1` = am Team-Spawn) mit voller Gesundheit
+  (`vg_mode_ft_thawhealth`, 100 %), behält Waffen und Munition und ist
+  `vg_mode_ft_thawprotect` Sekunden (2) geschützt; der Schutz endet
+  früher, sobald er schießt.
+* Jeder Auftauende bekommt `vg_mode_ft_xp_thaw` XP Kampfgespür (3), wenn
+  der Balken voll ist.
+
+Ein hellblauer Balken unter dem Fadenkreuz zeigt beiden Seiten den
+Fortschritt: „Auftauen 45 %“ für den Eingefrorenen, „Taue <Name> auf:
+45 %“ für jeden Auftauenden. Jede Klasse sieht eingefrorene
+Teamkameraden, am normalen Wiederbelebungs-Symbol über dem Körper und
+am Symbol auf der Kommandokarte, nicht nur Sanitäter
+(`vg_mode_ft_markers 1`).
+
+[[fun-mode-freezetag-play]]
+==== Waffen, Teams und XP
+
+* *Ausrüstung:* die normale Klassen-Ausrüstung
+  (`vg_mode_ft_weapon class`) oder ein Waffenkrieg-Wort wie `smg`,
+  `pistol` oder `rifle` für alle. Landminen werden vom Countdown bis
+  zum Rundenbanner weggenommen (`vg_mode_ft_mines 0`): eine Mine neben
+  einem eingefrorenen Körper wäre die billigste Falle. Luftangriffe und Artillerie bleiben
+  (`vg_mode_ft_airstrikes 1`): der Rauch warnt die Auftauenden.
+* *Schaden im Team* richtet sich nach `g_friendlyFire` des Servers
+  (`vg_mode_ft_teamdamage -1`; `0` nie, `1` immer).
+* *Teams:* während einer Runde kann niemand zwischen Achse und
+  Alliierten wechseln; der Wechsel zu den Zuschauern ist erlaubt und
+  zählt als Verlassen der Runde. Wer während einer Runde beitritt,
+  spielt ab der nächsten mit (`vg_mode_ft_latejoin 0`; `1` = er tritt
+  eingefroren am Spawn seines Teams bei). Solange er wartet, zeigt sein
+  Bildschirm „Du steigst in der nächsten Runde ein“.
+* *XP* (Kampfgespür): `vg_mode_ft_xp_thaw` (3) pro fertigem Auftauen für
+  jeden Auftauenden, `vg_mode_ft_xp_win` (10) für jedes Mitglied des
+  Siegerteams, `vg_mode_ft_xp_survive` (5) zusätzlich für jeden Sieger,
+  der am Ende noch steht. Die normalen Kill-XP bleiben.
+* *Bots* frieren ein, zählen und werden aufgetaut wie Spieler.
+  Sanitäter-Bots gehen zu eingefrorenen Teamkameraden (das normale
+  Wiederbelebungs-Ziel) und tauen sie auf; andere Bots tauen nur auf,
+  wenn sie an einem Körper vorbeikommen.
+
+Das HUD zeigt die gemeinsame Rundenzeile („Freeze Tag Runde 3 von 9
+Achse 2 : 1 Alliierte 4:12“) und darunter „Achse 4/6 stehen Alliierte
+2/6 stehen“. Das Rundenbanner nennt den Sieger und den Grund: „alle
+Alliierten eingefroren“, „alle Achsen-Spieler eingefroren“, „beide Teams
+gleichzeitig eingefroren“ (unentschieden) oder „Zeit abgelaufen“ mit den
+stehenden Spielern; die Leiste in der Intermission zeigt das
+Map-Ergebnis. Die Spieler-Option
+`cg_vgFtHud` (Bits, Standard `7`) schaltet Teile ab: `1`
+Auftau-Balken, `2` Frost-Schleier und Text, `4` Teamzeile.
+
+[[fun-mode-freezetag-admin]]
+==== Admin und Log
+
+`!mode` zeigt den laufenden Modus und seinen Zustand; `!mode restart`
+startet die laufende Runde neu. `games.log` bekommt `VG_FT:`-Zeilen mit
+Slots, festen Wörtern und Zahlen (nie ein Name): `begin` mit den
+wichtigsten Einstellungen, `round=N start`, `freeze victim=N
+attacker=N mod=N`, `thaw client=N how=team|syringe|auto|hazard
+by=N,N frozenms=N`, `hazard`, `suddendeath`, `lastone`, `left`, `end
+winner=axis|allies|draw|none reason=frozen|wiped|time|maptime|abort`,
+eine Zeile `score client=N freezes=N thaws=N frozen=N xp=N` pro
+Spieler und Runde und `stop`. In der Intermission fasst die Zeile
+`VG_Mode: mode=freezetag ...` die Map zusammen (Runden, Rundensiege,
+Einfrierungen, Auftauungen, Selbst-Auftauungen, Spritzen-Auftauungen).
+Die Slots lassen sich über die `VG_Player:`-Zeilen GUID-Hashes
+zuordnen. Das vollständige Format steht in `docs/GAME_MODES.md` der
+Mod.
+
+[[fun-mode-freezetag-settings]]
+==== Einstellungen
+
+Jeder Wert wird auf seinen Bereich begrenzt und kann von einer Map
+gesetzt werden (<<fun-mode-map-settings>>). Die Standardwerte sind die
+Wahl des Projektinhabers; jeder davon ist pro Server oder pro Map
+änderbar.
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Standard | Bereich | Was
+| <<cvar.vg_mode_ft_rounds>> | `9` | `0` – `100` | Runden pro Map, `0` = bis zum Zeitlimit oder Siegeslimit
+| <<cvar.vg_mode_ft_wins>> | `5` | `0` – `100` | ein Team mit so vielen Rundensiegen beendet die Map vorzeitig, `0` = aus
+| <<cvar.vg_mode_ft_roundtime>> | `300` | `0` – `3600` | Rundenuhr in Sekunden, `0` = keine
+| <<cvar.vg_mode_ft_suddendeath>> | `60` | `0` – `600` | letzte Sekunden der Rundenuhr ganz ohne Auftauen, `0` = aus
+| <<cvar.vg_mode_ft_timewin>> | `1` | `0` – `1` | Ablauf der Uhr: `1` mehr stehende Spieler gewinnen, `0` immer unentschieden
+| <<cvar.vg_mode_ft_preptime>> | `8` | `3` – `60` | Sekunden Countdown vor jeder Runde
+| <<cvar.vg_mode_ft_endtime>> | `6` | `3` – `60` | Sekunden Siegerbanner
+| <<cvar.vg_mode_ft_minplayers>> | `2` | `2` – `64` | nötige Spieler bei Achse und Alliierten, mindestens einer pro Team (Bots zählen)
+| <<cvar.vg_mode_ft_maptime>> | `-1` | `-1` – `1440` | Map-Uhr: `-1` Zeitlimit der Map, `0` keine (die Runden beenden die Map), N Minuten
+| <<cvar.vg_mode_ft_thawtime>> | `3000` | `250` – `30000` | ms, die ein Teamkamerad zum Auftauen braucht
+| <<cvar.vg_mode_ft_thawradius>> | `100` | `32` – `512` | Einheiten um den Körper, in denen Teamkameraden auftauen
+| <<cvar.vg_mode_ft_thawsight>> | `1` | `0` – `1` | `1` Auftauende müssen den Körper sehen (kein Auftauen durch Wände)
+| <<cvar.vg_mode_ft_thawstack>> | `50` | `0` – `200` | Prozent mehr Tempo pro weiterem Auftauenden, `0` = kein Stapeln
+| <<cvar.vg_mode_ft_thawmax>> | `3` | `1` – `8` | Höchstzahl gleichzeitig zählender Auftauender
+| <<cvar.vg_mode_ft_thawdecay>> | `33` | `0` – `500` | Prozent eines vollen Balkens, die pro Sekunde ohne Auftauende verloren gehen, `0` = bleibt
+| <<cvar.vg_mode_ft_autothaw>> | `90` | `0` – `600` | Sekunden, bis ein Eingefrorener von selbst auftaut, `0` = nie
+| <<cvar.vg_mode_ft_thawhealth>> | `100` | `1` – `100` | Gesundheit nach dem Auftauen, Prozent der Maximalgesundheit
+| <<cvar.vg_mode_ft_thawprotect>> | `2` | `0` – `10` | Sekunden Schutz nach dem Auftauen (endet beim Schießen), `0` = keiner
+| <<cvar.vg_mode_ft_thawspot>> | `0` | `0` – `1` | `0` am Körper aufstehen, `1` am Team-Spawn neu erscheinen
+| <<cvar.vg_mode_ft_syringe>> | `2` | `0` – `2` | Sanitäter-Spritze bei Eingefrorenen: `0` keine Wirkung, `1` sofort auftauen, `2` Schub
+| <<cvar.vg_mode_ft_syringeboost>> | `50` | `1` – `100` | Prozent eines vollen Balkens pro Spritzenstich (Spritze `2`)
+| <<cvar.vg_mode_ft_hazard>> | `0` | `0` – `1` | Körper in Todeszone, Wasser, Lava, Schleim, geschlossener Tür oder Grube: `0` weiter eingefroren an den Team-Spawn versetzt, `1` dort aufgetaut
+| <<cvar.vg_mode_ft_hazarddelay>> | `3` | `0` – `30` | Sekunden, bevor die Umgebungsregel greift
+| <<cvar.vg_mode_ft_frozenview>> | `1` | `0` – `2` | Ansichten für Eingefrorene: `0` Körperansicht, `1` auch um den eigenen Körper kreisen; `2` (Teamkameraden folgen) ist geplant und wirkt wie `1`
+| <<cvar.vg_mode_ft_latejoin>> | `0` | `0` – `1` | Beitritt während einer Runde: `0` auf die nächste Runde warten, `1` eingefroren am Team-Spawn beitreten
+| <<cvar.vg_mode_ft_mines>> | `0` | `0` – `1` | `1` Pioniere behalten ihre Landminen
+| <<cvar.vg_mode_ft_airstrikes>> | `1` | `0` – `1` | `1` Luftangriffe und Artillerie sind erlaubt
+| <<cvar.vg_mode_ft_teamdamage>> | `-1` | `-1` – `1` | Schaden zwischen Teamkameraden: `-1` wie `g_friendlyFire`, `0` nie, `1` immer
+| <<cvar.vg_mode_ft_cleanup>> | `1` | `0` – `1` | `1` Minen, Dynamit, Sprengladungen, Rauch und laufende Angriffe bei jedem Rundenstart entfernen
+| <<cvar.vg_mode_ft_xp_thaw>> | `3` | `0` – `100` | XP für jeden Auftauenden, wenn ein Auftauen fertig ist
+| <<cvar.vg_mode_ft_xp_win>> | `10` | `0` – `100` | XP für jedes Mitglied des Teams, das die Runde gewinnt
+| <<cvar.vg_mode_ft_xp_survive>> | `5` | `0` – `100` | Extra-XP für jeden Sieger, der am Ende noch steht
+| <<cvar.vg_mode_ft_tint>> | `1` | `0` – `1` | `1` Eingefrorene bekommen den Eis-Look
+| <<cvar.vg_mode_ft_markers>> | `1` | `0` – `1` | `1` jede Klasse sieht eingefrorene Teamkameraden (Symbol und Kommandokarte)
+| <<cvar.vg_mode_ft_weapon>> | `class` | `class` oder ein Waffenkrieg-Wort (<<cvar.vg_fun_weaponwar>>) | Ausrüstung; Tippfehler = `class`
+|===
+
+Spieler-Optionen (Client-Cvars, in der Config des Spielers gespeichert):
+
+[cols="3,1,4",options="header"]
+|===
+| Cvar | Standard | Was
+| <<cvar.cg_vgFtHud>> | `7` | HUD-Teile, Bits: `1` Auftau-Balken, `2` Frost-Schleier und Text, `4` Teamzeile; `0` = nichts
+| <<cvar.cg_vgFtCam>> | `1` | wenn eingefroren: `0` Körperansicht, `1` um den eigenen Körper kreisen (wenn der Server es erlaubt)
+|===
+
+[[fun-mode-freezetag-defaults]]
+==== Warum diese Standardwerte
+
+Die Standardwerte folgen dem, worin sich die Freeze-Tag-Varianten einig
+sind (Auftauen durch Danebenstehen in etwa 3 s, ein ausgelöschtes Team
+beendet die Runde, etwas gegen endlose Runden), und passen zu ETs
+langsamerer Bewegung:
+
+* *Spritzen-Schub statt sofortigem Auftauen:* Sanitäter bleiben
+  nützlich, aber jeder kann jeden retten; sofortiges Auftauen würde
+  Sanitäter zur Pflicht machen.
+* *Runden statt Missionszielen:* die Runden entscheiden die Map. Eine
+  Variante, in der Missionsziele Runden gewinnen, ist ein eigenes
+  Konzept für später.
+* *Jede Runde spawnen alle neu* (voller Neustart): der fairste Start auf
+  ETs großen Maps. Eine Variante, in der nur das eingefrorene Team neu
+  spawnt, ist als Option geplant.
+* *Selbst-Auftauen nach 90 s und Sudden Death 60 s:* niemand wartet eine
+  ganze Runde, und jede Runde endet.
+* *Minen aus, Angriffe an:* eine Mine neben einem eingefrorenen Körper
+  ist eine Falle, die der Auftauende nicht sieht; ein Angriff kündigt
+  sich durch seinen Rauch an.
+* *Auftauen am Körper mit 2 s Schutz:* der Kampf bleibt, wo er war, und
+  ein Aufgetauter wird nicht sofort wieder erschossen; der Schutz endet
+  beim Schießen, also greift niemand geschützt an.
+
+// Source: vanguard-mod game mode Blueprint (mod v0.25.0):
+// German counterpart of the English section; keep the ids equal.
+// Screenshots follow with the QA pass (the -de variants of
+// vanguard-media, fun-modes/fun-modes-bp-*).
+[[fun-mode-blueprint]]
+=== Blueprint
+
+Seit Mod v0.25.0 kann ein Fun-Server *Blueprint* spielen: ein Wettrennen
+ums *Bauen* statt ums Zerstören. Beide Teams bauen an ihrer eigenen
+*Baustelle* dasselbe Bauwerk in fünf Stufen. Jede Stufe kostet *Schrott*,
+und Schrott gibt es an einem umkämpften Ort in der Mitte der Map, der
+*Foundry*. Die Spieler tragen den Schrott zu Fuß zu ihrer Baustelle,
+Pioniere bauen, der Gegner sabotiert, und das erste Team, dessen Bauwerk
+eingeschaltet wird und 30 Sekunden lang an bleibt, gewinnt. Der Modus ist
+ein eigener von {vg-name}: Bauen als Weg zum Sieg und das Tragen von
+Gegenständen sind verbreitete Spielideen, und kein Code, Text, Bild oder
+Sound eines anderen Spiels oder einer anderen Mod wurde verwendet. Das
+Bauwerk besteht aus normalen ET-Modellen, die jeder Client schon hat. Die
+Namen „Blueprint“ und „Foundry“ bleiben auch auf Deutsch englisch.
+
+Jede Klasse hat eine Aufgabe mit ihren eigenen ET-Werkzeugen: *Pioniere*
+bauen mit der Zange und legen Dynamit, *Field Ops* versorgen die
+Baustelle mit Munitionspaketen und machen die Mitte mit Luftangriffen
+dicht, *Sanitäter* retten den Schrott eines Trägers, indem sie ihn
+wiederbeleben, *Covert Ops* schleichen sich mit einer Sprengladung zur
+Sabotage hinein, *Soldaten* halten die Foundry.
+
+Blueprint ist ein *Spielmodus*: er ersetzt, wie die Map gewonnen wird,
+und es läuft immer nur ein Modus. Du startest ihn so:
+
+* mit der Server-Cvar `vg_mode blueprint` (wird gespeichert;
+  `vg_mode none` ist wieder das normale Spiel);
+* mit `!mode blueprint` im Chat (Recht `mode`, <<privileges>>) oder dem
+  Knopf *BLUEPRINT* in der zweiten Reihe SPIELMODUS des FUN-Panels im
+  Admin-Menü (<<admin-fun-panel>>); `!mode none` oder *NORMALES SPIEL*
+  beendet ihn;
+* per Abstimmung: `/callvote mode blueprint` oder *ESC → ABSTIMMEN →
+  SONSTIGES → SPIELMODUS → BLUEPRINT*. Der Server erlaubt
+  Modus-Abstimmungen mit `vg_vote_allow_mode 1` (Standard) und kann sie
+  mit `vg_vote_modes` auf eine Liste von Modi beschränken;
+* über eine Map: `vg_mode blueprint` im Worldspawn oder in ihrer
+  `.vgfun`-Datei (<<fun-mode-map-settings>>).
+
+Nur auf Fun-Servern: auf einem Cup-Server (<<cvar.vg_fun>> `0`) läuft nie
+ein Spielmodus. Unter den normalen Spieltypen Last Man Standing und
+Stopwatch läuft Blueprint nicht (Blueprint bekommt später eine eigene
+Stoppuhr-Variante).
+
+Eine Map braucht ein *Layout*: wo die Foundry, die beiden Baustellen und
+die Basen der Teams liegen. Layouts für *oasis, radar, railgun und
+goldrush* liefert die Mod mit; auf jeder anderen Map platziert ein Admin
+eins in wenigen Minuten (<<fun-mode-blueprint-layouts>>). Eine Abstimmung
+für Blueprint auf einer Map ohne Layout lehnt der Server ab („Admins
+platzieren sie mit /vg_bp_place“).
+
+[[fun-mode-blueprint-race]]
+==== Das Rennen
+
+. *Warten:* ein Rennen braucht `vg_mode_bp_minplayers` Spieler (Standard
+  2, Bots zählen) bei Achse und Alliierten, mindestens einen in jedem
+  Team.
+. *Countdown* (`vg_mode_bp_preptime`, Standard 15 s): alle spawnen an der
+  Basis ihres Teams neu und werden dort festgehalten (umsehen geht, laufen
+  und schießen nicht), und niemand kann jemanden verletzen. Beide
+  Baustellen beginnen leer, die Foundry ist neutral und leer, und
+  herumliegender Schrott wird entfernt, ebenso Landminen, Dynamit,
+  Sprengladungen, Rauch und laufende Angriffe.
+. *Rennen* (`vg_mode_bp_roundtime`, 1200 s = 20 Minuten): Foundry
+  erobern, Schrott tragen, bauen.
+. *Einschalten:* das Team, dessen Bauwerk seinen 30-Sekunden-Countdown
+  übersteht, *gewinnt sofort*.
+. *Ablauf der Uhr:* hat niemand eingeschaltet, gewinnt das Team mit *mehr
+  Stufen*; bei gleich vielen das mit *mehr Schrott* im Lager der
+  Baustelle; ist auch das gleich, das Team, das die Foundry *länger*
+  gehalten hat; sonst unentschieden. Ein Einschalt-Countdown, der beim
+  Ablauf der Uhr noch läuft, darf zu Ende laufen (Verlängerung,
+  `vg_mode_bp_overtime 1`).
+. *Banner* (`vg_mode_bp_endtime`, 10 s) mit dem Sieger und dem Grund, und
+  eine Kamera, die um das siegreiche Bauwerk kreist.
+
+*Die Map* endet nach `vg_mode_bp_rounds` Rennen (Standard 1: ein Rennen
+ist die Map) oder sobald ein Team `vg_mode_bp_wins` Rennsiege hat (`0` =
+aus). Die Map-Uhr ist aus, solange der Modus läuft
+(`vg_mode_bp_maptime 0`): das Rennen hat seine eigene 20-Minuten-Uhr.
+`-1` behält das Zeitlimit der Map, eine Zahl von Minuten setzt eine eigene
+Map-Uhr. Missionsziele können die Map nicht beenden, solange Blueprint
+läuft. Türen, Wände und die eigenen Bauten der Map behalten ihren Zustand
+von Rennen zu Rennen (ET kann sie nicht zurücksetzen, ohne die Map neu zu
+starten); der eigene Kommandoposten der Map lädt die Pioniere weiter
+schneller auf, das hilft beim Bauen.
+
+[[fun-mode-blueprint-foundry]]
+==== Die Foundry
+
+Die Foundry ist eine runde Zone in der Mitte der Map, markiert mit einer
+Flagge in der Farbe des Besitzers und einem Schutthaufen, der mit dem
+dort wartenden Schrott wächst.
+
+* *Erobern:* hineinstellen. Eine neutrale Foundry gehört euch nach
+  `vg_mode_bp_capturetime` Sekunden (6), eine gegnerische nach doppelt so
+  langer Zeit. Stehen beide Teams darin, ist sie *umkämpft*, und die
+  Anzeige steht still. Mehr Spieler erobern nicht schneller. Ist niemand
+  darin, läuft die Anzeige langsam zum Besitzer zurück. Verkleidete Covert
+  Ops zählen nicht (die Anzeige würde sie verraten), verwundete Spieler
+  auch nicht.
+* *Erzeugung:* solange euer Team sie besitzt und kein Gegner darin steht,
+  erzeugt die Foundry alle `vg_mode_bp_tick` Sekunden (10) einen Schrott,
+  bis `vg_mode_bp_stockmax` (6) dort warten. Dann hält sie an, bis jemand
+  etwas mitnimmt. Wer die Foundry erobert, bekommt auch, was dort wartet.
+* *Schrott nehmen:* jeder Spieler des besitzenden Teams in der Foundry
+  nimmt alle 0,75 s einen Schrott, bis er `vg_mode_bp_carry` (3) trägt.
+  Das andere Team kann dort nie etwas nehmen.
+* *Aufholhilfe:* hat das Team, das die Foundry besitzt, weniger Stufen
+  als das andere Team, läuft seine Foundry schneller: +25 % pro Stufe
+  Rückstand, höchstens +75 %. Sie hilft nur einem Team, das um die Mitte
+  kämpft.
+
+[[fun-mode-blueprint-salvage]]
+==== Schrott tragen
+
+* Du trägst höchstens 3 Schrott; alle sehen eine kleine Kiste auf deinem
+  Rücken. Tragen macht dich nicht langsamer.
+* *Abliefern*, indem du in deine eigene Baustelle läufst: alles geht auf
+  einmal ins Lager deines Teams.
+* *Fallen:* ein verwundeter Träger behält den Schrott an seinem Körper.
+  *Ein Sanitäter, der ihn wiederbelebt, rettet ihn* („Dein Schrott ist
+  gerettet“). Geht er stattdessen in Limbo (aufgeben, Respawn, zerfetzt),
+  fällt der Schrott als Haufen zu Boden.
+* *Aufhol-Schrott:* ein Gegner, dessen Team *in Stufen führt* (mehr
+  Stufen gebaut als dein Team), lässt beim Abschuss einen weiteren
+  Schrott an seinem Körper fallen, aber nicht, wenn er kürzer als
+  5 Sekunden lebte (kein Spawn-Farmen). Bei gleich vielen Stufen lassen
+  Abschüsse nichts fallen. So kann sich das zurückliegende Team
+  zurückkämpfen, während das führende Team die Foundry gewinnen muss. Der
+  Chat nennt die Regel bei jedem Countdown, Schütze und Opfer bekommen
+  eine Ereignismeldung. Admins können jeden gegnerischen Abschuss
+  Schrott fallen lassen (`vg_mode_bp_killdropmode 1`) oder Abschuss-Schrott
+  abschalten (`0`).
+* *Haufen* sind kleine, sich drehende Kisten. *Jeder* kann einen nehmen,
+  indem er darüberläuft: Teamkameraden holen ihn zurück, Gegner stehlen
+  ihn. Ein Haufen verschwindet nach 30 Sekunden. Ein Haufen, der dorthin
+  fällt, wo ihn niemand erreicht (ins Leere, in Lava, tiefes Wasser, eine
+  Todeszone), geht zurück an die Foundry.
+* Ein Träger, der das Spiel verlässt oder das Team wechselt, lässt seinen
+  Schrott fallen. Wer 2 Minuten Schrott trägt, ohne abzuliefern, lässt ihn
+  fallen.
+* `/vg_bp_drop` lässt deinen Schrott vor deinen Füßen fallen, um ihn
+  einem schnelleren Teamkameraden zu übergeben.
+
+[[fun-mode-blueprint-building]]
+==== Bauen
+
+Das Bauwerk hat fünf Stufen: *Rahmen*, *Wände*, *Stromkopplung*,
+*Antenne* und das *Einschalten*. Sie kosten 3, 4, 5 und 6 Schrott; das
+Einschalten ist kostenlos.
+
+* *Pioniere bauen*: stell dich in deine eigene Baustelle und halte Feuer
+  mit der Zange. Du musst nicht auf die Modelle zielen. Zielst du auf eine
+  Landmine, eine Sprengladung oder Dynamit, macht die Zange diese wie
+  gewohnt zuerst scharf oder entschärft sie.
+* Eine Stufe lässt sich nur bauen, solange das Lager ihre Kosten hat; der
+  Schrott wird bezahlt, wenn die Stufe fertig ist.
+* Ein Pionier braucht für die erste Stufe 10 s, für jede weitere 2 s
+  mehr. Jeder weitere Pionier bringt 50 % mehr Tempo, bis zu 3 Pioniere.
+* Bauen verbraucht den Aufladebalken des Pioniers wie ein normaler Bau:
+  einen halben Balken pro Stufe, auf die Bauenden verteilt. Mit leerem
+  Balken baust du nicht weiter, bis er wieder voll ist („Aufladung leer“).
+* Der Fortschritt einer Stufe bleibt, wenn niemand baut.
+* *Field Ops* beschleunigen: ein Munitionspaket, das in die eigene
+  Baustelle geworfen wird, wird aufgenommen, und die Baustelle baut 15 s
+  lang 50 % schneller (bis zu 45 s).
+* Du siehst ETs eigene Bau-Rückmeldung: das Zangen-Symbol mit dem
+  Fortschrittsbalken, das Baugeräusch und die nächste Stufe in ETs
+  durchscheinendem Baustellen-Look.
+
+Das Bauwerk in der Welt: eine Bauflagge in Teamfarbe (leere Baustelle),
+Kisten und Sandsäcke (Rahmen), eine Sandsackmauer mit Stacheldraht
+(Wände), die Funkkiste des Kommandopostens mit einer Kabeltrommel
+(Stromkopplung) und die Radarschüssel (Antenne).
+
+[[fun-mode-blueprint-sabotage]]
+==== Sabotage
+
+* Eine *gegnerische Sprengladung* (Covert Ops) oder *gegnerisches
+  Dynamit* (Pioniere), die *in* einer Baustelle *explodiert*, wirft sie
+  um *genau eine Stufe* zurück, und die Arbeit an der nächsten Stufe ist
+  verloren. Granaten, Panzerfaust, Mörser, Luftangriffe, Artillerie und
+  Landminen sabotieren nie: du musst hinein.
+* Nach einer Sabotage ist die Baustelle 30 Sekunden lang *geschützt*:
+  eine zweite Ladung bewirkt nichts („Geschützt - diese Baustelle wurde
+  gerade sabotiert“). Die Verteidiger bekommen Zeit zum Wiederaufbau.
+* Dynamit in einer Baustelle wird beiden Teams angesagt, und die
+  Verteidiger können es wie gewohnt mit der Zange entschärfen.
+  Sprengladungen werden nicht angesagt.
+* Sprengstoff des eigenen Teams schadet der eigenen Baustelle nie.
+
+[[fun-mode-blueprint-poweron]]
+==== Einschalten
+
+Stehen alle vier Baustufen, macht ein Pionier das *Einschalten scharf*
+(5 s an der Baustelle, kein Schrott). Dann läuft ein
+*30-Sekunden-Countdown*: alle bekommen eine Meldung, die Radarschüssel
+dreht sich, ein Licht pulsiert, und das HUD zeigt beiden Teams
+„ALLIIERTE EINSCHALTEN 0:23“. Läuft der Countdown ab, *gewinnt dieses
+Team das Rennen*. Eine gegnerische Sprengladung oder Dynamit in der
+Baustelle während des Countdowns stoppt ihn und nimmt die Antenne weg.
+Wer das Einschalten startet, beendet den Schutz der eigenen Baustelle,
+also kann niemand unter diesem Schutz einschalten.
+
+TIP: Dynamit hat eine Zündzeit von 30 Sekunden, so lang wie der
+Countdown. Dynamit, das nach dem Scharfmachen gelegt wird, explodiert zu
+spät, also *stoppt nur eine Sprengladung einen laufenden Countdown*.
+Dynamit wirkt nur, wenn es gelegt wird, bevor der Gegner das Einschalten
+scharf macht.
+
+`vg_mode_bp_powertime 0` lässt schon das Scharfmachen sofort gewinnen.
+
+[[fun-mode-blueprint-play]]
+==== Spawns, Waffen und XP
+
+* *Spawns:* alle spawnen an der Basis ihres Teams, nie an einer
+  vorgeschobenen Flagge in der Mitte der Map (`vg_mode_bp_spawns 1`). Ein
+  gefallener Spieler spawnt 10 Sekunden nach dem Fallen neu, wenn ihn
+  nicht vorher ein Sanitäter wiederbelebt (`vg_mode_bp_respawn 10`; `-1`
+  = die Verstärkungswellen der Map). Der Limbo-Bildschirm zeigt den
+  Countdown.
+* *Ausrüstung:* die normale Klassenausrüstung (`vg_mode_bp_weapon
+  class`) oder ein Waffenkrieg-Wort für alle; die Klassenwerkzeuge
+  (Zange, Dynamit, Sprengladung, Munitions- und Medipakete) kommen immer
+  dazu. Landminen und Luftangriffe bleiben.
+* *Teams:* Beitreten und Wechseln folgen den normalen Regeln; ein Wechsel
+  lässt deinen Schrott fallen.
+* *XP* zusätzlich zur normalen XP: 5 pro Stufe für jeden Pionier, der
+  mindestens 20 % davon gebaut hat, 1 pro abgeliefertem Schrott, 5 für
+  eine Sabotage, 3 für jeden Spieler in der Foundry, wenn sie erobert
+  wird, 3 für den Sanitäter, der einen Träger wiederbelebt, 10 für jedes
+  Mitglied des siegreichen Teams.
+* *Bots* spielen mit: sie erobern die Foundry, tragen Schrott, bauen,
+  sabotieren und entschärfen.
+
+*Das HUD* zeigt oben die Stufen, den Schrott und die nächste Stufe beider
+Teams („ACHSE 3/5 FOUNDRY: ACHSE Vorrat 4 ALLIIERTE 2/5 12:41“), die
+Zeiten für Schutz, Versorgung und Einschalten sowie Besitzer und
+Eroberungsanzeige der Foundry. Deine eigene Zeile sagt dir, was du gerade
+tust („Du trägst 2/3 Schrott - bring ihn zu eurer Baustelle“, „Baue:
+Antenne 45 %“, „Zu wenig Schrott: 4/5“). Marker in der Welt zeigen auf die
+Foundry und beide Baustellen, und die Zonen sind auf dem Boden umrandet.
+Die Kommandokarte zeigt die Foundry, beide Baustellen und Teamkameraden,
+die Schrott tragen. Die Punktetabelle zählt Gebautes, Geschlepptes und
+Sabotagen; am Ende der Map gibt es die Auszeichnungen *Baumeister*,
+*Packesel* und *Saboteur*. Die Spieler-Option `cg_vgBpHud` (Bits,
+Standard `63`) schaltet Teile ab: `1` Leisten oben, `2` eigene Zeile, `4`
+Weltmarker und der Pfeil am Bildschirmrand, `8` Zonenumrisse, `16`
+Ereignismeldungen und ihre HQ-Funksprüche, `32` Siegerkamera.
+`cg_vgModeHud 0` blendet auch die Leisten oben und das Rennbanner aus.
+
+[[fun-mode-blueprint-layouts]]
+==== Layouts und /vg_bp_place
+
+Ein Layout ist eine kleine Textdatei pro Map, `blueprint/<map>.vgbp`. Der
+Server liest sie zuerst aus seinem Home-Pfad, dann aus den pk3-Dateien;
+so funktionieren die mitgelieferten Layouts der Mod und Layouts im
+eigenen pk3 einer Map, und ein auf dem Server platziertes Layout geht
+ihnen vor.
+
+Admins mit dem Recht `mode` (oder Schiedsrichter) platzieren ein Layout
+im Spiel mit dem Konsolenbefehl `/vg_bp_place`, solange Blueprint gewählt
+ist:
+
+[cols="2,3",options="header"]
+|===
+| Befehl | Was
+| `/vg_bp_place foundry [radius]` | die Foundry, mittig an deinen Füßen
+| `/vg_bp_place site axis` / `allies [radius]` | die Baustelle eines Teams an deinen Füßen; das Bauwerk schaut dorthin, wohin du schaust
+| `/vg_bp_place base axis` / `allies` | die Basis des Teams: die Spieler spawnen an den Spawnpunkten der Map in ihrer Nähe
+| `/vg_bp_place spawn axis` / `allies` | ein zusätzlicher Spawnpunkt an deiner Position (`spawn <team> clear` entfernt sie)
+| `/vg_bp_place camera axis` / `allies` | von wo die Siegerkamera auf die Baustelle dieses Teams schaut
+| `/vg_bp_place del ...` | einen Eintrag entfernen, oder `del all`
+| `/vg_bp_place list` / `reload` / `check` | das Layout zeigen, die Datei neu lesen, es prüfen
+|===
+
+Jede Änderung wird sofort gespeichert und geprüft: der Befehl warnt, wenn
+die Modelle einer Baustelle in einer Wand stünden, ein Mittelpunkt in
+Wasser oder einer Todeszone liegt oder die Wege von den beiden Basen zur
+Foundry und zu den Baustellen sich zwischen den Teams um mehr als 15 %
+unterscheiden. Während ein Rennen läuft, braucht eine Änderung am Ende
+das Wort `force` und beendet das Rennen ohne Sieger.
+
+*Eine neue Map in fünf Schritten:* `!mode blueprint` (die Map spielt das
+normale Spiel, bis sie ein Layout hat), dann in die Mitte laufen und
+`/vg_bp_place foundry`, zum Baustellen-Platz jedes Teams und
+`/vg_bp_place site axis` / `site allies`, in den Haupt-Spawn jedes Teams
+und `/vg_bp_place base axis` / `base allies`, dann `/vg_bp_place check`
+und `!mode restart`. Lauf die Wege beider Teams einmal ab: sie sollten
+etwa gleich lang dauern.
+
+`!mode` zeigt den laufenden Modus und seinen Zustand; `!mode restart`
+startet das Rennen neu. `games.log` bekommt `VG_BP:`-Zeilen mit Slots,
+festen Wörtern und Zahlen (nie einem Namen): das Layout und seinen Hash,
+`place`, `begin`, `round=N start`, Eroberungen der Foundry, Ablieferungen,
+fallengelassenen Schrott, Bauten, Sabotagen, Einschalten,
+`end winner=... reason=poweron|stages|salvage|hold|draw|abort` und eine
+`score`-Zeile pro Spieler. Die Zeile `VG_Mode: mode=blueprint ...` fasst
+die Map zusammen. Das vollständige Format steht in `docs/GAME_MODES.md`
+der Mod.
+
+[[fun-mode-blueprint-settings]]
+==== Einstellungen
+
+Jeder Wert wird auf seinen Bereich begrenzt und kann von einer Map
+gesetzt werden (<<fun-mode-map-settings>>); die Positionen der Foundry und
+der Baustellen sind keine Einstellungen, sie stehen in der Layout-Datei.
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Standard | Bereich | Was
+| <<cvar.vg_mode_bp_rounds>> | `1` | `0` – `20` | Rennen pro Map, `0` = bis zur Map-Uhr
+| <<cvar.vg_mode_bp_wins>> | `0` | `0` – `20` | ein Team mit so vielen Rennsiegen beendet die Map vorzeitig, `0` = aus
+| <<cvar.vg_mode_bp_roundtime>> | `1200` | `60` – `7200` | Rennuhr in Sekunden; an ihrem Ende entscheidet der Gleichstandsbrecher
+| <<cvar.vg_mode_bp_overtime>> | `1` | `0` – `1` | `1` ein laufendes Einschalten darf nach der Uhr zu Ende laufen
+| <<cvar.vg_mode_bp_preptime>> | `15` | `3` – `120` | Sekunden Countdown vor jedem Rennen
+| <<cvar.vg_mode_bp_endtime>> | `10` | `3` – `60` | Sekunden Siegerbanner und Siegerkamera
+| <<cvar.vg_mode_bp_minplayers>> | `2` | `2` – `64` | nötige Spieler bei Achse und Alliierten, mindestens einer pro Team (Bots zählen)
+| <<cvar.vg_mode_bp_maptime>> | `0` | `-1` – `1440` | Map-Uhr: `-1` Zeitlimit der Map, `0` keine (die Rennen beenden die Map), N Minuten
+| <<cvar.vg_mode_bp_nosites>> | `1` | `0` – `1` | Map ohne Layout: `1` normales Spiel (Admins können platzieren), `0` warten
+| <<cvar.vg_mode_bp_respawn>> | `10` | `-1` – `60` | Sekunden bis zum Respawn nach dem Fallen, wenn nicht wiederbelebt; `-1` Wellen der Map, `0` sofort
+| <<cvar.vg_mode_bp_spawns>> | `1` | `0` – `1` | `1` alle spawnen an der Teambasis, nie an vorgeschobenen Flaggen
+| <<cvar.vg_mode_bp_spawnradius>> | `800` | `100` – `4000` | Einheiten um die Basis, in denen die Spawnpunkte der Map zum Team gehören
+| <<cvar.vg_mode_bp_stages>> | `5` | `2` – `8` | Stufen pro Bauwerk, die letzte ist das Einschalten
+| <<cvar.vg_mode_bp_cost>> | `3` | `0` – `50` | Schrott für die erste Stufe
+| <<cvar.vg_mode_bp_coststep>> | `1` | `0` – `20` | zusätzlicher Schrott pro weiterer Stufe
+| <<cvar.vg_mode_bp_buildtime>> | `10` | `1` – `120` | Sekunden, die ein Pionier für die erste Stufe braucht
+| <<cvar.vg_mode_bp_buildstep>> | `2` | `0` – `60` | zusätzliche Sekunden pro weiterer Stufe
+| <<cvar.vg_mode_bp_buildstack>> | `50` | `0` – `200` | Prozent mehr Tempo pro weiterem Pionier
+| <<cvar.vg_mode_bp_buildmax>> | `3` | `1` – `8` | Höchstzahl gleichzeitig zählender Pioniere
+| <<cvar.vg_mode_bp_chargecost>> | `50` | `0` – `200` | Prozent des Aufladebalkens, die eine ganze Stufe kostet (verteilt)
+| <<cvar.vg_mode_bp_builddecay>> | `0` | `0` – `100` | Prozent Fortschritt, die pro Sekunde verloren gehen, wenn niemand baut, `0` = bleibt
+| <<cvar.vg_mode_bp_powerbuild>> | `5` | `1` – `60` | Sekunden zum Scharfmachen des Einschaltens
+| <<cvar.vg_mode_bp_powertime>> | `30` | `0` – `180` | Sekunden des Einschalt-Countdowns, `0` = Scharfmachen gewinnt sofort
+| <<cvar.vg_mode_bp_powercost>> | `0` | `0` – `50` | Schrott für das Einschalten
+| <<cvar.vg_mode_bp_satchel>> | `1` | `0` – `1` | `1` eine gegnerische Sprengladung in einer Baustelle sabotiert sie
+| <<cvar.vg_mode_bp_dynamite>> | `1` | `0` – `1` | `1` gegnerisches Dynamit in einer Baustelle sabotiert sie
+| <<cvar.vg_mode_bp_knockdown>> | `1` | `1` – `3` | Stufen, die eine Sabotage abbaut
+| <<cvar.vg_mode_bp_sabotagecd>> | `30` | `0` – `300` | Sekunden Schutz nach einer Sabotage
+| <<cvar.vg_mode_bp_sabotagefloor>> | `0` | `0` – `7` | Stufen, die nie sabotiert werden können
+| <<cvar.vg_mode_bp_sabotagemargin>> | `32` | `0` – `256` | Einheiten um eine Baustelle, in denen eine Explosion noch zählt
+| <<cvar.vg_mode_bp_tick>> | `10` | `1` – `120` | Sekunden pro Schrott, solange die Foundry gehalten wird
+| <<cvar.vg_mode_bp_stockmax>> | `6` | `1` – `50` | Höchstmenge Schrott, die an der Foundry wartet
+| <<cvar.vg_mode_bp_capturetime>> | `6` | `1` – `60` | Sekunden zum Erobern einer neutralen Foundry (doppelt so lang bei einer gegnerischen)
+| <<cvar.vg_mode_bp_capturedecay>> | `10` | `0` – `100` | Prozent pro Sekunde, die die Anzeige zum Besitzer zurückläuft, wenn niemand drin ist
+| <<cvar.vg_mode_bp_contestpause>> | `1` | `0` – `1` | `1` keine Erzeugung, solange ein Gegner in der Foundry steht
+| <<cvar.vg_mode_bp_carry>> | `3` | `1` – `10` | Höchstmenge Schrott, die ein Spieler trägt
+| <<cvar.vg_mode_bp_pickupms>> | `750` | `100` – `5000` | ms zwischen zwei Schrott-Entnahmen an der Foundry
+| <<cvar.vg_mode_bp_killdrop>> | `1` | `0` – `5` | Schrott, den ein Abschuss fallen lässt, `0` = aus
+| <<cvar.vg_mode_bp_killdropprot>> | `5` | `0` – `30` | kein Abschuss-Schrott von einem Opfer, das kürzer als so viele Sekunden lebte
+| <<cvar.vg_mode_bp_killdropmode>> | `2` | `0` – `2` | welche Abschüsse Schrott fallen lassen: `2` = Aufholen (nur Abschüsse von Spielern, deren Team in Stufen führt), `1` = jeder gegnerische Abschuss, `0` = keiner
+| <<cvar.vg_mode_bp_droplife>> | `30` | `5` – `300` | Sekunden, die ein Schrotthaufen liegt
+| <<cvar.vg_mode_bp_dropmax>> | `24` | `1` – `64` | Höchstzahl Haufen auf der Map (der älteste verschwindet zuerst)
+| <<cvar.vg_mode_bp_carrytimeout>> | `120` | `0` – `600` | Sekunden Tragen ohne Abliefern, bis der Schrott fällt, `0` = nie
+| <<cvar.vg_mode_bp_carryspeed>> | `100` | `50` – `150` | Prozent Laufgeschwindigkeit eines Trägers
+| <<cvar.vg_mode_bp_catchup>> | `25` | `0` – `100` | Prozent schnellere Foundry pro Stufe Rückstand des Besitzers
+| <<cvar.vg_mode_bp_catchupmax>> | `75` | `0` – `300` | Obergrenze der Aufholhilfe in Prozent
+| <<cvar.vg_mode_bp_supplyboost>> | `50` | `0` – `300` | Prozent schnelleres Bauen, solange eine Baustelle versorgt ist
+| <<cvar.vg_mode_bp_supplytime>> | `15` | `0` – `120` | Sekunden Versorgung pro aufgenommenem Munitionspaket, `0` = aus
+| <<cvar.vg_mode_bp_supplycap>> | `45` | `0` – `300` | höchste Versorgungszeit einer Baustelle in Sekunden
+| <<cvar.vg_mode_bp_siteradius>> | `192` | `64` – `1024` | Radius einer platzierten Baustelle in Einheiten
+| <<cvar.vg_mode_bp_foundryradius>> | `320` | `64` – `2048` | Radius einer platzierten Foundry in Einheiten
+| <<cvar.vg_mode_bp_zoneheight>> | `192` | `64` – `1024` | Höhe der Zonen über ihrem Boden in Einheiten
+| <<cvar.vg_mode_bp_weapon>> | `class` | `class` oder ein Waffenkrieg-Wort (<<cvar.vg_fun_weaponwar>>) | Ausrüstung; die Klassenwerkzeuge kommen immer dazu
+| <<cvar.vg_mode_bp_mines>> | `1` | `0` – `1` | `1` Pioniere behalten ihre Landminen
+| <<cvar.vg_mode_bp_airstrikes>> | `1` | `0` – `1` | `1` Luftangriffe und Artillerie sind erlaubt
+| <<cvar.vg_mode_bp_cleanup>> | `1` | `0` – `1` | `1` Minen, Sprengstoff, Rauch und laufende Angriffe bei jedem Rennstart entfernen
+| <<cvar.vg_mode_bp_xp_build>> | `5` | `0` – `100` | XP pro Stufe für jeden Pionier, der mindestens 20 % davon gebaut hat
+| <<cvar.vg_mode_bp_xp_haul>> | `1` | `0` – `20` | XP pro abgeliefertem Schrott
+| <<cvar.vg_mode_bp_xp_sabotage>> | `5` | `0` – `100` | XP für eine Sabotage
+| <<cvar.vg_mode_bp_xp_capture>> | `3` | `0` – `100` | XP für jeden Eroberer der Foundry
+| <<cvar.vg_mode_bp_xp_save>> | `3` | `0` – `100` | XP für einen Sanitäter, der einen Träger wiederbelebt
+| <<cvar.vg_mode_bp_xp_win>> | `10` | `0` – `100` | XP für jedes Mitglied des siegreichen Teams
+| <<cvar.vg_mode_bp_markers>> | `1` | `0` – `1` | `1` Weltmarker und Zonenumrisse sind erlaubt
+| <<cvar.vg_mode_bp_carriervisible>> | `2` | `0` – `2` | wer die Kiste eines Trägers sieht: `0` niemand, `1` Teamkameraden, `2` alle
+| <<cvar.vg_mode_bp_victorycam>> | `1` | `0` – `1` | `1` die Kamera kreist nach einem Rennen um die siegreiche Baustelle
+|===
+
+Spieler-Option (Client-Cvar, in der Konfiguration des Spielers
+gespeichert):
+
+[cols="3,1,4",options="header"]
+|===
+| Cvar | Standard | Was
+| <<cvar.cg_vgBpHud>> | `63` | HUD-Teile, Bits: `1` Leisten oben, `2` eigene Zeile, `4` Weltmarker und Randpfeil, `8` Zonenumrisse, `16` Ereignismeldungen und HQ-Funksprüche, `32` Siegerkamera; `0` = keine
+|===
+
+[[fun-mode-blueprint-defaults]]
+==== Warum diese Standardwerte
+
+* *Einschalten mit 30-Sekunden-Countdown:* das Ende fühlt sich an wie
+  ETs „Dynamit gelegt, 30 Sekunden zum Entschärfen“, und das zurückliegende
+  Team bekommt eine letzte, sichtbare Chance. Der Projekt-Owner hat es so
+  entschieden; `0` lässt das Scharfmachen sofort gewinnen.
+* *Sprengladung und Dynamit sabotieren beide, genau eine Stufe:* Dynamit
+  bringt ETs Legen-und-Entschärfen-Duell an die Baustelle, die
+  Sprengladung bleibt das schnelle Werkzeug der Covert Ops. Eine Baustelle
+  fällt nie auf einen Schlag auf null zurück, also wirft niemand frustriert
+  hin. Der Projekt-Owner hat es so entschieden.
+* *Steigende Stufenkosten (3/4/5/6):* ein später Rückschlag tut mehr weh
+  als ein früher, und ein Rennen passt in 20 Minuten.
+* *Ein Foundry-Vorrat von 6 und höchstens 3 zum Tragen:* die Mitte zu
+  halten reicht nicht; ihr müsst sie verlassen und tragen.
+* *Aufholhilfe nur für den Besitzer der Foundry:* ein Team im Rückstand
+  bekommt nur Hilfe, wenn es um die Mitte kämpft, nie fürs Verstecken an
+  der eigenen Baustelle.
+* *Basis-Spawns und 10 s Respawn:* fair auf Maps, deren
+  Verstärkungszeiten pro Team verschieden sind, und die 10 s lassen einem
+  Sanitäter eine echte Chance, den Schrott eines Trägers zu retten.
+* *Normale Modelle, durch die man hindurchgeht:* nichts Neues zum
+  Herunterladen, niemand bleibt stecken, und die Wege der Bots bleiben,
+  wie sie sind.
 
 [[fun-mode-pack-info]]
 === Welche Features sind an?

@@ -51,7 +51,4 @@ set vanguard_hitbox_strict 1
 [[_see_also_19]]
 ==== See also
 
-* <<cvar.vanguard_hitbox_debug>> — emit `VG_DIAG:` log lines for every shot,
-  including capsule-test results and strict-reject reasons.
-* <<cvar.vanguard_diag_dump>> — one-shot full bone-axis diagnostic dump.
 * <<multiregion-hitbox>> — the multi-region capsule model, in depth.

@@ -243,5 +243,224 @@ class MarkTests(unittest.TestCase):
         self.assertIn("g_always", stale[0])
 
 
+# Shaped like the game-mode and settings-table code of mod v0.18.0
+# (bg_vg_gungame.h/.c, g_vg_mode.c, g_vg_mode_gungame.c). These
+# registrations use macros and a table loop instead of string literals, and
+# Appendix B silently missed all of them (vg_mode, vg_mode_gungame_*,
+# vg_fun_hns_*, vg_fun_venom_*, vg_fun_tripmines_*) until the generator
+# learned both forms. A regression would drop ~75 cvars again unnoticed.
+MODE_H = """\
+#define VG_MODE_CVAR "vg_mode"
+#define VG_GG_CVAR_LADDER "vg_mode_gungame_ladder"
+#define VG_GG_DEF_LADDER "mp40 knife"
+typedef struct
+{
+	int        min;   /* layout on purpose not name-first */
+	const char *cvar;
+	const char *def;
+	int        max;
+} vg_gg_setting_def_t;
+typedef struct { const char *cvar; int x; } other_t;
+"""
+MODE_BG = """\
+/*
+ * Every number of the mode as a cvar.
+ * line two
+ * line three
+ * line four
+ */
+static const vg_gg_setting_def_t s_vg_gg_settings[2] =
+{
+	{ 1, "vg_mode_gungame_killsperstep", "1", 10 },
+	{ 0, "vg_mode_gungame_rounds",       "1", 100 }
+};
+static const other_t s_other[1] = { { "vg_not_a_setting", 1 } };
+"""
+MODE_G = """\
+static void reg(void)
+{
+	int i;
+	vg_Fun_RegisterCvar(VG_MODE_CVAR, "", CVAR_ARCHIVE);
+	for (i = 0; i < 2; i++)
+	{
+		const vg_gg_setting_def_t *d = vg_GG_Setting(i);
+
+		vg_Fun_RegisterCvar(d->cvar, d->def, CVAR_ARCHIVE);
+	}
+	vg_Fun_RegisterCvar(VG_GG_CVAR_LADDER, VG_GG_DEF_LADDER, CVAR_ARCHIVE);
+	vg_Fun_RegisterCvar(UNKNOWN_NAME_MACRO, "1", CVAR_ARCHIVE);
+	/* vg_Fun_RegisterCvar(VG_MODE_CVAR, "commented", 0); */
+}
+"""
+
+
+class ModeCvarTests(unittest.TestCase):
+    def _cvars(self):
+        cvars, _ = g.extract({"src/game/bg_vg_gungame.h": MODE_H,
+                              "src/game/bg_vg_gungame.c": MODE_BG,
+                              "src/game/g_vg_mode_gungame.c": MODE_G})
+        return {c.name: c for c in cvars}
+
+    def test_macro_registrations(self):
+        c = self._cvars()
+        self.assertEqual(c["vg_mode"].default, "")
+        self.assertEqual(c["vg_mode"].kind, "fun")
+        self.assertEqual(c["vg_mode_gungame_ladder"].default, "mp40 knife")
+        # An unresolvable name macro is skipped, never listed by its macro.
+        self.assertNotIn("UNKNOWN_NAME_MACRO", c)
+
+    def test_settings_table_rows(self):
+        c = self._cvars()
+        k = c["vg_mode_gungame_killsperstep"]
+        # Fields mapped through the typedef's member order, not position 0/1.
+        self.assertEqual(k.default, "1")
+        self.assertEqual(k.flags, ["CVAR_ARCHIVE"])
+        self.assertEqual(k.kind, "fun")
+        self.assertEqual(c["vg_mode_gungame_rounds"].default, "1")
+        self.assertEqual(k.locations[0].path, "src/game/bg_vg_gungame.c")
+        # Every row gets the comment above the table.
+        self.assertIn("Every number of the mode", k.locations[0].comment)
+        self.assertIn("Every number of the mode", c["vg_mode_gungame_rounds"].locations[0].comment)
+        # A table of a struct no loop registers is not a cvar table.
+        self.assertNotIn("vg_not_a_setting", c)
+
+    def test_long_shared_comment_quoted_once(self):
+        c = self._cvars()
+        cvars = sorted(c.values(), key=lambda x: x.name)
+        cov = {"page_files": {"cvar": {}, "cmd": {}}}
+        doc = g.write_adoc(cvars, [], cov, "o/r", "v0.0.0", "", lang="en")
+        self.assertEqual(doc.count("Every number of the mode"), 1)
+        self.assertIn("Same source comment as `vg_mode_gungame_killsperstep` above.", doc)
+
+
+# Shaped like the backlog batch 1 cases (mod v0.20.x). Each snippet is a
+# form the generator once misread or missed; see the comments in
+# gen_reference.py at RE_TRAP_REG, RE_CMD_ROW, RE_CONSOLE_FN and
+# INTERNAL_NAMES for the why.
+
+# bg_misc.c: a cvar -> serverinfo-flag table that looks like a command
+# table, next to a real command table whose handler is a function. The
+# K_F5 row is ui_shared.c's key-binding table (also not a command).
+BG_MISC = """\
+const voteType_t voteToggles[] =
+{
+	{ "vote_allow_map",     CV_SVF_MAP  },
+	{ "vg_vote_allow_mode", CV_SVF_MODE }
+};
+static bind_t g_bindings[] =
+{
+	{ "vg_hidecam", K_F5, -1, K_F5, -1, -1, -1, -1 },
+};
+"""
+G_SVCMDS = """\
+static consoleCommandTable_t consoleCommandTable[] =
+{
+	{ "vg_status", Svcmd_VG_Status_f },
+};
+void Svcmd_VG_Status_f(void) { }
+"""
+# g_cmds_ext.c: the handler is the fifth field, the second a usage flag.
+G_CMDS_EXT = """\
+static const command_t aCommandInfo[] =
+{
+	{ "vg_link", CMD_USAGE_ANY_TIME, qtrue, qtrue, vg_Link_Cmd, " <code>:^7 Links you" },
+};
+"""
+G_VG_LINK = "void vg_Link_Cmd(gentity_t *ent, unsigned int dwCommand, int value) { }\n"
+# g_vg_admin.c: console commands compared by name in a dispatcher, plus
+# one in a comment (must not count) and a client-side twin in cgame
+# (must not count: CG_ConsoleCommand is the client's console).
+G_VG_ADMIN = """\
+qboolean vg_Admin_ConsoleCommand(const char *cmd)
+{
+	char line[256];
+
+	/* "}" in a comment must not end the body: Q_stricmp(cmd, "vg_ghost") */
+	if (cmd[0] == '!') { G_Printf("}"); }
+	else if (!Q_stricmp(cmd, "vg_adm")) { }
+	else if (!Q_stricmp(cmd, "vg_admin_setlevel")) { }
+	return qfalse;
+}
+void vg_Other(const char *cmd) { if (!Q_stricmp(cmd, "vg_not_console")) { } }
+"""
+CG_CMDS = 'qboolean CG_ConsoleCommand(const char *cmd) { if (!Q_stricmp(cmd, "vg_client_only")) { } }\n'
+# A default printed with va() from an integer macro (or a literal), and an
+# internal state cvar (INTERNAL_NAMES: vg_kniferound_state, CVAR_ROM).
+VA_INT = """\
+#define VG_EXAMPLE_INTERVAL_DEFAULT  300
+	trap_Cvar_Register(&s_ex.interval, "vg_example_interval", va("%d", VG_EXAMPLE_INTERVAL_DEFAULT),
+	                   CVAR_ARCHIVE);
+	trap_Cvar_Register(&s_ex.lit, "vg_lit_interval", va("%i", 60), CVAR_ARCHIVE);
+	trap_Cvar_Register(NULL, "vg_kniferound_state", "", CVAR_ROM);
+"""
+
+
+class BacklogBatch1Tests(unittest.TestCase):
+    def _extract(self):
+        cvars, cmds = g.extract({"src/game/bg_misc.c": BG_MISC,
+                                 "src/game/g_svcmds.c": G_SVCMDS,
+                                 "src/game/g_cmds_ext.c": G_CMDS_EXT,
+                                 "src/game/g_vg_link.c": G_VG_LINK,
+                                 "src/game/g_vg_admin.c": G_VG_ADMIN,
+                                 "src/cgame/cg_consolecmds.c": CG_CMDS,
+                                 "src/game/g_vg_example.c": VA_INT})
+        return {c.name: c for c in cvars}, {c.name: c for c in cmds}
+
+    def test_lookup_tables_are_not_commands(self):
+        # vg_vote_allow_mode is a cvar name in a cvar -> flag table, and
+        # vg_hidecam's K_F5 row is a key binding: no function, no command.
+        _, cmds = self._extract()
+        self.assertNotIn("vg_vote_allow_mode", cmds)
+        self.assertEqual(cmds.get("vg_hidecam"), None)
+        self.assertEqual(cmds["vg_status"].handler, "Svcmd_VG_Status_f")
+
+    def test_handler_is_the_first_function_field(self):
+        _, cmds = self._extract()
+        self.assertEqual(cmds["vg_link"].handler, "vg_Link_Cmd")
+
+    def test_console_dispatcher_names(self):
+        _, cmds = self._extract()
+        for name in ("vg_adm", "vg_admin_setlevel"):
+            self.assertEqual(cmds[name].handler, "vg_Admin_ConsoleCommand")
+            self.assertEqual(cmds[name].kind, "server console / rcon")
+        # Commented out, outside a *ConsoleCommand function, or cgame.
+        for name in ("vg_ghost", "vg_not_console", "vg_client_only"):
+            self.assertNotIn(name, cmds)
+
+    def test_va_integer_default(self):
+        cvars, _ = self._extract()
+        self.assertEqual(cvars["vg_example_interval"].default, "300")
+        self.assertEqual(cvars["vg_example_interval"].flags, ["CVAR_ARCHIVE"])
+        self.assertEqual(cvars["vg_lit_interval"].default, "60")
+
+    def test_internal_names(self):
+        # Every entry carries a reason, and the list only holds names the
+        # generator would otherwise keep (vanguard names).
+        for name, why in g.INTERNAL_NAMES.items():
+            self.assertTrue(why.strip(), name)
+            self.assertTrue(g.is_vanguard_name(name), name)
+        cvars, cmds = self._extract()
+        with tempfile.TemporaryDirectory() as d:
+            docs = Path(d)
+            (docs / "cvar").mkdir()
+            (docs / "cmd").mkdir()
+            (docs / "cvar" / "vg_example_interval.adoc").write_text(
+                "[[cvar.vg_example_interval,`vg_example_interval`]]\n", encoding="utf-8")
+            cov = g.coverage(list(cvars.values()), list(cmds.values()), docs)
+            # Internal state is not "without a page"; real gaps still are.
+            self.assertNotIn("vg_kniferound_state", cov["cvars_without_page"])
+            self.assertIn("vg_kniferound_state", cov["internal"])
+            self.assertIn("vg_lit_interval", cov["cvars_without_page"])
+            self.assertEqual(cov["internal_with_page"], [])
+            # A page for an internal name is reported.
+            (docs / "cvar" / "vg_kniferound_state.adoc").write_text(
+                "[[cvar.vg_kniferound_state,`vg_kniferound_state`]]\n", encoding="utf-8")
+            cov = g.coverage(list(cvars.values()), list(cmds.values()), docs)
+            self.assertEqual(cov["internal_with_page"], ["vg_kniferound_state"])
+        doc = g.write_adoc(sorted(cvars.values(), key=lambda c: c.name), [],
+                           {"page_files": {"cvar": {}, "cmd": {}}}, "o/r", "v0.0.0", "", lang="de")
+        self.assertIn("| `vg_kniferound_state` | _(empty)_ | `CVAR_ROM` | qagame (Server) | _intern_", doc)
+
+
 if __name__ == "__main__":
     unittest.main()

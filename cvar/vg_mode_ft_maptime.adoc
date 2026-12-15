@@ -1,0 +1,39 @@
+// Source: vanguard-mod v0.25.0, game mode Freeze Tag: src/game/bg_vg_freezetag.c
+// (settings table: name, default, clamp; registered CVAR_ARCHIVE through
+// the fun registry). Text from the settings table in <<fun-mode-freezetag-settings>>;
+// keep the two in sync.
+[[cvar.vg_mode_ft_maptime,`vg_mode_ft_maptime`]]
+=== vg_mode_ft_maptime
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default     | `-1`
+| Type        | int
+| Flags       | `CVAR_ARCHIVE`
+| Origin      | {vg-name}
+| In cup mode | ignored; no game mode runs while <<cvar.vg_fun>> is `0`
+| Range       | `-1` – `1440` (clamped)
+| Since       | v0.25.0
+| Scope       | server
+|===
+
+Map clock: `-1` the map's timelimit, `0` none (the rounds end the map), N minutes. Used only while the game mode Freeze Tag runs (<<cvar.vg_mode>> `freezetag`).
+
+A map can set this value (<<fun-mode-map-settings>>).
+
+More in <<fun-mode-freezetag>>; all settings in <<fun-mode-freezetag-settings>>.
+
+[[vg_mode_ft_maptime-example]]
+==== Example
+
+[source,console]
+----
+set vg_mode_ft_maptime -1
+----
+
+[[vg_mode_ft_maptime-see-also]]
+==== See also
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_ft_minplayers>>
+* <<cvar.vg_mode_ft_thawtime>>

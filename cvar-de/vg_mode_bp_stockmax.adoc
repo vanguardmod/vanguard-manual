@@ -1,0 +1,36 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_mode_bp_stockmax,`vg_mode_bp_stockmax`]]
+=== vg_mode_bp_stockmax
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `6`
+| Typ          | int
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; kein Spielmodus läuft, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | `1` – `50` (begrenzt)
+| Seit         | v0.25.0
+| Bereich      | Server
+|===
+
+Höchstmenge Schrott, die an der Foundry wartet. Gilt nur, solange der Spielmodus Blueprint läuft (<<cvar.vg_mode>> `blueprint`).
+
+Eine Map kann diesen Wert setzen (<<fun-mode-map-settings>>).
+
+Mehr dazu in <<fun-mode-blueprint>>; alle Einstellungen in <<fun-mode-blueprint-settings>>.
+
+[[vg_mode_bp_stockmax-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_mode_bp_stockmax 6
+----
+
+[[vg_mode_bp_stockmax-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_bp_tick>>
+* <<cvar.vg_mode_bp_capturetime>>

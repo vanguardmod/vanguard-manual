@@ -1,0 +1,39 @@
+// Source: vanguard-mod v0.25.0, game mode Freeze Tag: src/game/bg_vg_freezetag.c
+// (settings table: name, default, clamp; registered CVAR_ARCHIVE through
+// the fun registry). Text from the settings table in <<fun-mode-freezetag-settings>>;
+// keep the two in sync.
+[[cvar.vg_mode_ft_thawspot,`vg_mode_ft_thawspot`]]
+=== vg_mode_ft_thawspot
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default     | `0`
+| Type        | int
+| Flags       | `CVAR_ARCHIVE`
+| Origin      | {vg-name}
+| In cup mode | ignored; no game mode runs while <<cvar.vg_fun>> is `0`
+| Range       | `0` – `1` (clamped)
+| Since       | v0.25.0
+| Scope       | server
+|===
+
+`0` stand up at the body, `1` respawn at the team spawn. Used only while the game mode Freeze Tag runs (<<cvar.vg_mode>> `freezetag`).
+
+A map can set this value (<<fun-mode-map-settings>>).
+
+More in <<fun-mode-freezetag>>; all settings in <<fun-mode-freezetag-settings>>.
+
+[[vg_mode_ft_thawspot-example]]
+==== Example
+
+[source,console]
+----
+set vg_mode_ft_thawspot 0
+----
+
+[[vg_mode_ft_thawspot-see-also]]
+==== See also
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_ft_thawprotect>>
+* <<cvar.vg_mode_ft_syringe>>

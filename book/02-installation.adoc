@@ -151,6 +151,20 @@ following client setups work without modification:
 * Stock {et-name} 2.60b
 * {etl-name} client (recommended for the best gameplay experience)
 
+// Source: vanguard-mod v0.25.0, the client's etLegacyClient check
+// (src/cgame, src/ui): it compared the engine version with the mod's own
+// version number and never matched, so every client counted as 2.60b.
+An {etl-name} client (2.77 or newer) gets what {etl-name} offers on top:
+Unicode fonts (Cyrillic and other letters beyond Latin-1), the demo
+player's timeline and buttons, the engine's own aspect ratio,
+`cg_customFont1` / `cg_customFont2` and the {etl-name} menu items (the
+resolution and display-mode lists, replay sorting, pasting an address
+into "Connect to server"). Mod versions before v0.25.0 failed to
+recognise {etl-name} clients and treated every player like a 2.60b
+client; since v0.25.0 the check works again. With `developer 1` the
+console shows `etLegacyClient=1` (or `0`). Stock 2.60b clients are
+unchanged.
+
 Auto-download of the mod's PK3 works through the stock `cl_allowDownload`
 mechanism; on a pure server (`sv_pure 1`) it is the only way clients get
 the client modules, because {etl-name} never downloads loose `.so`/`.dll`
@@ -262,6 +276,9 @@ and the DEFAULT button of the Controls menu leaves these lines unbound.
 The suggested keys below are free in both stock layouts (right- and
 left-handed), so they never collide with a stock key:
 
+// Since mod v0.25.0: the +vg_ads line (etmain/ui/options_controls_vanguard.menu,
+// src/cgame/cg_consolecmds.c +vg_ads / -vg_ads); a +command like +activate,
+// so it has no cmd/ page; details in <<fun-mode-ads-keys>>.
 [cols="3,3,2,3",options=header]
 |===
 | Menu line | Command | Suggested key | Works when
@@ -270,6 +287,7 @@ left-handed), so they never collide with a stock key:
 | Drop Weapon | <<cmd.vg_drop,`vg_drop`>> `weapon` | `KP_DEL` | <<cvar.vg_fun_drop>> bit 1
 | Drop Grenade | <<cmd.vg_drop,`vg_drop`>> `nade` | `KP_PGUP` | <<cvar.vg_fun_drop>> bit 2
 | Give Adrenaline | <<cmd.vg_adrenother,`vg_adrenother`>> | `KP_STAR` | <<cvar.vg_fun_adrenshare>> bit 2, as a medic
+| Aim Down Sights | `+vg_ads` | - | <<cvar.vg_fun_ads>> (<<fun-mode-ads>>); the two lines below it are <<cvar.cg_vgAdsToggle>> and <<cvar.cg_vgAdsOnAlt>>
 | Throw Knife | <<cmd.vg_throwknife,`vg_throwknife`>> | `MOUSE4` | <<cvar.vg_fun_throwknives>>
 | Play Dead | <<cmd.vg_playdead,`vg_playdead`>> | `KP_SLASH` | <<cvar.vg_fun_playdead>>
 | Trip Mine | <<cmd.vg_tripmine,`vg_tripmine`>> | - | <<cvar.vg_fun_tripmines>> (engineers only; the landmine key `7` also cycles to it)
@@ -652,7 +670,7 @@ official servers regenerate it automatically with a scheduled workflow.
 | `sv_wwwBaseURL` is `https://`, or the web space redirects plain HTTP to
   HTTPS. 2.60b has no TLS and follows no redirects (<<fastdl-http>>).
   Use `http://` and switch off the redirect for the download host.
-| `WARNING: FastDL: plain-http check of ... failed (HTTP 301, redirect to https://...)` (egg)
+| `+WARNING: FastDL: plain-http check of ... failed (HTTP 301, redirect to https://...)+` (egg)
 | Same cause: the web space redirects plain HTTP. Serve the files over
   plain HTTP without the redirect, then restart.
 |===
@@ -1278,31 +1296,27 @@ Four smoke tests, in order. If all four pass, you have a working
 
 . **Boot banner.** Watch the server console at startup. The game module
   prints a framed banner once per map load, from `G_InitGame`. On a
-  v0.9.0 server with the default configuration it reads:
+  v0.25.0 server with the default configuration it reads:
+// Banner text as printed by vanguard-mod v0.25.0
+// (src/game/ext/g_vg_ext_null.c, VG_Ext_PrintStartupBanner).
 +
-// Banner text as printed by vanguard (G_InitGame; colour codes removed).
 [source]
 ----
 ========================================================
-  VANGUARDMOD v0.9.0
+  VANGUARDMOD v0.25.0
 --------------------------------------------------------
-  Info:         https://vanguardmod.com
-  Mode:         cup-orthodox
-  Build mode:   community
+  Info: https://vanguardmod.com
+  Mode: cup
 ========================================================
 ----
 +
-Since v0.10.0 the banner ends with one more line,
-`Ban list:`, for example `Ban list:     serial 1042 (311 entries)`: the
-signed global ban list that every server enforces
-(<<global-banlist>>). On the very first start it reads `not loaded` until
-a signed list file is loaded.
-+
 The version after `VANGUARDMOD` is the build version taken from the git
-tag (`v0.9.0` above is an example). `Mode:` shows `cup-orthodox` when
-<<cvar.vg_fun>> is `0` and `fun-public` when it is `1`. The banner is
-printed with {et-name-abbr} colour codes; a plain-text log shows them as
-raw `^` sequences (for example `^8VANGUARD^7MOD`).
+tag (`v0.25.0` above is an example). `Mode:` shows `cup` when
+<<cvar.vg_fun>> is `0` and `fun` when it is `1`. The banner is plain
+text without colour codes, so log files and panel consoles show it as
+written. (Mod v0.24.x printed no banner on plain servers; older versions
+printed a larger one with colour codes.) The state of the global ban list
+is shown by <<cmd.vg_banlist_status>> (<<global-banlist>>).
 +
 Directly after the banner, each {vg-name} subsystem confirms its
 start-up state (values shown for a default configuration):
@@ -1341,21 +1355,19 @@ The reply is the `VG_FUN STATE` block described in <<cmd.vg_status>>. It
 confirms that rcon works and shows whether the server runs in Cup Mode
 or Fun Mode.
 
-. **Multi-region hitbox is live.** Enable the diagnostic stream
-  (<<cvar.vanguard_hitbox_debug>>), hit another player (a bot is fine)
-  with a bullet weapon, and watch the server console:
+// Mod v0.25.0 removed the VG_DIAG hit diagnostics (dev functions), so
+// this step checks the switch instead of the diagnostic stream.
+. **Multi-region hitbox is on.** Ask the server for the switch:
 +
 [source,console]
 ----
-] /rcon vanguard_hitbox_debug 1
+] /rcon vanguard_hitbox_mode
 ----
 +
-A `VG_DIAG: mdx_hit_test -> ...` line per damaging hit confirms the
-multi-region capsule subsystem is active (see <<multiregion-diagnostics>>
-for the format). The `VG_DIAG` lines are console output, not
-<<cvar.g_log>> output: read them on the server's standard output or in
-`etconsole.log` when the engine cvar `logfile` is set. Switch the cvar
-back to `0` after the test — the per-hit stream is verbose.
+The reply shows the value `1` (the default): the multi-region capsules
+decide the body region of every bullet hit (<<multiregion-hitbox>>).
+`0` means the stock {etl-name} hit detection; the cvar is latched, so a
+change applies from the next map.
 
 [[upgrading]]
 == Upgrading from a previous version
@@ -1488,6 +1500,57 @@ sorts after every old name and in version order from now on.
   shows an old version, delete the old `+vanguard_v0.*.pk3+` files from
   the `vanguard/` folder of your {etl-name} homepath; the client downloads
   the current PK3 again on the next connect.
+
+// Source: vanguard-mod v0.25.0 release notes (docs/RELEASE_NOTES.md,
+// CHANGELOG.md): what changes for operators and players besides the new
+// fun features of chapter 05. "Dev functions removed" is the owner's
+// decision for the stable build.
+[[upgrading-to-0.25.0]]
+=== Upgrading to v0.25.0
+
+Replace the files as described above; no config change is needed. What
+changes:
+
+* **Dev functions removed.** The stable build no longer has the
+  developer and diagnostic functions of earlier releases: the server
+  cvars `vanguard_dev` (dev mode), `vanguard_hitbox_debug` and
+  `vanguard_diag_dump` (the `VG_DIAG` hit diagnostics,
+  <<multiregion-diagnostics>>), the client cvars `cg_vanguardDevHitboxes`,
+  `cg_vanguardDevMultibox` and `cg_vanguardDevAlpha` and the client
+  hitbox overlay. Delete these lines from an older `server.cfg`;
+  otherwise the engine only creates an unused cvar.
+* **New game modes and fun features, all off by default:** Juggernaut
+  (<<fun-mode-juggernaut>>), Freeze Tag (<<fun-mode-freezetag>>) and
+  Blueprint (<<fun-mode-blueprint>>), with buttons in the vote menu and
+  the admin FUN panel; aim down sights (<<cvar.vg_fun_ads>>); more fire
+  support with no charge cost (<<cvar.vg_fun_nocharge_firesupport>>);
+  the `/vg_drop` self-pickup grace as a cvar
+  (<<cvar.vg_fun_drop_self_grace>>); bot freeze for tests and practice
+  (<<cvar.vg_bot_freeze>>). Cup servers are unchanged.
+* **Global ban list:** the server re-checks the list file on disk once a
+  minute and drops newly listed players without a map change; its last
+  valid copy (`banlist.good`) keeps the list enforced across restarts
+  (<<global-banlist>>). `vg_banlist_refresh` still applies a file at once.
+* **Cup configs:** `configs/vanguard6.config` and
+  `configs/vanguard_competitive.cfg` now set <<cvar.sv_wh_active>> `1`,
+  the engine's anti-wallhack (<<anti-wallhack>>).
+* **Fix, server console:** `ref referee <player>`, `ref unreferee
+  <player>` and, in a running match, `ref surrender` from the server
+  console or rcon crashed the server. The console now counts as a
+  referee: `ref referee` / `ref unreferee <name|slot>` work, the bare
+  forms print a hint, and `ref surrender` is refused with a message (a
+  surrender needs a team).
+* **Startup banner:** plain servers print the `VANGUARDMOD <version>`
+  banner again (<<verifying-the-installation>>).
+* **Players:** the scoreboard and the debriefing's SCOREBOARD tab show
+  one medal icon per skill with the medal count instead of coloured
+  letters. The `+stats` window (PLAYER STATS) is redesigned: one font,
+  section heads WEAPONS, COMBAT, RANK and SKILLS, aligned columns in
+  English and German, skills with icon, level stars, XP and medal, and
+  "Time alive" instead of "Playtime" (the share of the time in a team
+  spent alive). The debriefing chat no longer covers the AWARDS panels,
+  and the German STATISTIK tab no longer overlaps. {etl-name} clients
+  are recognised again (<<client-requirements>>).
 
 [[stats-endpoints]]
 == Stats endpoints

@@ -1,0 +1,33 @@
+// Source: vanguard-mod v0.25.0: src/game/g_cmds_ext.c (command table row,
+// not during the intermission, flood protected) and
+// src/game/g_vg_mode_blueprint.c (vg_ModeBlueprint_DropCmd).
+[[cmd.vg_bp_drop,`vg_bp_drop`]]
+=== vg_bp_drop
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Privilege     | every player
+| Source        | client console (sent to the server)
+| Since         | v0.25.0
+| Scope         | client to server; only while the game mode Blueprint runs
+|===
+
+Drops the salvage you carry as a pile at your feet, for example to hand
+it to a faster team mate. Team mates pick the pile up, enemies can steal
+it, and it disappears after a while (<<cvar.vg_mode_bp_droplife>>).
+Bindable to a key; it has a short cooldown of its own (1 second). Not
+during the intermission.
+
+[source,console]
+----
+] bind g vg_bp_drop
+----
+
+More in <<fun-mode-blueprint-salvage>>.
+
+[[vg_bp_drop-see-also]]
+==== See also
+
+* <<fun-mode-blueprint>>
+* <<cmd.vg_bp_place>>
+* <<cvar.vg_mode_bp_droplife>>

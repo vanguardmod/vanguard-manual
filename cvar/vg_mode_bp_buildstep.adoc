@@ -1,0 +1,39 @@
+// Source: vanguard-mod v0.25.0, game mode Blueprint: src/game/bg_vg_blueprint.c
+// (settings table: name, default, clamp; registered CVAR_ARCHIVE through
+// the fun registry). Text from the settings table in <<fun-mode-blueprint-settings>>;
+// keep the two in sync.
+[[cvar.vg_mode_bp_buildstep,`vg_mode_bp_buildstep`]]
+=== vg_mode_bp_buildstep
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default     | `2`
+| Type        | int
+| Flags       | `CVAR_ARCHIVE`
+| Origin      | {vg-name}
+| In cup mode | ignored; no game mode runs while <<cvar.vg_fun>> is `0`
+| Range       | `0` – `60` (clamped)
+| Since       | v0.25.0
+| Scope       | server
+|===
+
+Extra seconds per further stage. Used only while the game mode Blueprint runs (<<cvar.vg_mode>> `blueprint`).
+
+A map can set this value (<<fun-mode-map-settings>>).
+
+More in <<fun-mode-blueprint>>; all settings in <<fun-mode-blueprint-settings>>.
+
+[[vg_mode_bp_buildstep-example]]
+==== Example
+
+[source,console]
+----
+set vg_mode_bp_buildstep 2
+----
+
+[[vg_mode_bp_buildstep-see-also]]
+==== See also
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_bp_buildtime>>
+* <<cvar.vg_mode_bp_buildstack>>

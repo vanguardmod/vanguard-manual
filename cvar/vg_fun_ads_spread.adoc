@@ -1,0 +1,36 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fun mode: aim down sights" / "Settings".
+[[cvar.vg_fun_ads_spread,`vg_fun_ads_spread`]]
+=== vg_fun_ads_spread
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0.6`
+| Type          | float
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | ignored; the feature is off while <<cvar.vg_fun>> is `0`
+| Range         | `0.1` – `1.0` (clamped)
+| Since         | v0.25.0
+| Scope         | server; a map can set it (<<fun-mode-map-settings>>)
+|===
+
+Bullet spread at full aim, as a factor of the same shot from the hip: `0.6` *(default)* = 40 % less spread, `0.1` = almost none, `1.0` = no accuracy bonus. It is applied after every stock modifier (in the air, skill, a crouched MG), so it always means "this much of the hip shot". While the sights come up the factor moves from `1.0` to this value, so the bonus needs the full <<cvar.vg_fun_ads_time>>. The server applies it when the shot is fired.
+
+Only counts while <<cvar.vg_fun_ads>> is `1`. More in <<fun-mode-ads>>.
+
+[[vg_fun_ads_spread-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun_ads_spread 0.4
+----
+
+[[vg_fun_ads_spread-see-also]]
+==== See also
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-settings>>

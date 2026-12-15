@@ -1,0 +1,25 @@
+// Source: vanguard-mod v0.25.0: src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE) and src/cgame/cg_vg_freezetag.c (behaviour).
+[[cvar.cg_vgFtHud,`cg_vgFtHud`]]
+=== cg_vgFtHud
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `7`
+| Type          | int (bit mask)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (client game module)
+| Since         | v0.25.0
+| Scope         | client
+|===
+
+The player's own switch for the parts of the Freeze Tag HUD, a bit mask: `1` the thaw bar, `2` the frost veil and its text while frozen, `4` the team line (Axis 4/6 standing). `7` *(default)* shows everything, `0` nothing. Only while the game mode Freeze Tag runs; elsewhere this cvar does nothing.
+
+More in <<fun-mode-freezetag>>.
+
+[[cg_vgFtHud-see-also]]
+==== See also
+
+* <<cvar.cg_vgFtCam>>
+* <<cvar.vg_mode_ft_markers>>
+* <<cvar.vg_mode_ft_tint>>

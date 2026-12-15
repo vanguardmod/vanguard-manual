@@ -1,0 +1,30 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+[[cvar.cg_vgAdsOnAlt,`cg_vgAdsOnAlt`]]
+=== cg_vgAdsOnAlt
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `1`
+| Type          | bool (`0` or `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (client game module)
+| Since         | v0.25.0
+| Scope         | client
+|===
+
+`1` *(default)*: the stock Alt Weapon key ("Switch to Alternate", `weapalt`, the right mouse button in both stock layouts) also aims down the sights, on weapons *without an alt function you can use*: the SMGs, the pistols of every class but the covert ops, a Kar98 / Carbine without a loaded rifle grenade. Where the weapon has a usable alt function the key stays stock: scope, rifle grenade, silencer, MG bipod; the knife throw and the binoculars are never touched. On servers without aim down sights and on cup servers the key is always stock. `0`: the key stays fully stock; only a `+vg_ads` key aims. In the menu: *Options → Controls → VANGUARDMOD → Aim: Also on Alt Weapon Key*.
+
+With `cg_weapaltReloads 1` the key used to reload weapons without an alt function; on a server with aim down sights it aims there instead. Reload with the reload key, or set this cvar to `0`.
+
+Only counts on a server that runs <<cvar.vg_fun_ads>>; on every other server, and on every cup server, this cvar does nothing. More in <<fun-mode-ads>>.
+
+[[cg_vgAdsOnAlt-see-also]]
+==== See also
+
+* <<cvar.cg_vgAdsToggle>>
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-keys>>

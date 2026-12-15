@@ -1,0 +1,49 @@
+// Source: vanguard-mod v0.25.0, src/game/g_vg_fun_insanity.c
+// (registration CVAR_ARCHIVE default 30; vg_FS_Clamp; vg_FunC_FireSupport:
+// only for callers covered by no charge cost, not while the entity guard is
+// low), src/game/bg_vg_funwar.c (vg_FS_Parse, vg_FS_Step: raise only),
+// src/game/g_weapon.c (G_VG_FunFireSupport), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fire support with no charge cost".
+[[cvar.vg_fun_nocharge_firesupport,`vg_fun_nocharge_firesupport`]]
+=== vg_fun_nocharge_firesupport
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `30`
+| Type          | integer (strikes per team and minute)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | ignored; a cup server always uses the stock budget
+| Range         | `-1` – `600` (clamped; below `-1` counts as `-1`)
+| Since         | v0.25.0
+| Scope         | server; a map can set it (<<fun-mode-map-settings>>)
+|===
+
+The team budget for airstrikes and artillery while <<cvar.vg_fun_nocharge>> is on. With no charge cost the field op's charge bar no longer limits strikes, so the stock team budget is the only limit left and runs dry within seconds.
+
+* `0` – the stock budget (`team_maxAirstrikes` / `team_maxArtillery`, or the stock formula with `g_heavyWeaponRestriction`)
+* `30` *(default)* – at least 30 airstrikes and 30 artillery strikes per team and minute
+* `1` – `600` – at least that many of each
+* `-1` – no limit
+
+It never lowers the budget: a server whose stock rule allows more, or has no limit, keeps that. It counts only for a caller whose charge bar is covered by no charge cost (his class in <<cvar.vg_fun_nocharge_classes>>), and the stock budget applies again while fewer than <<cvar.vg_fun_nocharge_reserve>> entity slots are free. Admins set it with `!insanity firesupport <default|1-600|nolimit>` or the FIRE SUPPORT buttons of the admin FUN page.
+
+More in <<fun-mode-no-charge-firesupport>>.
+
+[[vg_fun_nocharge_firesupport-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_nocharge 1
+set vg_fun_nocharge_firesupport 60
+----
+
+[[vg_fun_nocharge_firesupport-see-also]]
+==== See also
+
+* <<fun-mode-no-charge-firesupport>>
+* <<cvar.vg_fun_nocharge>>
+* <<cvar.vg_fun_nocharge_reserve>>
+* <<fun-mode-war-insanity>>

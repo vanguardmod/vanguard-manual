@@ -19,8 +19,9 @@ Mod hört auf zu zeichnen, wenn weniger als 64 freie Entity-Slots übrig
 sind.
 
 Das ist die Box der *Engine*, nicht die Multi-Region-Kapseln von
-{vg-name}. Für den Kapsel-Treffertest verwende <<cvar.vanguard_hitbox_debug>>
-und die in <<multiregion-diagnostics>> beschriebene Ausgabe `VG_DIAG:`.
+{vg-name}. Zum Kapselmodell siehe <<multiregion-hitbox>> (seine
+Trefferdiagnose war eine Entwicklerfunktion und ist seit Mod v0.25.0
+weg, <<multiregion-diagnostics>>).
 Bei einem Spieler ist die AABB weiterhin das, was Splash-Schaden und der
 erste, grobe Trace treffen; die Kapseln entscheiden die Körperzone erst,
 nachdem diese Box getroffen wurde.
@@ -61,5 +62,5 @@ set g_debugHitboxes 3
 [[_see_also_100]]
 ==== Siehe auch
 
-* <<cvar.vanguard_hitbox_debug>>
+* <<cvar.vanguard_hitbox_strict>>
 * <<multiregion-hitbox>>

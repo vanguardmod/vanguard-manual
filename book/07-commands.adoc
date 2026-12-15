@@ -53,6 +53,10 @@ include::../cmd/vg_banlist_refresh.adoc[]
 
 include::../cmd/vg_banlist_status.adoc[]
 
+include::../cmd/vg_bp_drop.adoc[]
+
+include::../cmd/vg_bp_place.adoc[]
+
 include::../cmd/vg_dogtags.adoc[]
 
 include::../cmd/vg_drop.adoc[]

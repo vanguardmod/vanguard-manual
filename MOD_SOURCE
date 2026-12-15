@@ -1,0 +1,35 @@
+# Mod source that Appendix B (the generated reference) is built from.
+#
+# Read by `make reference` (tools/mod_source.py) and therefore by ci.yml
+# and release.yml. The first line that is neither blank nor a comment is
+# one of:
+#
+#   latest
+#       The newest PUBLISHED mod release (vanguardmod/vanguard-mod). Use this
+#       for a manual release that describes a mod release that is already
+#       out (manual-only fixes between two mod releases).
+#
+#   <mod tag> <commit sha>
+#       e.g. "v0.24.0 0123456789abcdef0123456789abcdef01234567".
+#       Appendix B is built from exactly that mod commit (40 hex digits,
+#       normally the mod's main branch once the release is feature
+#       complete) and labelled as mod release <mod tag>, which does not
+#       have to exist yet. Use this for the manual that ships INSIDE the
+#       next mod release.
+#
+# WHY this file exists: the mod release ZIP carries this manual's PDFs
+# (vanguard-mod docs/MANUAL_VERSION), so the manual has to be released BEFORE
+# the mod tag. With "latest" its Appendix B would describe the previous
+# mod release, and refreshing it afterwards would make the PDFs in the
+# mod ZIP and the PDFs on the docs release differ. Pinning the upcoming
+# mod source here builds the right Appendix B once, at docs release time;
+# those PDFs are canonical and never replaced (see web-bundle.yml).
+# The mod's packaging job (vanguard-mod scripts/ci/fetch-manual.sh) checks the
+# release asset vanguardmod-manual-<tag>-reference.json against the tagged
+# source and refuses a final mod release whose manual was built from other
+# mod sources or for another mod tag.
+#
+# A pin may stay after its mod release is out: it then still describes
+# that released mod, so manual-only releases in between need no change.
+# Update it in the release-prep of the manual for the NEXT mod release.
+v0.25.0 9b5d09fbe35d9a3be7c33026580541d9caf6c02b

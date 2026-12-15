@@ -1,0 +1,50 @@
+// Source: vanguard-mod v0.25.0, src/game/g_vg_fun_insanity.c
+// (registration CVAR_ARCHIVE default 30; vg_FS_Clamp; vg_FunC_FireSupport:
+// only for callers covered by no charge cost, not while the entity guard is
+// low), src/game/bg_vg_funwar.c (vg_FS_Parse, vg_FS_Step: raise only),
+// src/game/g_weapon.c (G_VG_FunFireSupport), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fire support with no charge cost".
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_nocharge_firesupport,`vg_fun_nocharge_firesupport`]]
+=== vg_fun_nocharge_firesupport
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `30`
+| Typ           | Ganzzahl (Schläge pro Team und Minute)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | ignoriert; ein Cup-Server nutzt immer das normale Budget
+| Wertebereich  | `-1` – `600` (begrenzt; unter `-1` zählt als `-1`)
+| Seit          | v0.25.0
+| Bereich       | Server; eine Map kann ihn setzen (<<fun-mode-map-settings>>)
+|===
+
+Das Team-Budget für Luftschläge und Artillerie, solange <<cvar.vg_fun_nocharge>> an ist. Ohne Ladekosten begrenzt der Ladebalken des Field Ops die Schläge nicht mehr, das normale Team-Budget ist die einzige Grenze und ist in Sekunden leer.
+
+* `0` – das normale Budget (`team_maxAirstrikes` / `team_maxArtillery` oder die normale Formel mit `g_heavyWeaponRestriction`)
+* `30` *(Standard)* – mindestens 30 Luftschläge und 30 Artillerieschläge pro Team und Minute
+* `1` – `600` – mindestens so viele von beidem
+* `-1` – keine Grenze
+
+Es senkt das Budget nie: Ein Server, dessen normale Regel mehr erlaubt oder keine Grenze hat, behält das. Es zählt nur für einen Anfordernden, dessen Ladebalken von „Keine Ladekosten“ abgedeckt ist (seine Klasse in <<cvar.vg_fun_nocharge_classes>>), und solange weniger als <<cvar.vg_fun_nocharge_reserve>> Entity-Plätze frei sind, gilt wieder das normale Budget. Admins setzen es mit `!insanity firesupport <default|1-600|nolimit>` oder den Knöpfen unter FEUERUNTERSTÜTZUNG auf der Spaß-Seite des Admin-Menüs.
+
+Mehr dazu in <<fun-mode-no-charge-firesupport>>.
+
+[[vg_fun_nocharge_firesupport-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_nocharge 1
+set vg_fun_nocharge_firesupport 60
+----
+
+[[vg_fun_nocharge_firesupport-see-also]]
+==== Siehe auch
+
+* <<fun-mode-no-charge-firesupport>>
+* <<cvar.vg_fun_nocharge>>
+* <<cvar.vg_fun_nocharge_reserve>>
+* <<fun-mode-war-insanity>>

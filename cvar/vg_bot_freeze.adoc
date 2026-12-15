@@ -1,0 +1,47 @@
+// Source: vanguard-mod v0.25.0, src/game/g_cvars.c (vg_bot_freeze: default
+// 0, flags 0 = not archived, no trackChange), src/game/g_vg_botfreeze.c
+// (usercmd filter, clamp write-back, announcement, VG_BotFreeze log line),
+// src/game/g_vg_botfreeze_core.h (bits), src/game/g_vg_admin_core.c
+// (!bot freeze words); docs/ADMIN.md "Bot freeze".
+[[cvar.vg_bot_freeze,`vg_bot_freeze`]]
+=== vg_bot_freeze
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0` (off)
+| Type          | int (bitmask)
+| Flags         | none (not archived)
+| Origin        | {vg-name} (admin system)
+| In cup mode   | works the same in Cup and Fun Mode
+| Range         | `0` – `7` (clamped and written back)
+| Since         | v0.25.0
+| Scope         | server
+|===
+
+Freezes the bots, as targets for aim, weapon and hit tests. Add the bits; `0` = off:
+
+* `1` – no movement: no walking, jumping, crouching, prone, sprinting or leaning; a prone bot stands up, a bot on a mounted gun gets off it
+* `2` – hold fire: no shooting, throwing, planting or reloading; a shot already on its way is cancelled
+* `4` – no turning: every bot keeps the view it had when the freeze began (a respawned bot: its spawn view)
+
+`3` = standing targets (they still turn), `7` = statues. Humans are never affected. Frozen bots still take damage, die and respawn frozen; Omni-bot keeps running, so `0` gives normal play back at once. Every change is announced to all players and written to the server log (`VG_BotFreeze: ...`).
+
+Not archived on purpose: a server restart switches it off, so a forgotten test switch does not survive into the next match. A map change keeps it. Admins with the `bot` permission switch it with `!bot freeze` or the BOT FREEZE page of the admin menu.
+
+More in <<admin-bot-freeze>>.
+
+[[vg_bot_freeze-example]]
+==== Example
+
+[source,console]
+----
+rcon set vg_bot_freeze 3
+rcon set vg_bot_freeze 0
+----
+
+[[vg_bot_freeze-see-also]]
+==== See also
+
+* <<admin-bot-freeze>>
+* <<admin-bot-freeze-page>>
+* <<admin-bot-control>>

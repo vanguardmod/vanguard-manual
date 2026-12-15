@@ -1,0 +1,32 @@
+// German counterpart of cmd/<same name>; keep the ids equal.
+[[cmd.vg_bp_drop,`vg_bp_drop`]]
+=== vg_bp_drop
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Recht         | jeder Spieler
+| Quelle        | Client-Konsole (an den Server gesendet)
+| Seit          | v0.25.0
+| Bereich       | Client an Server; nur während der Spielmodus Blueprint läuft
+|===
+
+Lässt den Schrott, den du trägst, als Haufen an deinen Füßen
+fallen, zum Beispiel um ihn einem schnelleren Teamkameraden zu geben.
+Teamkameraden heben den Haufen auf, Gegner können ihn stehlen, und er
+verschwindet nach einer Weile (<<cvar.vg_mode_bp_droplife>>). Auf eine
+Taste legbar; der Befehl hat eine eigene kurze Wartezeit (1 Sekunde).
+Nicht während der Intermission.
+
+[source,console]
+----
+] bind g vg_bp_drop
+----
+
+Mehr dazu in <<fun-mode-blueprint-salvage>>.
+
+[[vg_bp_drop-see-also]]
+==== Siehe auch
+
+* <<fun-mode-blueprint>>
+* <<cmd.vg_bp_place>>
+* <<cvar.vg_mode_bp_droplife>>

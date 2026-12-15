@@ -1,0 +1,38 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_mode,`vg_mode`]]
+=== vg_mode
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `""`
+| Typ          | string
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; kein Spielmodus läuft, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | ein Modusname (unten), `none` oder leer
+| Seit         | v0.18.0
+| Bereich      | Server
+|===
+
+Der Spielmodus eines Fun-Servers. Ein Spielmodus ersetzt, wie die Map gewonnen wird; es läuft immer nur einer. Die eingebauten Namen sind `hns` (Verstecken, <<fun-mode-hns>>), `gungame`, `zombie`, `trickjump`, `lms` (Last Man Standing), `duel` (1-gegen-1-Duell), `oitc` (One in the Chamber) und seit Mod v0.25.0 `juggernaut` (<<fun-mode-juggernaut>>), `freezetag` (<<fun-mode-freezetag>>) und `blueprint` (<<fun-mode-blueprint>>); ein Server kann in Lua geschriebene Modi dazunehmen. `none` (auch `off`, `0`, `normal`) ist das normale Spiel. Leer (Standard) heißt, es wurde kein Modus gewählt, und der alte Schalter <<cvar.vg_fun_hns>> entscheidet wie bisher.
+
+Ein unbekannter Name spielt das normale Spiel und schreibt eine Warnung mit der Liste der bekannten Modi ins Server-Log.
+
+Andere Wege, einen Modus zu wählen: `!mode <Name>` (Recht `mode`, <<privileges>>) oder die Reihe SPIELMODUS des FUN-Panels im Admin-Menü (<<admin-fun-panel>>), eine Abstimmung (`/callvote mode <Name>`, *ESC → ABSTIMMEN → SONSTIGES → SPIELMODUS*; erlaubt mit `vg_vote_allow_mode`, beschränkt mit `vg_vote_modes`) und eine Map-Einstellung, die für diese Map vor dieser Cvar gilt (<<fun-mode-map-settings>>).
+
+[[vg_mode-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_mode freezetag
+----
+
+[[vg_mode-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_hns>>
+* <<cvar.vg_mode_jug_weapon>>
+* <<cvar.vg_mode_ft_rounds>>
+* <<cvar.vg_mode_bp_rounds>>

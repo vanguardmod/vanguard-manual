@@ -33,3 +33,4 @@ set vg_fun_nocharge_reserve 256
 
 * <<fun-mode-no-charge>>
 * <<cvar.vg_fun>>
+* <<cvar.vg_fun_nocharge_firesupport>>

@@ -52,13 +52,21 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Resolved manual version: ${VERSION}"
 
-      # Appendix B: cvar/command tables generated from the latest published
-      # mod release (see tools/gen_reference.py). Must run before the PDF,
-      # HTML and web targets, which pick the generated file up when present.
-      - name: Generate reference from the latest mod release
+      # Appendix B: cvar/command tables generated from the mod source pinned
+      # in MOD_SOURCE ("latest" published mod release, or "<mod tag> <sha>"
+      # for the manual that ships inside the next mod release; see
+      # tools/gen_reference.py, tools/mod_source.py). Must run before the
+      # PDF, HTML and web targets, which pick the generated file up when
+      # present. The PDFs built here are the canonical ones: the mod release
+      # ZIP bundles exactly these files and web-bundle.yml never replaces
+      # them, so they are built once, from the right mod source.
+      - name: Generate reference from the pinned mod source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: make reference REF_FLAGS=--github-annotations
+        run: |
+          set -euo pipefail
+          make reference REF_FLAGS=--github-annotations
+          python3 -c 'import json; d = json.load(open("build/generated/reference.json")); print("### Appendix B: mod %s (commit %s)" % (d["mod_ref"], d["commit"]))' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build PDF
         run: make pdf VERSION=${{ steps.ver.outputs.version }}

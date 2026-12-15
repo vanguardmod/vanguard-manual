@@ -34,4 +34,3 @@ servers. Not saved, so it is `0` again after a restart.
 ==== See also
 
 * <<multiregion-hitbox>>
-* <<cvar.vanguard_hitbox_debug>>

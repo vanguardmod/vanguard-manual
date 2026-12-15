@@ -1,0 +1,42 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry; off in Trickjump; bots filtered),
+// src/game/g_vg_funmap_core.c (map whitelist); docs/VG_FUN_MODE.md
+// "Fun mode: aim down sights" / "Settings".
+[[cvar.vg_fun_ads,`vg_fun_ads`]]
+=== vg_fun_ads
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0` (off)
+| Type          | int (0/1)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | ignored; the feature is off while <<cvar.vg_fun>> is `0`
+| Range         | `0` – `1` (clamped)
+| Since         | v0.25.0
+| Scope         | server; a map can set it (<<fun-mode-map-settings>>)
+|===
+
+`1`: players can aim down the sights of their weapon with the Alt Weapon key or a `+vg_ads` key: the weapon comes up to the eye, the view zooms in a little, the bullet spread drops and the player walks slower and cannot sprint. Which weapons aim is <<cvar.vg_fun_ads_weapons>>; how strong the effect is, <<cvar.vg_fun_ads_spread>>, <<cvar.vg_fun_ads_speed>>, <<cvar.vg_fun_ads_zoom>> and <<cvar.vg_fun_ads_time>>.
+
+Off while the game mode Trickjump runs (the value is kept and counts again afterwards). Bots never aim down sights. `!insanity ads` and the AIM DOWN SIGHTS button of the admin FUN page switch it.
+
+More in <<fun-mode-ads>>.
+
+[[vg_fun_ads-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_ads 1
+----
+
+[[vg_fun_ads-see-also]]
+==== See also
+
+* <<fun-mode-ads>>
+* <<cvar.vg_fun_ads_weapons>>
+* <<cvar.cg_vgAdsOnAlt>>
+* <<fun-mode-war-insanity>>

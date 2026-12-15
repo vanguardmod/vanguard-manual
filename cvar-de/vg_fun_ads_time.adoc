@@ -1,0 +1,37 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fun mode: aim down sights" / "Settings".
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_ads_time,`vg_fun_ads_time`]]
+=== vg_fun_ads_time
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `200`
+| Typ           | Ganzzahl (ms)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | ignoriert; solange <<cvar.vg_fun>> `0` ist, ist die Funktion aus
+| Wertebereich  | `0` – `1000` (begrenzt)
+| Seit          | v0.25.0
+| Bereich       | Server; eine Map kann ihn setzen (<<fun-mode-map-settings>>)
+|===
+
+Millisekunden, bis die Visierung oben ist, und ebenso lange wieder nach unten: `200` *(Standard)* ist schnell genug, um nicht träge zu wirken, und langsam genug, dass Antippen vor jedem Schuss den Bonus kostet. Streuung, Tempo und Zoom folgen der Visierung, sie erreichen ihren vollen Wert also erst am Ende. `0` = sofort.
+
+Zählt nur, solange <<cvar.vg_fun_ads>> `1` ist. Mehr dazu in <<fun-mode-ads>>.
+
+[[vg_fun_ads_time-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun_ads_time 300
+----
+
+[[vg_fun_ads_time-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-settings>>

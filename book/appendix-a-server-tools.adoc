@@ -395,10 +395,9 @@ speed and gravity) and change only what differs:
 
 | `scrim`
 | Practice and scrims: `sv_fps 40`, 16 slots, friendly fire on, no
-  warmup (fast restarts), no class limits, `vanguard_netcode_profile cup`,
-  and diagnostics on: <<cvar.vanguard_hitbox_debug,`vanguard_hitbox_debug 1`>>
-  and <<cvar.vanguard_dev,`vanguard_dev 1`>>, so players can capture
-  `VG_DIAG` output during practice. Not meant for matches that count.
+  warmup (fast restarts), no class limits, `vanguard_netcode_profile cup`.
+  Not meant for matches that count. (Up to mod v0.24.1 it also switched
+  the hit diagnostics and the dev mode on; mod v0.25.0 removed both.)
 |===
 
 The profiles are YAML files and you can add your own, for example a

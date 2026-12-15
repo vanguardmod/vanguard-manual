@@ -1,0 +1,40 @@
+// Source: vanguard-mod v0.25.0, src/game/g_vg_fun_a.c (vg_FunA_RegisterCvars:
+// CVAR_ARCHIVE default 3000; vg_FunA_Refresh clamp 0..60000),
+// src/game/g_vg_fun_drop.c (touch rule: own grenade / clip drops only,
+// +activate always works, 0 skips the rule), src/game/g_vg_funmap_core.c
+// (map whitelist); docs/VG_FUN_MODE.md "Drop and give items".
+[[cvar.vg_fun_drop_self_grace,`vg_fun_drop_self_grace`]]
+=== vg_fun_drop_self_grace
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default     | `3000`
+| Type        | integer (ms)
+| Flags       | `CVAR_ARCHIVE`
+| Origin      | {vg-name}
+| In cup mode | ignored; the feature is off while <<cvar.vg_fun>> is `0`
+| Range       | `0` – `60000` (clamped)
+| Since       | v0.25.0
+| Scope       | server; a map can set it (<<fun-mode-map-settings>>)
+|===
+
+How long the dropper cannot take his own `/vg_drop` grenade or clip back just by touching it. With `cg_autoactivate 1` (the stock default) the item would otherwise land straight back in his pockets while he steps away. `3000` *(default)* gives him 3 seconds; `0` switches the grace off, so a touch hands it straight back.
+
+During the grace he can still take it back on purpose with `+activate`, and his teammates can pick it up at once. Dropped weapons are not affected: they keep the stock rule and always need `+activate`. Before v0.25.0 the grace was a fixed 3000 ms.
+
+More in <<fun-mode-drop>>.
+
+[[vg_fun_drop_self_grace-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun_drop_self_grace 1000
+----
+
+[[vg_fun_drop_self_grace-see-also]]
+==== See also
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_drop>>
+* <<cmd.vg_drop>>
