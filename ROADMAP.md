@@ -45,7 +45,12 @@ The mod stays at v0.x (alpha) until the public release.
 
 ## Released
 
-### Mod ([vanguard](https://github.com/vanguardmod/vanguard-mod))
+The GitHub Releases of the public repositories start with mod v0.24.1,
+manual v0.22.2, config-builder v0.22.1 and stats-shipper v0.2.0; older
+versions are listed for history (details in the release notes and
+changelogs).
+
+### Mod ([vanguard-mod](https://github.com/vanguardmod/vanguard-mod))
 
 Full notes per version: [`docs/RELEASE_NOTES.md`](https://github.com/vanguardmod/vanguard-mod/blob/main/docs/RELEASE_NOTES.md)
 and the [GitHub Releases](https://github.com/vanguardmod/vanguard-mod/releases).
@@ -53,54 +58,59 @@ and the [GitHub Releases](https://github.com/vanguardmod/vanguard-mod/releases).
 | Version | Date | Content |
 |---|---|---|
 | [v0.25.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.0) | 2026-12-15 | Game modes Juggernaut, Freeze Tag and Blueprint (vote page and admin FUN buttons), aim down sights (`vg_fun_ads`, also on the Alt Weapon key), bot freeze (`vg_bot_freeze`, `!bot freeze`, BOT FREEZE page), more fire support with no charge cost, `vg_fun_drop_self_grace`, medal icons and a new `+stats` window, startup banner, ET: Legacy clients recognised again, ban list re-checked every 60 s, cup configs with `sv_wh_active 1`, fix for `ref referee` from the server console; dev functions removed |
-| v0.18.0 – v0.24.1 | 2026-12-07 – 2026-12-10 | New menus and the game-mode framework (Gun Game, Zombie, Trickjump, Last Man Standing, 1v1 Duel, One in the Chamber, Lua modes), configurable in-game chat, IPv6 players, pause cooldown, 6on6 config, knife round, map veto and fun movement; details in the release notes |
-| [v0.17.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.17.0) | 2026-12-06 | New main menu "server hub": quick-join cards for the official FUN, CUP and INSANITY servers with live map / players / ping, news from the changelog, Discord and status boxes, UPDATE AVAILABLE badge, German buttons; trip mines are armed with the pliers like a landmine (`vg_fun_tripmines_pliers`, default 1) |
-| [v0.16.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.16.0) | 2026-12-06 | Hide 'n Seek fun mode (`vg_fun_hns`, `!hns`), rotating server banners (`!banner`, BANNERS page) and the in-game level editor (`!level`, LEVELS page), trip mines for engineers only on the landmine key 7 with the limbo tag and HUD count, the trip mine models (wall and hand) with the wire leaving from the igniter, zero-padded pk3 names (`vanguard_v000.016.000.pk3`), Discord link `vanguardmod.com/discord`; Pterodactyl needs egg v1.3.0 |
-| [v0.15.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.15.0) | 2026-12-06 | Key bindings page (Controls > VANGUARDMOD), XP save, prestige, skill rating and Lua in the release builds (own database `vg_progress.db`), dog tags in the scoreboard, +stats and the Soul Collector award, trip mines, `VG_Player` / `VG_Match` lines in games.log for stats tools, translated `!insanity` / `!war` messages |
-| [v0.14.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.14.0) | 2026-12-06 | Own artwork by wahke (dog tag models with a brighter allied tag, clip models, poison vignette), eleven more weapon wars, missile / mortar / killer cams, `!war` / `!insanity`, Venom rotary gun (once its assets are installed), `!bot` and the BOTS panel |
-| [v0.13.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.13.1) | 2026-12-06 | ESC menu and admin menu fixes (ADMIN entry clickable, full logo, wrapped results, bots no longer movable to the spectators) |
-| [v0.13.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.13.0) | 2026-12-06 | Fun-mode feature groups: items and classes, explosives and projectiles, sprees and insanity switches, play dead, poison syringes, dog tags; admin fun commands and the FUN panel |
-| [v0.12.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.12.0) | 2026-12-05 | Console-free admin panel, ESC menu ADMIN entry, hitbox accuracy |
-| [v0.11.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.11.1) | 2026-12-05 | Admin menu fixes |
-| [v0.11.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.11.0) | 2026-12-05 | Admin menu, German language, map-defined fun settings |
-| [v0.10.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.10.0) | 2026-12-05 | Fun-mode feature pack, admin system, global ban list |
-| [v0.9.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.9.0) | 2026-12-05 | Throwing knives |
-| [v0.8.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.8.1) | 2026-12-04 | Cup cvar rules, banner |
-| [v0.8.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.8.0) | 2026-12-04 | Builds for every platform |
-| [v0.7.4](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.7.4) | 2026-12-04 | Double-jump fixed, tunable fall damage, fast reload |
+| [v0.24.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.24.1) | 2026-12-09 | Bugfix release for v0.24.0: the German map veto panel and the veto / knife round messages name both teams correctly |
+| v0.18.0 – v0.24.0 | 2026-12-07 – 2026-12-09 | New menus and the game-mode framework (Gun Game, Zombie, Trickjump, Last Man Standing, 1v1 Duel, One in the Chamber, Lua modes), configurable in-game chat, IPv6 players, pause cooldown, 6on6 config, knife round, map veto and fun movement; details in the release notes |
+| v0.17.0 | 2026-12-06 | New main menu "server hub": quick-join cards for the official FUN, CUP and INSANITY servers with live map / players / ping, news from the changelog, Discord and status boxes, UPDATE AVAILABLE badge, German buttons; trip mines are armed with the pliers like a landmine (`vg_fun_tripmines_pliers`, default 1) |
+| v0.16.0 | 2026-12-06 | Hide 'n Seek fun mode (`vg_fun_hns`, `!hns`), rotating server banners (`!banner`, BANNERS page) and the in-game level editor (`!level`, LEVELS page), trip mines for engineers only on the landmine key 7 with the limbo tag and HUD count, the trip mine models (wall and hand) with the wire leaving from the igniter, zero-padded pk3 names (`vanguard_v000.016.000.pk3`), Discord link `vanguardmod.com/discord`; Pterodactyl needs egg v1.3.0 |
+| v0.15.0 | 2026-12-06 | Key bindings page (Controls > VANGUARDMOD), XP save, prestige, skill rating and Lua in the release builds (own database `vg_progress.db`), dog tags in the scoreboard, +stats and the Soul Collector award, trip mines, `VG_Player` / `VG_Match` lines in games.log for stats tools, translated `!insanity` / `!war` messages |
+| v0.14.0 | 2026-12-06 | Own artwork by wahke (dog tag models with a brighter allied tag, clip models, poison vignette), eleven more weapon wars, missile / mortar / killer cams, `!war` / `!insanity`, Venom rotary gun (once its assets are installed), `!bot` and the BOTS panel |
+| v0.13.1 | 2026-12-06 | ESC menu and admin menu fixes (ADMIN entry clickable, full logo, wrapped results, bots no longer movable to the spectators) |
+| v0.13.0 | 2026-12-06 | Fun-mode feature groups: items and classes, explosives and projectiles, sprees and insanity switches, play dead, poison syringes, dog tags; admin fun commands and the FUN panel |
+| v0.12.0 | 2026-12-05 | Console-free admin panel, ESC menu ADMIN entry, hitbox accuracy |
+| v0.11.1 | 2026-12-05 | Admin menu fixes |
+| v0.11.0 | 2026-12-05 | Admin menu, German language, map-defined fun settings |
+| v0.10.0 | 2026-12-05 | Fun-mode feature pack, admin system, global ban list |
+| v0.9.0 | 2026-12-05 | Throwing knives |
+| v0.8.1 | 2026-12-04 | Cup cvar rules, banner |
+| v0.8.0 | 2026-12-04 | Builds for every platform |
+| v0.7.4 | 2026-12-04 | Double-jump fixed, tunable fall damage, fast reload |
 | v0.1.0 – v0.7.2.3 | 2026-04 – 2026-05 | Multi-region hitbox, Cup Mode foundation, `vg_fun` foundation, fall-damage profile, double-jump, hotfixes |
 
-### Manual ([docs](https://github.com/vanguardmod/vanguard-manual))
+### Manual ([vanguard-manual](https://github.com/vanguardmod/vanguard-manual))
 
 Changes per version: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date | Content |
 |---|---|---|
 | [v0.23.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.0) | 2026-12-15 | Mod v0.25.0: Juggernaut, Freeze Tag and Blueprint (sections, cvar and command pages), aim down sights, bot freeze and the BOT FREEZE page, fire support, `/vg_drop` grace, "Upgrading to v0.25.0", ban list kept current; dev functions removed; Appendix B pinned to the mod source again (`MOD_SOURCE`) |
-| v0.14.0 – v0.22.2 | 2026-12-07 – 2026-12-10 | Mod v0.18.0 – v0.24.1; the public edition's changelog starts at the public baseline |
-| [v0.13.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.13.0) | 2026-12-06 | Mod v0.17.0: main menu server hub (chapter 2, release-build screenshots), trip mine pliers arming (chapter 5, `vg_fun_tripmines_pliers`); Appendix B from the v0.17.0 release |
-| [v0.12.1](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.12.1) | 2026-12-06 | Mod v0.16.0 as released: real trip mine model, Hide 'n Seek hider view and release GIF, current Discord link and v0.16.0 labels in the screenshots; Appendix B from the v0.16.0 tag |
-| [v0.12.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.12.0) | 2026-12-06 | Mod v0.16.0: Hide 'n Seek, server banners and the level editor, trip mines for engineers (landmine key 7, limbo tag), zero-padded pk3 names, `sv_wwwDlDisconnected 1` |
-| [v0.11.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.11.0) | 2026-12-06 | Mod v0.15.0: key bindings, XP save / prestige / skill rating and Lua scripts, dog tag stats, trip mines; match stats with the stats-shipper |
-| [v0.10.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.10.0) | 2026-12-06 | Mod v0.14.0: weapon wars, cameras, `!war` / `!insanity`, Venom, `!bot`, poison vignette, own models; Pterodactyl, FastDL and automatic updates |
-| [v0.9.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.9.0) | 2026-12-06 | Mod v0.13.0 fun features and QA fixes |
-| [v0.8.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.8.0) | 2026-12-05 | Admin panel (mod v0.12.0) |
+| [v0.22.2](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.22.2) | 2026-12-10 | Mod v0.24.1; the first public edition, built from the public source (its changelog starts here) |
+| v0.14.0 – v0.22.1 | 2026-12-07 – 2026-12-09 | Mod v0.18.0 – v0.24.0 |
+| v0.13.0 | 2026-12-06 | Mod v0.17.0: main menu server hub (chapter 2, release-build screenshots), trip mine pliers arming (chapter 5, `vg_fun_tripmines_pliers`); Appendix B from the v0.17.0 release |
+| v0.12.1 | 2026-12-06 | Mod v0.16.0 as released: real trip mine model, Hide 'n Seek hider view and release GIF, current Discord link and v0.16.0 labels in the screenshots; Appendix B from the v0.16.0 tag |
+| v0.12.0 | 2026-12-06 | Mod v0.16.0: Hide 'n Seek, server banners and the level editor, trip mines for engineers (landmine key 7, limbo tag), zero-padded pk3 names, `sv_wwwDlDisconnected 1` |
+| v0.11.0 | 2026-12-06 | Mod v0.15.0: key bindings, XP save / prestige / skill rating and Lua scripts, dog tag stats, trip mines; match stats with the stats-shipper |
+| v0.10.0 | 2026-12-06 | Mod v0.14.0: weapon wars, cameras, `!war` / `!insanity`, Venom, `!bot`, poison vignette, own models; Pterodactyl, FastDL and automatic updates |
+| v0.9.0 | 2026-12-06 | Mod v0.13.0 fun features and QA fixes |
+| v0.8.0 | 2026-12-05 | Admin panel (mod v0.12.0) |
 | v0.1.0 – v0.7.1 | 2026-12-04 – 2026-12-05 | Book in English and German, cvar and command pages, hitbox, fun mode, admin system, migration tables, website chapter |
 
-### Server tools ([server-tools](https://github.com/vanguardmod/vanguard-tools))
+### Server tools ([vanguard-tools](https://github.com/vanguardmod/vanguard-tools))
 
 Changes per version: [`config-builder/CHANGELOG.md`](https://github.com/vanguardmod/vanguard-tools/blob/main/config-builder/CHANGELOG.md).
 
 | Release | Date | Content |
 |---|---|---|
-| [config-builder v0.12.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.12.0) | 2026-12-06 | Cvar database for mod v0.16.0: Hide 'n Seek, server banners, the level editor's `leveledit` right, trip mines engineer only |
-| [config-builder v0.11.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.11.0) | 2026-12-06 | Cvar database for mod v0.15.0: trip mines, `vg_progressdb`, XP save / prestige / skill rating / Lua no longer greyed out |
-| [config-builder v0.10.2](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.10.2) | 2026-12-06 | ET colour-code preview, war / insanity rights |
-| [config-builder v0.10.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.10.0) – v0.10.1 | 2026-12-06 | Native Go program (GUI and CLI) with the cvar search; Venom and `bot` rights for mod v0.14.0 |
-| [config-builder v0.9.1](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.9.1) | 2026-12-06 | Cvar search, greyed dependent cvars |
-| [config-builder v0.9.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.9.0) | 2026-12-06 | Mod v0.13.0 fun cvars, admin fun rights |
+| [config-builder v0.22.1](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.22.1) | 2026-12-10 | Cvar database for mod v0.24.1 (no cvar changes, 685 cvars) |
+| config-builder v0.13.0 – v0.22.0 | 2026-12-06 – 2026-12-09 | Cvar databases for mod v0.17.0 – v0.24.0: game modes, chat, map veto and knife round, fun movement |
+| [stats-shipper v0.2.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/stats-shipper-v0.2.0) | 2026-12-10 | Game modes: the per-map `VG_Mode:` summary and per-mode player stats are sent with each match (mod v0.18.0+) |
+| config-builder v0.12.0 | 2026-12-06 | Cvar database for mod v0.16.0: Hide 'n Seek, server banners, the level editor's `leveledit` right, trip mines engineer only |
+| config-builder v0.11.0 | 2026-12-06 | Cvar database for mod v0.15.0: trip mines, `vg_progressdb`, XP save / prestige / skill rating / Lua no longer greyed out |
+| config-builder v0.10.2 | 2026-12-06 | ET colour-code preview, war / insanity rights |
+| config-builder v0.10.0 – v0.10.1 | 2026-12-06 | Native Go program (GUI and CLI) with the cvar search; Venom and `bot` rights for mod v0.14.0 |
+| config-builder v0.9.1 | 2026-12-06 | Cvar search, greyed dependent cvars |
+| config-builder v0.9.0 | 2026-12-06 | Mod v0.13.0 fun cvars, admin fun rights |
 | config-builder v0.4.0 – v0.8.1 | 2026-12-04 – 2026-12-05 | Release binaries for all platforms, all ETLegacy server cvars, English/German UI, admin system and levels file editor, fun-mode cvars, cup cvar rules |
-| [stats-shipper v0.1.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/stats-shipper-v0.1.0) | 2026-12-06 | Sends finished matches from `games.log` to vanguardmod.com (Linux x86_64/aarch64); systemd unit for the official servers |
+| stats-shipper v0.1.0 | 2026-12-06 | Sends finished matches from `games.log` to vanguardmod.com (Linux x86_64/aarch64); systemd unit for the official servers |
 | `vanguard-update` | merged 2026-12-04 | Server updater, in the repository; no tagged release yet |
 
 ---
@@ -114,16 +124,12 @@ The next mod release after v0.25.0 (number not fixed yet). Items are on
 
 | Item | Status | Pull requests |
 |---|---|---|
-| Screenshots of Juggernaut, Freeze Tag and Blueprint for the manual | ⏳ waiting for the shots | – |
-| Hitsounds per body region (sounds by wahke) | ⬜ backlog | – |
-| Venom rotary gun assets (models, sounds); the code is released and switches itself on once they are installed | ⏳ assets pending | – |
-
----|---|---|
-| Match stats channel: stats-shipper, `POST /api/v1/matches` on vanguardmod.com, egg `STATS_KEY` (the mod side, `VG_Player` / `VG_Match`, shipped in v0.15.0) | ✅ merged (stats-shipper v0.1.0 and egg v1.2.0 released, website on staging) | server-tools#59, website#28, pterodactyl#5, docs#112 |
+| Screenshots of Juggernaut, Freeze Tag, Blueprint, aim down sights and the BOT FREEZE page in the manual (EN + DE) | ⬜ planned, the shots are in vanguard-media | vanguard-media#9 |
+| Config builder: cvar database for mod v0.25.0 | ✅ merged, release pending | vanguard-tools#9, #12 |
 | Hitsounds per body region (sounds by wahke) | ⬜ backlog | – |
 | Venom rotary gun assets (models, sounds); the code is released and switches itself on once they are installed | ⏳ assets pending | – |
 | Trip mine sounds (wire, models and selection icon are delivered and shipped since v0.16.0; the sounds still use stock W:ET stand-ins) and the author credit for the delivered trip mine files | ⏳ assets / credit pending | – |
-| Official servers (Cup, Fun, Insanity/War): server package with XP save, prestige and skill rating profiles | ✅ merged, ⬜ not deployed yet | server-tools#50, #53–#56, #66 |
+| Official servers (Cup, Fun, Insanity/War): server package with XP save, prestige and skill rating profiles | ✅ merged, ⬜ not deployed yet; profiles for mod v0.25.0 🚧 | server-tools#50, #53–#56, #66; vanguard-tools#11 |
 | Official servers on the website home page | ✅ staging | website#21, docs#107 |
 
 ---
