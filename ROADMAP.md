@@ -1,6 +1,6 @@
 # VanguardMod Roadmap
 
-Status as of **2026-12-06** (after mod v0.17.0). This file tracks what is released, what comes
+Status as of **2026-12-15** (mod v0.25.0, manual v0.23.0). This file tracks what is released, what comes
 next and what is planned across the public `vanguardmod` repositories.
 
 <!-- How this file is kept current (why: the first version sat untouched
@@ -52,6 +52,8 @@ and the [GitHub Releases](https://github.com/vanguardmod/vanguard-mod/releases).
 
 | Version | Date | Content |
 |---|---|---|
+| [v0.25.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.0) | 2026-12-15 | Game modes Juggernaut, Freeze Tag and Blueprint (vote page and admin FUN buttons), aim down sights (`vg_fun_ads`, also on the Alt Weapon key), bot freeze (`vg_bot_freeze`, `!bot freeze`, BOT FREEZE page), more fire support with no charge cost, `vg_fun_drop_self_grace`, medal icons and a new `+stats` window, startup banner, ET: Legacy clients recognised again, ban list re-checked every 60 s, cup configs with `sv_wh_active 1`, fix for `ref referee` from the server console; dev functions removed |
+| v0.18.0 – v0.24.1 | 2026-12-07 – 2026-12-10 | New menus and the game-mode framework (Gun Game, Zombie, Trickjump, Last Man Standing, 1v1 Duel, One in the Chamber, Lua modes), configurable in-game chat, IPv6 players, pause cooldown, 6on6 config, knife round, map veto and fun movement; details in the release notes |
 | [v0.17.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.17.0) | 2026-12-06 | New main menu "server hub": quick-join cards for the official FUN, CUP and INSANITY servers with live map / players / ping, news from the changelog, Discord and status boxes, UPDATE AVAILABLE badge, German buttons; trip mines are armed with the pliers like a landmine (`vg_fun_tripmines_pliers`, default 1) |
 | [v0.16.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.16.0) | 2026-12-06 | Hide 'n Seek fun mode (`vg_fun_hns`, `!hns`), rotating server banners (`!banner`, BANNERS page) and the in-game level editor (`!level`, LEVELS page), trip mines for engineers only on the landmine key 7 with the limbo tag and HUD count, the trip mine models (wall and hand) with the wire leaving from the igniter, zero-padded pk3 names (`vanguard_v000.016.000.pk3`), Discord link `vanguardmod.com/discord`; Pterodactyl needs egg v1.3.0 |
 | [v0.15.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.15.0) | 2026-12-06 | Key bindings page (Controls > VANGUARDMOD), XP save, prestige, skill rating and Lua in the release builds (own database `vg_progress.db`), dog tags in the scoreboard, +stats and the Soul Collector award, trip mines, `VG_Player` / `VG_Match` lines in games.log for stats tools, translated `!insanity` / `!war` messages |
@@ -74,6 +76,8 @@ Changes per version: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date | Content |
 |---|---|---|
+| [v0.23.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.0) | 2026-12-15 | Mod v0.25.0: Juggernaut, Freeze Tag and Blueprint (sections, cvar and command pages), aim down sights, bot freeze and the BOT FREEZE page, fire support, `/vg_drop` grace, "Upgrading to v0.25.0", ban list kept current; dev functions removed; Appendix B pinned to the mod source again (`MOD_SOURCE`) |
+| v0.14.0 – v0.22.2 | 2026-12-07 – 2026-12-10 | Mod v0.18.0 – v0.24.1; the public edition's changelog starts at the public baseline |
 | [v0.13.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.13.0) | 2026-12-06 | Mod v0.17.0: main menu server hub (chapter 2, release-build screenshots), trip mine pliers arming (chapter 5, `vg_fun_tripmines_pliers`); Appendix B from the v0.17.0 release |
 | [v0.12.1](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.12.1) | 2026-12-06 | Mod v0.16.0 as released: real trip mine model, Hide 'n Seek hider view and release GIF, current Discord link and v0.16.0 labels in the screenshots; Appendix B from the v0.16.0 tag |
 | [v0.12.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.12.0) | 2026-12-06 | Mod v0.16.0: Hide 'n Seek, server banners and the level editor, trip mines for engineers (landmine key 7, limbo tag), zero-padded pk3 names, `sv_wwwDlDisconnected 1` |
@@ -103,14 +107,18 @@ Changes per version: [`config-builder/CHANGELOG.md`](https://github.com/vanguard
 
 ## Next release
 
-The next mod release after v0.17.0 (number not fixed yet). Items are on
+The next mod release after v0.25.0 (number not fixed yet). Items are on
 `main` (✅), in open pull requests (🚧), waiting for assets (⏳) or planned
 (⬜). Details of merged mod work: `## Unreleased` in
-[`docs/RELEASE_NOTES.md`](https://github.com/vanguardmod/vanguard-mod/blob/main/docs/RELEASE_NOTES.md)
-(empty right after v0.17.0).
+[`docs/RELEASE_NOTES.md`](https://github.com/vanguardmod/vanguard-mod/blob/main/docs/RELEASE_NOTES.md).
 
 | Item | Status | Pull requests |
 |---|---|---|
+| Screenshots of Juggernaut, Freeze Tag and Blueprint for the manual | ⏳ waiting for the shots | – |
+| Hitsounds per body region (sounds by wahke) | ⬜ backlog | – |
+| Venom rotary gun assets (models, sounds); the code is released and switches itself on once they are installed | ⏳ assets pending | – |
+
+---|---|---|
 | Match stats channel: stats-shipper, `POST /api/v1/matches` on vanguardmod.com, egg `STATS_KEY` (the mod side, `VG_Player` / `VG_Match`, shipped in v0.15.0) | ✅ merged (stats-shipper v0.1.0 and egg v1.2.0 released, website on staging) | server-tools#59, website#28, pterodactyl#5, docs#112 |
 | Hitsounds per body region (sounds by wahke) | ⬜ backlog | – |
 | Venom rotary gun assets (models, sounds); the code is released and switches itself on once they are installed | ⏳ assets pending | – |
@@ -137,7 +145,6 @@ The next mod release after v0.17.0 (number not fixed yet). Items are on
 - ⬜ Omni-bot ignores kicked and guided projectiles.
 - ⬜ The client's dynamite light and the bots assume a 30 s fuse, also when
   the fun mode changes it.
-- ⬜ The 3 s self-pickup grace after `/vg_drop` as a cvar.
 - ⬜ Bots knife in Weapon War.
 - ⬜ etlded crashes with `logfile 2`.
 - ⬜ BOTS panel fields refresh only when the panel is reopened.
@@ -154,9 +161,6 @@ The next mod release after v0.17.0 (number not fixed yet). Items are on
   works around it with `connect -4`, the server browser does not.
 - ⬜ Trip mines: defusing by an enemy engineer is not yet tested on a
   live server with two human players (bots do not place mines).
-- ⬜ Manual generator: the Venom and trip mine cvars are not recognised
-  as registered in the mod source (coverage warnings for their cvar
-  pages).
 
 ### Global ban list and official-server protection
 

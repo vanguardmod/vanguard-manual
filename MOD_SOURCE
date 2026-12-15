@@ -32,4 +32,4 @@
 # A pin may stay after its mod release is out: it then still describes
 # that released mod, so manual-only releases in between need no change.
 # Update it in the release-prep of the manual for the NEXT mod release.
-latest
+v0.25.0 9b5d09fbe35d9a3be7c33026580541d9caf6c02b

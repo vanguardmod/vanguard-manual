@@ -1,0 +1,43 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry; off in Trickjump; bots filtered),
+// src/game/g_vg_funmap_core.c (map whitelist); docs/VG_FUN_MODE.md
+// "Fun mode: aim down sights" / "Settings".
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_ads,`vg_fun_ads`]]
+=== vg_fun_ads
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0` (aus)
+| Typ           | int (0/1)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | ignoriert; solange <<cvar.vg_fun>> `0` ist, ist die Funktion aus
+| Wertebereich  | `0` – `1` (begrenzt)
+| Seit          | v0.25.0
+| Bereich       | Server; eine Map kann ihn setzen (<<fun-mode-map-settings>>)
+|===
+
+`1`: Spieler können mit der Alt-Waffe-Taste oder einer `+vg_ads`-Taste über Kimme und Korn zielen: Die Waffe kommt ans Auge, die Sicht zoomt etwas heran, die Streuung sinkt, und der Spieler geht langsamer und kann nicht sprinten. Welche Waffen zielen, bestimmt <<cvar.vg_fun_ads_weapons>>; wie stark der Effekt ist, <<cvar.vg_fun_ads_spread>>, <<cvar.vg_fun_ads_speed>>, <<cvar.vg_fun_ads_zoom>> und <<cvar.vg_fun_ads_time>>.
+
+Aus, solange der Spielmodus Trickjump läuft (der Wert bleibt und gilt danach wieder). Bots zielen nie über Kimme und Korn. `!insanity ads` und der Knopf KIMME UND KORN auf der Spaß-Seite des Admin-Menüs schalten es.
+
+Mehr dazu in <<fun-mode-ads>>.
+
+[[vg_fun_ads-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun 1
+set vg_fun_ads 1
+----
+
+[[vg_fun_ads-see-also]]
+==== Siehe auch
+
+* <<fun-mode-ads>>
+* <<cvar.vg_fun_ads_weapons>>
+* <<cvar.cg_vgAdsOnAlt>>
+* <<fun-mode-war-insanity>>

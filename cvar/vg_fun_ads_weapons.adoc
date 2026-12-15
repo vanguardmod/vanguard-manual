@@ -1,0 +1,48 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table and
+// vg_ADS_FromFloat: integer, truncated, bit 8 dropped), src/game/bg_vg_ads.h
+// (VG_ADS_GRP_* groups, default 23), src/game/bg_pmove.c
+// (vg_BG_AdsWeaponGroup: weapon -> group), src/game/g_vg_ads.c
+// (registration CVAR_ARCHIVE; /vg_funinfo naming of sniper / FG42);
+// docs/VG_FUN_MODE.md "Fun mode: aim down sights" (weapons table).
+[[cvar.vg_fun_ads_weapons,`vg_fun_ads_weapons`]]
+=== vg_fun_ads_weapons
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `23`
+| Type          | int (bitmask)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | ignored; the feature is off while <<cvar.vg_fun>> is `0`
+| Range         | `0` – `127` (clamped)
+| Since         | v0.25.0
+| Scope         | server; a map can set it (<<fun-mode-map-settings>>)
+|===
+
+The weapon groups that can aim down sights (<<cvar.vg_fun_ads>>). Add the bits:
+
+* `1` – pistols: Luger, Colt, silenced Luger and Colt (not the akimbo pairs)
+* `2` – SMGs: MP40, Thompson, Sten, MP34
+* `4` – engineer rifles: Kar98, Carbine (not in rifle-grenade mode)
+* `8` – unused; ignored
+* `16` – carried MGs: MG42 and Browning while carried (not set up)
+* `32` – sniper rifles: K43 and Garand without scope
+* `64` – FG42 without scope
+
+The default `23` (1 + 2 + 4 + 16) leaves out the sniper rifles and the FG42: their scope already is their aim. `55` adds the sniper rifles, `87` the FG42, `119` gives every group; `0` = no weapon (switch the feature off with <<cvar.vg_fun_ads>> instead). A fraction is cut off, never rounded up into another bit. While a server has bit 32 or 64 on, `/vg_funinfo` says so ("aim down sights, also sniper rifles").
+
+More in <<fun-mode-ads-weapons>>.
+
+[[vg_fun_ads_weapons-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun_ads_weapons 55
+----
+
+[[vg_fun_ads_weapons-see-also]]
+==== See also
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-weapons>>

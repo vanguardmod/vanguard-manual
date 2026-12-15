@@ -1,0 +1,24 @@
+// Source: vanguard-mod v0.25.0: src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE) and src/cgame/cg_vg_blueprint.c (behaviour).
+[[cvar.cg_vgBpHud,`cg_vgBpHud`]]
+=== cg_vgBpHud
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `63`
+| Type          | int (bit mask)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (client game module)
+| Since         | v0.25.0
+| Scope         | client
+|===
+
+The player's own switch for the parts of the Blueprint HUD, a bit mask: `1` the bars at the top, `2` the own line, `4` the world markers and the edge arrow, `8` the zone outlines, `16` the event messages and HQ voice lines, `32` the victory camera. `63` *(default)* shows everything, `0` nothing. Only while the game mode Blueprint runs; elsewhere this cvar does nothing.
+
+More in <<fun-mode-blueprint>>.
+
+[[cg_vgBpHud-see-also]]
+==== See also
+
+* <<cvar.vg_mode_bp_markers>>
+* <<cvar.vg_mode_bp_victorycam>>

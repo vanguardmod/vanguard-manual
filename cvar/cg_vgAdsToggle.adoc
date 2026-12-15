@@ -1,0 +1,28 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+[[cvar.cg_vgAdsToggle,`cg_vgAdsToggle`]]
+=== cg_vgAdsToggle
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0`
+| Type          | bool (`0` or `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (client game module)
+| Since         | v0.25.0
+| Scope         | client
+|===
+
+How your aim-down-sights keys work. `0` *(default)*: you aim while the key is held. `1`: one press raises the sights, the next lowers them. It counts for the `+vg_ads` key and for the Alt Weapon key (<<cvar.cg_vgAdsOnAlt>>). A toggled aim drops by itself when it can no longer apply: weapon changed, sprint pressed while moving, death, limbo, or the server switching the feature off. In the menu: *Options → Controls → VANGUARDMOD → Aim: Toggle Instead of Hold*.
+
+Only counts on a server that runs <<cvar.vg_fun_ads>>; on every other server, and on every cup server, this cvar does nothing. More in <<fun-mode-ads>>.
+
+[[cg_vgAdsToggle-see-also]]
+==== See also
+
+* <<cvar.cg_vgAdsOnAlt>>
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-keys>>

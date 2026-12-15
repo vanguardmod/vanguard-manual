@@ -19,41 +19,88 @@ the release workflow uses it as the GitHub Release description.
 
 ## [Unreleased]
 
-### Changed
-- FastDL (chapter "FastDL", EN + DE; cvar pages `sv_wwwBaseURL`,
-  `sv_wwwDownload`): the web space must serve **plain HTTP without a
-  redirect**, and every example uses `http://`. Stock ET 2.60b clients ship
-  libcurl 7.12.2 without SSL and follow no redirects, so with `https://`
-  (or an HTTP-to-HTTPS redirect) they got `wwwdl fail` and fell back to the
-  slow UDP download, or an error with `sv_wwwDlDisconnected 1`. The old
-  text ("HTTPS is recommended; a redirect does no harm") held for ET:
-  Legacy clients only. New section "Plain HTTP, no redirect", two new
-  troubleshooting rows, and the egg v1.3.4 behaviour (http for the game,
-  start-time check). / FastDL (Kapitel „FastDL“, EN + DE; Cvar-Seiten): der
-  Webspace muss **normales HTTP ohne Weiterleitung** ausliefern, alle
-  Beispiele nutzen `http://`; 2.60b-Clients haben kein TLS und folgen
-  keinen Weiterleitungen.
-- Global ban list chapter (English and German), "Keeping the list
-  current": the server now notices a changed list file within a minute
-  and drops newly listed players without a map change. The chapter names
-  the fetchers (the Pterodactyl egg with `VG_BANLIST` / `VG_BANLIST_URL`,
-  and `banlist/fetch-banlist.sh` from vanguard-tools for cron or a
-  systemd timer). The manual download now uses the working URL
-  `https://vanguardmod.com/api/v1/banlist` with an atomic move; the old
-  `/banlist.txt` and `/banlist.serial` URLs do not exist. It also says
-  not to copy `banlist.serial` or `banlist.good` (the server's own copy
-  of the last valid list, which keeps bans across a map change when
-  `banlist.txt` is bad). `vg_banlist_refresh` is now described as
-  optional. This describes the mod change from the next release; merge
-  with that release.
-  *Deutsch:* Kapitel „Globale Bannliste“, Abschnitt „Die Liste aktuell
-  halten“: Der Server übernimmt eine geänderte Listendatei innerhalb
-  einer Minute und trennt neu gelistete Spieler ohne Kartenwechsel. Das
-  Kapitel nennt Egg und `fetch-banlist.sh`, zeigt die funktionierende URL
-  `https://vanguardmod.com/api/v1/banlist` und sagt, dass
-  `banlist.serial` und `banlist.good` nicht kopiert werden.
+## [0.23.0] — 2026-12-15
+
+Describes mod **v0.25.0**.
+
+### Removed
+- **Dev functions removed**, English and German: mod v0.25.0 (stable)
+  no longer has the developer and diagnostic functions, so the manual no
+  longer documents them. Removed cvar pages: `vanguard_dev`,
+  `vanguard_hitbox_debug`, `vanguard_diag_dump`, `cg_vanguardDevHitboxes`,
+  `cg_vanguardDevMultibox`, `cg_vanguardDevAlpha` (the client hitbox
+  overlay). The hitbox chapter's "Diagnostics" section (id
+  `multiregion-diagnostics` kept) now says that they are gone and points
+  to the stock ET: Legacy cheat cvars; its sub-ids `_vg_diag_lines` and
+  `_vg_diag_dump_block` are gone. The installation check uses
+  `vanguard_hitbox_mode` instead of the `VG_DIAG` stream, Appendix A's
+  `scrim` profile no longer switches diagnostics on, Appendix C and the
+  see-also lists no longer link the removed pages.
+  *Deutsch:* **Entwicklerfunktionen entfernt:** Die Seiten der sechs
+  Dev-Cvars und der Abschnitt zur Trefferdiagnose sind weg (die Id
+  `multiregion-diagnostics` bleibt mit einem Hinweis), die
+  Installationsprüfung nutzt `vanguard_hitbox_mode`.
 
 ### Added
+- **Juggernaut**, English and German: new section in the chapter "Cup
+  Mode vs Fun Mode" (start by cvar, `!mode`, vote, the vote page's third
+  GAME MODE row and the admin FUN panel's JUGGERNAUT button, a map; the
+  crown, buffs and heavy weapon, the killer inherits, score and winner,
+  `VG_Jug:` log lines, settings table) and the 12 `vg_mode_jug_*` cvar
+  pages.
+  *Deutsch:* Juggernaut: neuer Abschnitt und die 12 Cvar-Seiten.
+- **Reference pages for the game modes**, English and German: the cvar
+  page `vg_mode` (the game-mode switch, all built-in modes), the 35
+  `vg_mode_ft_*` and 65 `vg_mode_bp_*` cvar pages, the client cvars
+  `cg_vgFtHud`, `cg_vgFtCam`, `cg_vgBpHud` and the command pages
+  `vg_bp_place` and `vg_bp_drop`. The settings tables of Juggernaut,
+  Freeze Tag and Blueprint link every cvar.
+  *Deutsch:* Referenzseiten für `vg_mode`, alle Freeze-Tag- und
+  Blueprint-Cvars, die drei Client-Cvars und die Befehle `vg_bp_place` /
+  `vg_bp_drop`.
+- **Aim down sights**, English and German: new fun-mode section
+  (`vg_fun_ads`, `_spread`, `_speed`, `_zoom`, `_time`, `_weapons` with
+  the weapon groups, the Alt Weapon key and `+vg_ads`, the player options
+  `cg_vgAdsToggle`, `cg_vgAdsSensitivity`, `cg_vgAdsCrosshair`,
+  `cg_vgAdsOnAlt`, sight poses, `!insanity ads`, the admin FUN button)
+  with cvar pages.
+  *Deutsch:* Zielen über Kimme und Korn: neuer Abschnitt mit allen
+  Server- und Client-Cvars.
+- **Fire support with no charge cost** (`vg_fun_nocharge_firesupport`,
+  `!insanity firesupport`, the admin FIRE SUPPORT buttons) and the
+  **`/vg_drop` self-pickup grace** (`vg_fun_drop_self_grace`), English
+  and German, with cvar pages.
+  *Deutsch:* Feuerunterstützung ohne Aufladekosten und die Schonfrist
+  nach `/vg_drop`, mit Cvar-Seiten.
+- **Bot freeze**, English and German: `vg_bot_freeze` (cvar page),
+  `!bot freeze` in the `!bot` table and the admin menu's BOT FREEZE page;
+  the FUN panel description names the GAME MODE, AIM DOWN SIGHTS and
+  FIRE SUPPORT buttons.
+  *Deutsch:* Bots einfrieren: Cvar-Seite, `!bot freeze` und die
+  Admin-Seite EINFRIEREN.
+- **Upgrading to v0.25.0** (installation chapter), English and German:
+  dev functions removed, the new features (all off by default), the ban
+  list re-checked every 60 s, cup configs with `sv_wh_active 1`, the fix
+  for `ref referee` / `ref unreferee` / `ref surrender` from the server
+  console, the startup banner, scoreboard medal icons, the redesigned
+  `+stats` window (PLAYER STATS), the debriefing chat and German STATISTIK
+  fixes. "Client requirements" describes what ET: Legacy clients get since
+  the `etLegacyClient` fix.
+  *Deutsch:* Abschnitt „Upgrade auf v0.25.0“ mit allen Änderungen für
+  Betreiber und Spieler; „Voraussetzungen für den Client“ beschreibt die
+  wieder funktionierende Erkennung von ET:-Legacy-Clients.
+- **Appendix B pinned to the mod source again** (build): `MOD_SOURCE`
+  (`latest` or `<mod tag> <commit sha>`, read by `tools/mod_source.py`
+  with unit tests) decides which mod source `make reference`, CI and the
+  release build Appendix B from, so the manual released before the mod
+  tag carries the right Appendix B and its `-reference.json` passes the
+  mod's packaging check. The generator reads the settings tables of the
+  game modes, macro names, `va("%d")` defaults and console dispatcher
+  commands again and marks internal names; `web-bundle.yml` replaces only
+  the web bundles, never the release PDFs.
+  *Deutsch:* Anhang B wird wieder aus der in `MOD_SOURCE` festgelegten
+  Mod-Quelle gebaut; der Generator erkennt die Einstellungstabellen der
+  Spielmodi wieder.
 - Freeze Tag, English and German: new section "Freeze Tag" in the
   chapter "Cup Mode vs Fun Mode" for the game mode of mod v0.25.0
   (`vg_mode freezetag`): how to start it (cvar, `!mode`, vote, the
@@ -63,7 +110,7 @@ the release workflow uses it as the GitHub Release description.
   and the two player options `cg_vgFtHud` / `cg_vgFtCam` with defaults
   and ranges, and why the defaults were chosen (medic syringe boost,
   rounds instead of objectives, everybody respawns each round; all
-  changeable). Screenshots follow with the mod release.
+  changeable).
   *Deutsch:* Freeze Tag: neuer Abschnitt „Freeze Tag“ im Kapitel „Cup-Mode
   vs. Fun-Mode“ mit Start, Rundenablauf, Einfrieren, Auftauen,
   Waffen / Teams / XP, Admin-Befehl und Log, allen Einstellungen und
@@ -80,8 +127,7 @@ the release workflow uses it as the GitHub Release description.
   chosen (30-second power-on countdown and dynamite as a second sabotage
   tool are the project owner's choices; catch-up salvage, where only kills
   of the leading team's players drop salvage, comes from the balance pass
-  on the test server; all changeable). Screenshots
-  follow with the mod release.
+  on the test server; all changeable).
   *Deutsch:* Blueprint: neuer Abschnitt „Blueprint“ im Kapitel „Cup-Mode
   vs. Fun-Mode“ mit Start, Rennen, Foundry, Schrott tragen, Bauen,
   Sabotage, Einschalten, Spawns / Waffen / XP / HUD, Layouts und
@@ -117,3 +163,56 @@ the release workflow uses it as the GitHub Release description.
   list (chapter "Global ban list"; cvars `vg_banlist` / `vg_bl`, commands
   `vg_banlist_status` / `vg_banlist_refresh`), the website chapter, the
   server tools appendix and the generated reference (Appendix B).
+
+### Changed
+- Boot banner (installation chapter, EN + DE): the v0.25.0 banner
+  (`VANGUARDMOD <version>`, `Info:`, `Mode: cup|fun`, plain text); the fun
+  chapter names `Mode: cup` / `Mode: fun`.
+  *Deutsch:* Start-Banner von v0.25.0.
+- No charge cost (section and cvar page `vg_fun_nocharge`, EN + DE): the
+  airstrike and artillery team limits are not simply "in force" with no
+  charge cost; the new fire-support budget decides. The key-bindings
+  table lists *Aim Down Sights* (`+vg_ads`), `vg_adminmenu` the new
+  `freeze` page, and the FUN panel description the third and fourth
+  insanity rows and the GAME MODE rows (the screenshots predate them).
+  *Deutsch:* Korrektur zu „Keine Aufladekosten“; neue Zeilen in der
+  Tastenbelegung, bei `vg_adminmenu` und im FUN-Panel.
+- FastDL troubleshooting (EN + DE): the egg warning and the German
+  `curl -I` check are literal text, so the PDF build no longer stops on
+  the `...` inside a URL ("failed to parse formatted text").
+  *Deutsch:* FastDL: Warnzeile und `curl`-Prüfung als wörtlicher Text,
+  ohne Fehler im PDF-Build.
+- `fs_game` and `mapname` pages (EN + DE): a stray `+` after the
+  `serverinfo` example showed as text.
+  *Deutsch:* ein überzähliges `+` auf den Seiten `fs_game` und `mapname`.
+- FastDL (chapter "FastDL", EN + DE; cvar pages `sv_wwwBaseURL`,
+  `sv_wwwDownload`): the web space must serve **plain HTTP without a
+  redirect**, and every example uses `http://`. Stock ET 2.60b clients ship
+  libcurl 7.12.2 without SSL and follow no redirects, so with `https://`
+  (or an HTTP-to-HTTPS redirect) they got `wwwdl fail` and fell back to the
+  slow UDP download, or an error with `sv_wwwDlDisconnected 1`. The old
+  text ("HTTPS is recommended; a redirect does no harm") held for ET:
+  Legacy clients only. New section "Plain HTTP, no redirect", two new
+  troubleshooting rows, and the egg v1.3.4 behaviour (http for the game,
+  start-time check). / FastDL (Kapitel „FastDL“, EN + DE; Cvar-Seiten): der
+  Webspace muss **normales HTTP ohne Weiterleitung** ausliefern, alle
+  Beispiele nutzen `http://`; 2.60b-Clients haben kein TLS und folgen
+  keinen Weiterleitungen.
+- Global ban list chapter (English and German), "Keeping the list
+  current": the server now notices a changed list file within a minute
+  and drops newly listed players without a map change. The chapter names
+  the fetchers (the Pterodactyl egg with `VG_BANLIST` / `VG_BANLIST_URL`,
+  and `banlist/fetch-banlist.sh` from vanguard-tools for cron or a
+  systemd timer). The manual download now uses the working URL
+  `https://vanguardmod.com/api/v1/banlist` with an atomic move; the old
+  `/banlist.txt` and `/banlist.serial` URLs do not exist. It also says
+  not to copy `banlist.serial` or `banlist.good` (the server's own copy
+  of the last valid list, which keeps bans across a map change when
+  `banlist.txt` is bad). `vg_banlist_refresh` is now described as
+  optional (mod v0.25.0).
+  *Deutsch:* Kapitel „Globale Bannliste“, Abschnitt „Die Liste aktuell
+  halten“: Der Server übernimmt eine geänderte Listendatei innerhalb
+  einer Minute und trennt neu gelistete Spieler ohne Kartenwechsel. Das
+  Kapitel nennt Egg und `fetch-banlist.sh`, zeigt die funktionierende URL
+  `https://vanguardmod.com/api/v1/banlist` und sagt, dass
+  `banlist.serial` und `banlist.good` nicht kopiert werden.

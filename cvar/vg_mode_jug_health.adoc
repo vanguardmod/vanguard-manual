@@ -1,0 +1,38 @@
+// Source: vanguard-mod v0.25.0, game mode Juggernaut: src/game/bg_vg_juggernaut.c
+// (settings table: name, default, clamp; registered CVAR_ARCHIVE through
+// the fun registry). Text from the settings table in <<fun-mode-juggernaut-settings>>;
+// keep the two in sync.
+[[cvar.vg_mode_jug_health,`vg_mode_jug_health`]]
+=== vg_mode_jug_health
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default     | `250`
+| Type        | int
+| Flags       | `CVAR_ARCHIVE`
+| Origin      | {vg-name}
+| In cup mode | ignored; no game mode runs while <<cvar.vg_fun>> is `0`
+| Range       | `50` – `5000` (clamped)
+| Since       | v0.25.0
+| Scope       | server
+|===
+
+The Juggernaut's max health. Used only while the game mode Juggernaut runs (<<cvar.vg_mode>> `juggernaut`).
+
+A map can set this value (<<fun-mode-map-settings>>).
+
+More in <<fun-mode-juggernaut>>; all settings in <<fun-mode-juggernaut-settings>>.
+
+[[vg_mode_jug_health-example]]
+==== Example
+
+[source,console]
+----
+set vg_mode_jug_health 250
+----
+
+[[vg_mode_jug_health-see-also]]
+==== See also
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_jug_dmg_taken>>

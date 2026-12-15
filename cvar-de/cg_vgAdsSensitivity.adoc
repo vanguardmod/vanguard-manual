@@ -1,0 +1,28 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.cg_vgAdsSensitivity,`cg_vgAdsSensitivity`]]
+=== cg_vgAdsSensitivity
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0`
+| Typ           | float
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (Client-Spielmodul)
+| Seit          | v0.25.0
+| Bereich       | Client
+|===
+
+Mausgeschwindigkeit beim Zielen über Kimme und Korn. `0` *(Standard)*: automatisch, die Maus wird um so viel langsamer, wie die Sicht zoomt (<<cvar.vg_fun_ads_zoom>>), damit das Ziel genauso schnell über den Bildschirm wandert wie aus der Hüfte. Ein Wert über `0` ist dein eigener Faktor bei vollem Zielen (`0.1` – `2` ist sinnvoll); er setzt beim Anlegen allmählich ein.
+
+Zählt nur auf einem Server mit <<cvar.vg_fun_ads>>; auf allen anderen Servern und auf jedem Cup-Server bewirkt diese Cvar nichts. Mehr dazu in <<fun-mode-ads>>.
+
+[[cg_vgAdsSensitivity-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun_ads_zoom>>
+* <<fun-mode-ads-sights>>

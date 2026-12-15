@@ -51,7 +51,4 @@ set vanguard_hitbox_strict 1
 [[_see_also_19]]
 ==== Siehe auch
 
-* <<cvar.vanguard_hitbox_debug>> — gibt für jeden Schuss `VG_DIAG:`-Logzeilen aus,
-  einschließlich Ergebnissen des Kapseltests und Gründen für Strict-Verwerfungen.
-* <<cvar.vanguard_diag_dump>> — einmaliger vollständiger Diagnose-Dump der Knochenachsen.
 * <<multiregion-hitbox>> — das Multi-Region-Kapselmodell im Detail.

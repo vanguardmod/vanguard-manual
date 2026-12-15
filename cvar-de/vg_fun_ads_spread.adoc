@@ -1,0 +1,37 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fun mode: aim down sights" / "Settings".
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_ads_spread,`vg_fun_ads_spread`]]
+=== vg_fun_ads_spread
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0.6`
+| Typ           | float
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | ignoriert; solange <<cvar.vg_fun>> `0` ist, ist die Funktion aus
+| Wertebereich  | `0.1` – `1.0` (begrenzt)
+| Seit          | v0.25.0
+| Bereich       | Server; eine Map kann ihn setzen (<<fun-mode-map-settings>>)
+|===
+
+Streuung bei vollem Zielen, als Faktor desselben Schusses aus der Hüfte: `0.6` *(Standard)* = 40 % weniger Streuung, `0.1` = fast keine, `1.0` = kein Genauigkeitsbonus. Er gilt nach allen normalen Einflüssen (in der Luft, Fertigkeit, geducktes MG), bedeutet also immer "so viel vom Hüftschuss". Während die Visierung hochkommt, wandert der Faktor von `1.0` zu diesem Wert, der Bonus braucht also die volle <<cvar.vg_fun_ads_time>>. Der Server wendet ihn beim Schuss an.
+
+Zählt nur, solange <<cvar.vg_fun_ads>> `1` ist. Mehr dazu in <<fun-mode-ads>>.
+
+[[vg_fun_ads_spread-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun_ads_spread 0.4
+----
+
+[[vg_fun_ads_spread-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-settings>>

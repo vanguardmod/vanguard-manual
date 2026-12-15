@@ -1,6 +1,8 @@
 // Source: vanguard PR #68 (mod v0.13.0, fun-mode group C):
 // src/game/g_vg_fun_insanity.c (vg_FunC_RegisterCvars, cup default,
 // vg_FunC_Refresh clamps, behaviour)
+// v0.25.0: airstrike / artillery budget now raised by
+// vg_fun_nocharge_firesupport (src/game/g_weapon.c G_VG_FunFireSupport).
 [[cvar.vg_fun_nocharge,`vg_fun_nocharge`]]
 === vg_fun_nocharge
 
@@ -16,7 +18,7 @@
 | Scope         | server; a map can set it (<<fun-mode-map-settings>>)
 |===
 
-`1`: the charge bar never empties (packs, mines, dynamite, airstrikes, artillery, panzer, ...). It resets the bar every frame like the stock cheat `nostamina`. The stock team limits (`team_maxMines`, `team_maxAirstrikes`, ...) stay in force.
+`1`: the charge bar never empties (packs, mines, dynamite, airstrikes, artillery, panzer, ...). It resets the bar every frame like the stock cheat `nostamina`. The stock team limits (`team_maxMines`, ...) stay in force; since v0.25.0 the team budget for airstrikes and artillery is raised while this is on (<<cvar.vg_fun_nocharge_firesupport>>).
 
 [[vg_fun_nocharge-example]]
 ==== Example
@@ -32,3 +34,4 @@ set vg_fun_nocharge 1
 
 * <<fun-mode-no-charge>>
 * <<cvar.vg_fun>>
+* <<cvar.vg_fun_nocharge_firesupport>>

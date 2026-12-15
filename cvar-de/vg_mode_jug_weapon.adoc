@@ -1,0 +1,35 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_mode_jug_weapon,`vg_mode_jug_weapon`]]
+=== vg_mode_jug_weapon
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `"flamer"`
+| Typ          | string
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; kein Spielmodus läuft, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | `flamer`, `mg`, `panzer`, `venom`, `stock`
+| Seit         | v0.25.0
+| Bereich      | Server
+|===
+
+Die schwere Waffe des Juggernaut; ein Tippfehler bedeutet `flamer`. Gilt nur, solange der Spielmodus Juggernaut läuft (<<cvar.vg_mode>> `juggernaut`).
+
+Eine Map kann diesen Wert setzen (<<fun-mode-map-settings>>).
+
+Mehr dazu in <<fun-mode-juggernaut>>; alle Einstellungen in <<fun-mode-juggernaut-settings>>.
+
+[[vg_mode_jug_weapon-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_mode_jug_weapon flamer
+----
+
+[[vg_mode_jug_weapon-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_jug_maptime>>

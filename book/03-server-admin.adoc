@@ -587,6 +587,10 @@ Notes:
 // Source: vanguard feat/admin-bot-control (mod v0.14.0):
 // src/game/g_vg_admin_bot.c, src/game/g_vg_admin_core.c
 // (vg_Admin_BotParse); docs/ADMIN.md "Bot control (v0.14.0)".
+// Source: vanguard-mod v0.25.0, src/game/g_vg_admin_core.c
+// (vg_admin_botFreezeWords / vg_admin_botFreezeBits, vg_Admin_BotFreezeMask)
+// and src/game/g_vg_admin_bot.c; docs/ADMIN.md "Bot freeze": the two
+// `!bot freeze` rows and the bot freeze subsection below.
 [[admin-bot-control]]
 === Bot control (`!bot`)
 
@@ -607,6 +611,8 @@ and from the <<admin-bots-panel>> of the admin menu.
 | `!bot moveskill` | `0` to `4` | How the bots move in a fight; `4` is random.
 | `!bot balance` | `on\|off` | Omni-bot moves bots between the teams to keep them even.
 | `!bot versus` | `axis\|allies [1-10]` or `off` | Humans vs bots: all bots on one team, the humans on the other, the given number of bots per human (default 3).
+| `!bot freeze` | (none), `0`-`7`, `off`, `on`, `targets`, `statues` | Since mod v0.25.0, for tests and practice: bots stop moving, shooting and/or turning (<<cvar.vg_bot_freeze>>, <<admin-bot-freeze>>). Alone it shows the state. `on` and `targets` = `3`, `statues` and `all` = `7`, `off` and `none` = `0`; a number sets the whole mask.
+| `!bot freeze move`, `fire`, `turn` | `[on\|off]` | Switches one part of the freeze (`stand`, `shoot` and `look` work too); without `on`/`off` it flips that part.
 |===
 
 Good to know:
@@ -632,6 +638,60 @@ Good to know:
 * `!bot` also works on cup servers: like `!map` it is server
   administration, not a fun command. Who may use it is decided by the
   levels.
+
+// Source: vanguard-mod v0.25.0, src/game/g_vg_botfreeze.c (game glue:
+// usercmd filter in ClientThink, announcement, VG_BotFreeze log line),
+// src/game/g_vg_botfreeze_core.h (the three bits and what each blocks),
+// src/game/g_cvars.c (vg_bot_freeze: default 0, not archived);
+// docs/ADMIN.md "Bot freeze". A test / practice switch, not a match setting.
+[[admin-bot-freeze]]
+==== Bot freeze (test and practice)
+
+Since mod v0.25.0 the bots can be frozen, as targets for aim, weapon and
+hit tests. The switch is the cvar <<cvar.vg_bot_freeze>>, a bit mask
+(add the bits; `0` = off, the default):
+
+[cols="1,2,5",options="header",frame=all]
+|===
+| Bit | Meaning | What the bots no longer do
+| `1` | no movement | walk, strafe, jump, crouch, go prone, sprint, lean, "use"; a bot that lies prone stands up, a bot on a mounted MG, AA gun or tank gets off it
+| `2` | hold fire | shoot, alternate fire, throw, plant (dynamite, mines, satchel), call airstrikes or artillery, reload; a shot or throw already on its way (cooked grenade, panzer charging) is cancelled without using ammo
+| `4` | no turning | every bot keeps the view it had when the freeze began; a bot that respawns keeps its spawn view
+|===
+
+Typical values: `3` = *standing targets* (they still turn to look at
+you), `7` = *statues*.
+
+* *How to switch it:* `!bot freeze ...` (table above), the BOT FREEZE
+  page of the admin menu (<<admin-bot-freeze-page>>), or rcon /
+  the server console (`set vg_bot_freeze 3`). rcon always works, also
+  without Omni-bot; `!bot freeze` and the page need the `bot` permission
+  and a running Omni-bot, like every `!bot` subcommand.
+* *Only bots:* humans are never affected. Frozen bots stay ordinary
+  players: they take damage, die, can be revived, tap out and respawn,
+  and a respawned bot is frozen again at once.
+* *Omni-bot keeps running unchanged:* the game only ignores the bots'
+  input, so `0` gives normal play back in the next frame. A frozen bot
+  does not "kill" itself because Omni-bot thinks it is stuck, and the
+  inactivity timer does not move it to the spectators.
+* *Announced and logged:* every change, from any source, is announced to
+  all players in their language ("bot: Bots frozen (no movement, hold
+  fire) by Name"; "Bot freeze off: bots move and fight normally again")
+  and written to the server log as `VG_BotFreeze: <old> -> <new> (...) by
+  <name | server console / rcon>`; `!bot freeze` also writes the admin
+  log.
+* *Not saved:* the cvar is not archived, so a server restart switches it
+  off. A map change keeps it.
+* Values outside `0`-`7` are clamped. It also works on cup servers: only
+  rcon or an admin with `bot` can switch it, and every change is
+  announced.
+
+[source,console]
+----
+!bot freeze targets
+!bot freeze turn on
+!bot freeze off
+----
 
 // Source: vanguard feat/admin-banners-levels (mod v0.16.0):
 // src/game/g_vg_banner.c, g_vg_banner_core.{c,h}, src/cgame (vgcon,
@@ -895,6 +955,13 @@ image::menus-adminfun-l3-en.png[FUN panel with two commands,pdfwidth=100%]
 // https://github.com/vanguardmod/vanguard-media (menus/menus-adminfun-war-*).
 // v0.15.0: TRIP MINES button in the free 7th slot of insanity row 2
 // (vg_adminfun.menu, `!insanity tripmines`); the screenshot predates it.
+// Source: vanguard-mod v0.25.0, etmain/ui/vg_adminfun.menu (third / fourth
+// insanity row: FIRE SUPPORT buttons, AIM DOWN SIGHTS; GAME MODE rows with
+// JUGGERNAUT, FREEZE TAG, NORMAL GAME and the second row BLUEPRINT),
+// src/ui/ui_vg_admin.c ("vgAdmin fire", "vgAdmin mode" whitelists);
+// docs/ADMIN.md "FUN page". The screenshots below predate the v0.25.0
+// buttons (and the air control / slide row); keep them until the media
+// repo has a new capture.
 [[admin-fun-panel-war]]
 ==== Weapon war and insanity rows (since v0.14.0)
 
@@ -914,6 +981,26 @@ Since mod v0.14.0 the FUN panel has two more rows for
   Hide 'n Seek (<<fun-mode-hns>>) on and off like `!insanity hns`; it
   needs the `insanity` permission and is framed in green while the mode
   is on.
+* **Third insanity row:** AIR CONTROL and CROUCH SLIDE (the switches
+  `aircontrol` and `slide`), then, since mod v0.25.0, under NO CHARGE
+  the label FIRE SUPPORT with four buttons STANDARD, 30 / MIN, 60 / MIN
+  and NO LIMIT. They send `!insanity firesupport default`, `30`, `60`
+  or `nolimit` (<<cvar.vg_fun_nocharge_firesupport>>, the team's
+  airstrike and artillery budget while no charge cost is on,
+  <<fun-mode-no-charge>>); the button that matches the server's value
+  is green, another value (for example `45` set over rcon) frames none.
+* **Fourth insanity row** (since mod v0.25.0): AIM DOWN SIGHTS switches
+  <<fun-mode-ads>> like `!insanity ads`. Its tooltip says that sniper
+  rifles and the FG42 do not aim by default.
+* **GAME MODE:** one button per game mode, `!mode <name>`: GUN GAME,
+  ZOMBIE, TRICKJUMP, LAST MAN, 1V1 DUEL, ONE IN CHAMBER, since mod
+  v0.25.0 also JUGGERNAUT (<<fun-mode-juggernaut>>) and FREEZE TAG
+  (<<fun-mode-freezetag>>), and NORMAL GAME (`!mode none`) as the last
+  button of the row. A second row below it starts with BLUEPRINT
+  (<<fun-mode-blueprint>>, since mod v0.25.0). These buttons need the
+  `mode` permission (`g`); the server checks the rest (cup server,
+  allowed modes) and answers in the chat. The LAST RESULTS box below
+  shows the newest line.
 
 The rows need the `war` or `insanity` permission (`X` / `N` in the
 admin levels) and a server with <<cvar.vg_fun>> 1; otherwise their
@@ -959,6 +1046,41 @@ are German.
 
 .The BOTS panel after kicking bot #1 and adding a bot
 image::menus-adminbots-en.png[BOTS panel,pdfwidth=100%]
+
+// Source: vanguard-mod v0.25.0, etmain/ui/vg_adminbotfreeze.menu (labels,
+// tooltips, presets), etmain/ui/vg_adminpage.h (BOT FREEZE tab, its gate),
+// src/ui/ui_vg_admin.c (`/vg_adminmenu freeze`, the clicks); German tab
+// name from assets/locale/de.po (EINFRIEREN); docs/ADMIN.md "BOT FREEZE
+// page". No screenshot yet: images/ has none of this page.
+[[admin-bot-freeze-page]]
+=== BOT FREEZE page
+
+Since mod v0.25.0 the admin pages have a BOT FREEZE tab (German
+EINFRIEREN) for the bot freeze (<<admin-bot-freeze>>);
+`/vg_adminmenu freeze` opens it directly (bindable). ESC returns to the
+admin menu. Like BOTS it is live only if your level has `bot` and the
+server runs Omni-bot; otherwise it is greyed out and a click says which
+is missing. While the freeze is on, a green bar over the tab shows it on
+every admin page.
+
+* **Status:** bots, Axis / Allies, human players, BOT FREEZE ON or OFF
+  and the state as a sentence ("Bots frozen: no movement, hold fire"),
+  green while it is on. The server sends every change at once, whoever
+  made it (rcon included).
+* **FREEZE BOTS (TEST / PRACTICE):** three toggles, BOTS DON'T MOVE,
+  BOTS HOLD FIRE and BOTS DON'T TURN (bits `1`, `2`, `4`), each with an
+  ON / OFF chip for its state. A click sends `!bot freeze <part> on` or
+  `off`.
+* **PRESETS:** OFF (`0`), STANDING TARGETS (`3`) and STATUES (`7`); the
+  preset that matches the current value is framed green.
+* **Bots:** the basics of the BOTS page with the same commands - Min
+  bots, Max bots and Difficulty (each with SET), team and class with
+  ADD BOT, and KICK ALL BOTS. Kicking one bot, team balance and humans vs
+  bots stay on the BOTS page.
+* **Last results:** the line that was sent and the server's answers.
+
+The page has no hotkey letters, so a stray key cannot flip a toggle in
+the middle of a test.
 
 // Source: vanguard feat/admin-banners-levels (mod v0.16.0):
 // etmain/ui/vg_adminbanners.menu, etmain/ui/vg_adminlevels.menu,

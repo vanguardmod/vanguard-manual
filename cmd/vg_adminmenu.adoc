@@ -33,12 +33,15 @@ server", outside a server "The admin menu works only on a server".
 One argument opens a page of the menu directly (each can be bound in
 *Options → Controls → VANGUARDMOD*, <<key-bindings>>):
 
+// Source: vanguard-mod v0.25.0, src/ui/ui_vg_admin.c ("freeze" opens
+// vg_adminbotfreeze.menu); not a line of the Controls page, so bind it by hand.
 [cols="1,4",options="header",frame=all]
 |===
 | Argument | Opens
 | `fun` | the FUN panel (<<admin-fun-panel>>; since mod v0.14.0)
 | `banners` | the BANNERS page (<<admin-banners-page>>; since mod v0.16.0)
 | `levels` | the LEVELS page (<<admin-levels-page>>; since mod v0.16.0)
+| `freeze` | the BOT FREEZE page (<<admin-bot-freeze-page>>; since mod v0.25.0). Not on the Controls page; bind it by hand, e.g. `bind F11 "vg_adminmenu freeze"`
 |===
 
 [[vg_adminmenu-see-also]]

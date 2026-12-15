@@ -1,0 +1,36 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fun mode: aim down sights" / "Settings".
+[[cvar.vg_fun_ads_time,`vg_fun_ads_time`]]
+=== vg_fun_ads_time
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `200`
+| Type          | integer (ms)
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | ignored; the feature is off while <<cvar.vg_fun>> is `0`
+| Range         | `0` – `1000` (clamped)
+| Since         | v0.25.0
+| Scope         | server; a map can set it (<<fun-mode-map-settings>>)
+|===
+
+Milliseconds the sights need to come up, and the same to go down: `200` *(default)* is quick enough not to feel sluggish and slow enough that tapping the key for every shot costs the bonus. Spread, speed and zoom follow the sights, so they reach their full value only at the end. `0` = at once.
+
+Only counts while <<cvar.vg_fun_ads>> is `1`. More in <<fun-mode-ads>>.
+
+[[vg_fun_ads_time-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun_ads_time 300
+----
+
+[[vg_fun_ads_time-see-also]]
+==== See also
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-settings>>

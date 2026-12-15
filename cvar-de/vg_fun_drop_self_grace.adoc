@@ -1,0 +1,41 @@
+// Source: vanguard-mod v0.25.0, src/game/g_vg_fun_a.c (vg_FunA_RegisterCvars:
+// CVAR_ARCHIVE default 3000; vg_FunA_Refresh clamp 0..60000),
+// src/game/g_vg_fun_drop.c (touch rule: own grenade / clip drops only,
+// +activate always works, 0 skips the rule), src/game/g_vg_funmap_core.c
+// (map whitelist); docs/VG_FUN_MODE.md "Drop and give items".
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_fun_drop_self_grace,`vg_fun_drop_self_grace`]]
+=== vg_fun_drop_self_grace
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `3000`
+| Typ          | Ganzzahl (ms)
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; solange <<cvar.vg_fun>> `0` ist, ist die Funktion aus
+| Wertebereich | `0` – `60000` (begrenzt)
+| Seit         | v0.25.0
+| Bereich      | Server; eine Map kann ihn setzen (<<fun-mode-map-settings>>)
+|===
+
+Wie lange der Werfer seine eigene mit `/vg_drop` abgeworfene Granate oder sein Magazin nicht schon durch Berühren zurücknimmt. Mit `cg_autoactivate 1` (normaler Standard) landete es sonst sofort wieder in seinen Taschen, während er weggeht. `3000` *(Standard)* gibt ihm 3 Sekunden; `0` schaltet die Frist aus, Berühren gibt es also sofort zurück.
+
+Während der Frist kann er es mit `+activate` trotzdem absichtlich zurücknehmen, und seine Mitspieler können es sofort aufheben. Abgeworfene Waffen sind nicht betroffen: Für sie gilt die normale Regel, sie brauchen immer `+activate`. Vor v0.25.0 war die Frist fest 3000 ms.
+
+Mehr dazu in <<fun-mode-drop>>.
+
+[[vg_fun_drop_self_grace-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_fun_drop_self_grace 1000
+----
+
+[[vg_fun_drop_self_grace-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun>>
+* <<cvar.vg_fun_drop>>
+* <<cmd.vg_drop>>

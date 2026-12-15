@@ -1,0 +1,48 @@
+// Source: vanguard-mod v0.25.0, src/game/g_cvars.c (vg_bot_freeze: default
+// 0, flags 0 = not archived, no trackChange), src/game/g_vg_botfreeze.c
+// (usercmd filter, clamp write-back, announcement, VG_BotFreeze log line),
+// src/game/g_vg_botfreeze_core.h (bits), src/game/g_vg_admin_core.c
+// (!bot freeze words); docs/ADMIN.md "Bot freeze".
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_bot_freeze,`vg_bot_freeze`]]
+=== vg_bot_freeze
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0` (aus)
+| Typ           | int (Bitmaske)
+| Flags         | keine (nicht archiviert)
+| Herkunft      | {vg-name} (Admin-System)
+| Im Cup-Mode   | funktioniert gleich in Cup- und Fun-Mode
+| Wertebereich  | `0` – `7` (begrenzt und zurückgeschrieben)
+| Seit          | v0.25.0
+| Bereich       | Server
+|===
+
+Friert die Bots ein, als Ziele für Zielübungen, Waffen- und Treffertests. Bits addieren; `0` = aus:
+
+* `1` – keine Bewegung: kein Gehen, Springen, Ducken, Hinlegen, Sprinten oder Lehnen; ein liegender Bot steht auf, ein Bot an einer Waffe steigt ab
+* `2` – kein Feuer: kein Schießen, Werfen, Legen oder Nachladen; ein Schuss, der schon unterwegs ist, entfällt
+* `4` – keine Drehung: Jeder Bot behält die Blickrichtung vom Beginn des Einfrierens (ein neu gespawnter Bot: seine Spawn-Blickrichtung)
+
+`3` = stehende Ziele (sie drehen sich noch), `7` = Statuen. Menschen sind nie betroffen. Eingefrorene Bots nehmen weiter Schaden, sterben und spawnen eingefroren neu; Omni-bot läuft weiter, mit `0` spielen sie also sofort wieder normal. Jede Änderung wird allen Spielern angesagt und im Server-Log vermerkt (`VG_BotFreeze: ...`).
+
+Absichtlich nicht archiviert: Ein Neustart des Servers schaltet es aus, damit ein vergessener Testschalter nicht ins nächste Match rutscht. Ein Mapwechsel behält es. Admins mit dem Recht `bot` schalten es mit `!bot freeze` oder der Seite EINFRIEREN des Admin-Menüs.
+
+Mehr dazu in <<admin-bot-freeze>>.
+
+[[vg_bot_freeze-example]]
+==== Beispiel
+
+[source,console]
+----
+rcon set vg_bot_freeze 3
+rcon set vg_bot_freeze 0
+----
+
+[[vg_bot_freeze-see-also]]
+==== Siehe auch
+
+* <<admin-bot-freeze>>
+* <<admin-bot-freeze-page>>
+* <<admin-bot-control>>

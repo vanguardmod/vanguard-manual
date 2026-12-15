@@ -605,6 +605,10 @@ Hinweise:
 // Source: vanguard feat/admin-bot-control (mod v0.14.0):
 // src/game/g_vg_admin_bot.c, src/game/g_vg_admin_core.c
 // (vg_Admin_BotParse); docs/ADMIN.md "Bot control (v0.14.0)".
+// Source: vanguard-mod v0.25.0, src/game/g_vg_admin_core.c
+// (vg_admin_botFreezeWords / vg_admin_botFreezeBits, vg_Admin_BotFreezeMask)
+// and src/game/g_vg_admin_bot.c; docs/ADMIN.md "Bot freeze": the two
+// `!bot freeze` rows and the bot freeze subsection below.
 [[admin-bot-control]]
 === Bot-Steuerung (`!bot`)
 
@@ -625,6 +629,8 @@ und 5. Es funktioniert gleich, ob im Chat getippt, an der Konsole
 | `!bot moveskill` | `0` bis `4` | Wie sich die Bots im Kampf bewegen; `4` ist zufällig.
 | `!bot balance` | `on\|off` | Omni-bot verschiebt Bots zwischen den Teams, damit sie gleich groß bleiben.
 | `!bot versus` | `axis\|allies [1-10]` oder `off` | Menschen gegen Bots: alle Bots in einem Team, die Menschen im anderen, mit der angegebenen Zahl Bots pro Mensch (Standard 3).
+| `!bot freeze` | (keine), `0`-`7`, `off`, `on`, `targets`, `statues` | Seit Mod v0.25.0, für Tests und Training: Bots hören auf, sich zu bewegen, zu schießen und/oder sich zu drehen (<<cvar.vg_bot_freeze>>, <<admin-bot-freeze>>). Allein zeigt es den Zustand. `on` und `targets` = `3`, `statues` und `all` = `7`, `off` und `none` = `0`; eine Zahl setzt die ganze Maske.
+| `!bot freeze move`, `fire`, `turn` | `[on\|off]` | Schaltet einen Teil des Einfrierens (`stand`, `shoot` und `look` gehen auch); ohne `on`/`off` wird dieser Teil umgeschaltet.
 |===
 
 Gut zu wissen:
@@ -650,6 +656,61 @@ Gut zu wissen:
 * `!bot` funktioniert auch auf Cup-Servern: Wie `!map` ist es
   Serververwaltung, kein Spaßbefehl. Wer es benutzen darf, legen die
   Levels fest.
+
+// Source: vanguard-mod v0.25.0, src/game/g_vg_botfreeze.c (game glue:
+// usercmd filter in ClientThink, announcement, VG_BotFreeze log line),
+// src/game/g_vg_botfreeze_core.h (the three bits and what each blocks),
+// src/game/g_cvars.c (vg_bot_freeze: default 0, not archived);
+// docs/ADMIN.md "Bot freeze". German counterpart of book/03; keep ids equal.
+[[admin-bot-freeze]]
+==== Bots einfrieren (Test und Training)
+
+Seit Mod v0.25.0 lassen sich die Bots einfrieren, als Ziele für Zielübungen,
+Waffen- und Treffertests. Der Schalter ist die Cvar <<cvar.vg_bot_freeze>>,
+eine Bitmaske (Bits addieren; `0` = aus, der Standard):
+
+[cols="1,2,5",options="header",frame=all]
+|===
+| Bit | Bedeutung | Was die Bots nicht mehr tun
+| `1` | keine Bewegung | gehen, seitwärts laufen, springen, ducken, hinlegen, sprinten, lehnen, „Benutzen“; ein liegender Bot steht auf, ein Bot an einem MG, einer Flak oder einem Panzer steigt ab
+| `2` | kein Feuer | schießen, Alternativfeuer, werfen, legen (Dynamit, Minen, Sprengladung), Luftschläge oder Artillerie anfordern, nachladen; ein Schuss oder Wurf, der schon unterwegs ist (gezogene Granate, ladende Panzerfaust), entfällt, ohne Munition zu kosten
+| `4` | keine Drehung | jeder Bot behält die Blickrichtung vom Beginn des Einfrierens; ein Bot, der neu spawnt, behält seine Spawn-Blickrichtung
+|===
+
+Typische Werte: `3` = *stehende Ziele* (sie drehen sich noch nach dir
+um), `7` = *Statuen*.
+
+* *Wie man es schaltet:* `!bot freeze ...` (Tabelle oben), die Seite
+  EINFRIEREN des Admin-Menüs (<<admin-bot-freeze-page>>) oder rcon /
+  die Server-Konsole (`set vg_bot_freeze 3`). rcon geht immer, auch ohne
+  Omni-bot; `!bot freeze` und die Seite brauchen wie jeder
+  `!bot`-Unterbefehl das Recht `bot` und ein laufendes Omni-bot.
+* *Nur Bots:* Menschen sind nie betroffen. Eingefrorene Bots bleiben
+  normale Spieler: Sie nehmen Schaden, sterben, können wiederbelebt
+  werden, tappen aus und spawnen neu, und ein neu gespawnter Bot ist
+  sofort wieder eingefroren.
+* *Omni-bot läuft unverändert weiter:* Das Spiel ignoriert nur die
+  Eingaben der Bots, mit `0` spielen sie also im nächsten Frame wieder
+  normal. Ein eingefrorener Bot „tötet“ sich nicht selbst, weil Omni-bot
+  ihn für festgefahren hält, und der Inaktivitäts-Timer schiebt ihn nicht
+  zu den Zuschauern.
+* *Angesagt und protokolliert:* Jede Änderung, egal woher, wird allen
+  Spielern in ihrer Sprache angesagt („bot: Bots eingefroren (keine
+  Bewegung, kein Feuer) von Name“) und im Server-Log als
+  `VG_BotFreeze: <alt> -> <neu> (...) by <Name | server console / rcon>`
+  vermerkt; `!bot freeze` schreibt außerdem ins Admin-Log.
+* *Nicht gespeichert:* Die Cvar wird nicht archiviert, ein Neustart des
+  Servers schaltet sie also aus. Ein Mapwechsel behält sie.
+* Werte außerhalb von `0`-`7` werden begrenzt. Es geht auch auf
+  Cup-Servern: Nur rcon oder ein Admin mit `bot` kann es schalten, und
+  jede Änderung wird angesagt.
+
+[source,console]
+----
+!bot freeze targets
+!bot freeze turn on
+!bot freeze off
+----
 
 // Source: vanguard feat/admin-banners-levels (mod v0.16.0):
 // src/game/g_vg_banner.c, g_vg_banner_core.{c,h}, src/cgame (vgcon,
@@ -929,6 +990,13 @@ image::menus-adminfun-l3-de.png[Spaß-Panel mit zwei Befehlen,pdfwidth=100%]
 // https://github.com/vanguardmod/vanguard-media (menus/menus-adminfun-war-*).
 // v0.15.0: TRIP MINES button in the free 7th slot of insanity row 2
 // (vg_adminfun.menu, `!insanity tripmines`); the screenshot predates it.
+// Source: vanguard-mod v0.25.0, etmain/ui/vg_adminfun.menu (third / fourth
+// insanity row: FIRE SUPPORT buttons, AIM DOWN SIGHTS; GAME MODE rows with
+// JUGGERNAUT, FREEZE TAG, NORMAL GAME and the second row BLUEPRINT),
+// src/ui/ui_vg_admin.c ("vgAdmin fire", "vgAdmin mode" whitelists);
+// German labels from assets/locale/de.po; docs/ADMIN.md "FUN page". The
+// screenshots below predate the v0.25.0 buttons (and the air control /
+// slide row); keep them until the media repo has a new capture.
 [[admin-fun-panel-war]]
 ==== Waffenkrieg- und Insanity-Zeilen (seit v0.14.0)
 
@@ -949,6 +1017,27 @@ Seit Mod v0.14.0 hat das Spaß-Panel zwei weitere Zeilen für
   schaltet Verstecken (<<fun-mode-hns>>) ein und aus wie `!insanity hns`;
   braucht das Recht `insanity` und ist grün umrahmt, solange der Modus
   läuft.
+* **Dritte Insanity-Zeile:** LUFTSTEUERUNG und RUTSCHEN (die Schalter
+  `aircontrol` und `slide`), dann seit Mod v0.25.0 unter OHNE LADEN die
+  Beschriftung FEUERUNTERSTÜTZUNG mit vier Knöpfen STANDARD, 30 / MIN,
+  60 / MIN und UNBEGRENZT. Sie senden `!insanity firesupport default`,
+  `30`, `60` oder `nolimit` (<<cvar.vg_fun_nocharge_firesupport>>, das
+  Budget des Teams für Luftschläge und Artillerie, solange „ohne
+  Ladekosten“ an ist, <<fun-mode-no-charge>>); der Knopf, der zum Wert des
+  Servers passt, ist grün, ein anderer Wert (z. B. `45` per rcon) rahmt
+  keinen.
+* **Vierte Insanity-Zeile** (seit Mod v0.25.0): KIMME UND KORN schaltet
+  <<fun-mode-ads>> wie `!insanity ads`. Sein Tooltip sagt, dass
+  Scharfschützengewehre und das FG42 standardmäßig nicht zielen.
+* **SPIELMODUS:** ein Knopf pro Spielmodus, `!mode <name>`: GUN GAME,
+  ZOMBIE, TRICKJUMP, LAST MAN, 1V1 DUELL, ONE IN CHAMBER, seit Mod
+  v0.25.0 auch JUGGERNAUT (<<fun-mode-juggernaut>>) und FREEZE TAG
+  (<<fun-mode-freezetag>>), und NORMALES SPIEL (`!mode none`) als letzter
+  Knopf der Zeile. Eine zweite Zeile darunter beginnt mit BLUEPRINT
+  (<<fun-mode-blueprint>>, seit Mod v0.25.0). Diese Knöpfe brauchen das
+  Recht `mode` (`g`); den Rest (Cup-Server, erlaubte Modi) prüft der
+  Server und antwortet im Chat. Der Kasten LETZTE ERGEBNISSE darunter
+  zeigt die neueste Zeile.
 
 Die Zeilen brauchen das Recht `war` bzw. `insanity` (`X` / `N` in den
 Admin-Levels) und einen Server mit <<cvar.vg_fun>> 1; sonst sind ihre
@@ -996,6 +1085,42 @@ sind Beschriftungen und Tasten englisch.
 
 .Das BOTS-Panel nach dem Kicken von Bot #1 und einem neuen Bot
 image::menus-adminbots-de.png[BOTS-Panel,pdfwidth=100%]
+
+// Source: vanguard-mod v0.25.0, etmain/ui/vg_adminbotfreeze.menu (labels,
+// tooltips, presets), etmain/ui/vg_adminpage.h (BOT FREEZE tab, its gate),
+// src/ui/ui_vg_admin.c (`/vg_adminmenu freeze`, the clicks); German labels
+// from assets/locale/de.po (EINFRIEREN, ...); docs/ADMIN.md "BOT FREEZE
+// page". No screenshot yet: images/ has none of this page.
+[[admin-bot-freeze-page]]
+=== Seite EINFRIEREN (BOT FREEZE)
+
+Seit Mod v0.25.0 haben die Admin-Seiten einen Reiter EINFRIEREN (englisch
+BOT FREEZE) zum Einfrieren der Bots (<<admin-bot-freeze>>);
+`/vg_adminmenu freeze` öffnet ihn direkt (bindbar). ESC führt zurück ins
+Admin-Menü. Wie BOTS ist er nur aktiv, wenn dein Level `bot` hat und der
+Server Omni-bot laufen lässt; sonst ist er ausgegraut, und ein Klick sagt,
+was fehlt. Solange das Einfrieren an ist, zeigt ein grüner Balken über
+dem Reiter das auf jeder Admin-Seite.
+
+* **Status:** Bots, Achse / Alliierte, menschliche Spieler, EINFRIEREN
+  AN oder AUS und der Zustand als Satz („Bots eingefroren: keine
+  Bewegung, kein Feuer“), grün, solange es an ist. Der Server schickt
+  jede Änderung sofort, egal wer sie gemacht hat (auch per rcon).
+* **BOTS EINFRIEREN (TEST / TRAINING):** drei Schalter, BOTS BEWEGEN
+  SICH NICHT, BOTS SCHIESSEN NICHT und BOTS DREHEN SICH NICHT (Bits `1`,
+  `2`, `4`), jeder mit einem AN/AUS-Chip für seinen Zustand. Ein Klick
+  sendet `!bot freeze <teil> on` oder `off`.
+* **VORGABEN:** AUS (`0`), STEHENDE ZIELE (`3`) und STATUEN (`7`); die
+  Vorgabe, die zum aktuellen Wert passt, ist grün umrahmt.
+* **Bots:** das Wichtigste der BOTS-Seite mit denselben Befehlen - Min.
+  Bots, Max. Bots und Schwierigkeit (jeweils mit SETZEN), Team und Klasse
+  mit BOT HINZUFÜGEN sowie ALLE BOTS KICKEN. Einen einzelnen Bot kicken,
+  Team-Ausgleich und Menschen gegen Bots bleiben auf der BOTS-Seite.
+* **Letzte Ergebnisse:** die gesendete Zeile und die Antworten des
+  Servers.
+
+Die Seite hat keine Tastenkürzel, damit eine versehentlich gedrückte
+Taste mitten im Test keinen Schalter umlegt.
 
 // Source: vanguard feat/admin-banners-levels (mod v0.16.0):
 // etmain/ui/vg_adminbanners.menu, etmain/ui/vg_adminlevels.menu,

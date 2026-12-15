@@ -1,0 +1,23 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.cg_vgFtCam,`cg_vgFtCam`]]
+=== cg_vgFtCam
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `1`
+| Typ           | bool (`0` or `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (Client-Spielmodul)
+| Seit          | v0.25.0
+| Bereich       | Client
+|===
+
+Die Ansicht, solange der Spieler bei Freeze Tag eingefroren ist. `1` *(Standard)*: die Kamera kreist um den eigenen eingefrorenen Körper, das Mausrad zoomt, wenn der Server es erlaubt (<<cvar.vg_mode_ft_frozenview>> `1` oder `2`). `0`: die einfache Körperansicht. Nur während der Spielmodus Freeze Tag läuft.
+
+Mehr dazu in <<fun-mode-freezetag>>.
+
+[[cg_vgFtCam-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_mode_ft_frozenview>>
+* <<cvar.cg_vgFtHud>>

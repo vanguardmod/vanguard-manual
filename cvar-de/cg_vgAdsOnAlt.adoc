@@ -1,0 +1,31 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.cg_vgAdsOnAlt,`cg_vgAdsOnAlt`]]
+=== cg_vgAdsOnAlt
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `1`
+| Typ           | bool (`0` oder `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (Client-Spielmodul)
+| Seit          | v0.25.0
+| Bereich       | Client
+|===
+
+`1` *(Standard)*: Die normale Alt-Waffe-Taste („Schalte zur Alternative“, `weapalt`, die rechte Maustaste in beiden Standard-Belegungen) zielt auch über Kimme und Korn, und zwar bei Waffen *ohne nutzbare Alt-Funktion*: den MPs, den Pistolen aller Klassen außer Covert Ops, einem Kar98 / Carbine ohne geladene Gewehrgranate. Hat die Waffe eine nutzbare Alt-Funktion, bleibt die Taste original: Zielfernrohr, Gewehrgranate, Schalldämpfer, MG-Zweibein; Messerwurf und Fernglas werden nie angefasst. Auf Servern ohne Zielen über Kimme und Korn und auf Cup-Servern ist die Taste immer original. `0`: Die Taste bleibt ganz original; nur eine `+vg_ads`-Taste zielt. Im Menü: *Optionen → Steuerung → VANGUARDMOD → Zielen: auch mit Alt-Waffe-Taste*.
+
+Mit `cg_weapaltReloads 1` hat die Taste bisher Waffen ohne Alt-Funktion nachgeladen; auf einem Server mit Zielen über Kimme und Korn zielt sie dort stattdessen. Lade mit der Nachladetaste nach, oder setz diese Cvar auf `0`.
+
+Zählt nur auf einem Server mit <<cvar.vg_fun_ads>>; auf allen anderen Servern und auf jedem Cup-Server bewirkt diese Cvar nichts. Mehr dazu in <<fun-mode-ads>>.
+
+[[cg_vgAdsOnAlt-see-also]]
+==== Siehe auch
+
+* <<cvar.cg_vgAdsToggle>>
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-keys>>

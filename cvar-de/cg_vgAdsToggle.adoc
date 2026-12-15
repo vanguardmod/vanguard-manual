@@ -1,0 +1,29 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.cg_vgAdsToggle,`cg_vgAdsToggle`]]
+=== cg_vgAdsToggle
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0`
+| Typ           | bool (`0` oder `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (Client-Spielmodul)
+| Seit          | v0.25.0
+| Bereich       | Client
+|===
+
+Wie deine Tasten zum Zielen über Kimme und Korn arbeiten. `0` *(Standard)*: Du zielst, solange die Taste gedrückt ist. `1`: Ein Druck hebt die Visierung, der nächste senkt sie. Das gilt für die `+vg_ads`-Taste und für die Alt-Waffe-Taste (<<cvar.cg_vgAdsOnAlt>>). Umgeschaltetes Zielen endet von selbst, wenn es nicht mehr passt: Waffe gewechselt, Sprint beim Laufen gedrückt, Tod, Limbo oder der Server schaltet die Funktion aus. Im Menü: *Optionen → Steuerung → VANGUARDMOD → Zielen: Umschalten statt Halten*.
+
+Zählt nur auf einem Server mit <<cvar.vg_fun_ads>>; auf allen anderen Servern und auf jedem Cup-Server bewirkt diese Cvar nichts. Mehr dazu in <<fun-mode-ads>>.
+
+[[cg_vgAdsToggle-see-also]]
+==== Siehe auch
+
+* <<cvar.cg_vgAdsOnAlt>>
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-keys>>

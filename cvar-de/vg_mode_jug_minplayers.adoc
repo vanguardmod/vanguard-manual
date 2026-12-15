@@ -1,0 +1,36 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_mode_jug_minplayers,`vg_mode_jug_minplayers`]]
+=== vg_mode_jug_minplayers
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `2`
+| Typ          | int
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; kein Spielmodus läuft, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | `2` – `64` (begrenzt)
+| Seit         | v0.25.0
+| Bereich      | Server
+|===
+
+Nötige Spieler bei Achse und Alliierten (Bots zählen). Gilt nur, solange der Spielmodus Juggernaut läuft (<<cvar.vg_mode>> `juggernaut`).
+
+Eine Map kann diesen Wert setzen (<<fun-mode-map-settings>>).
+
+Mehr dazu in <<fun-mode-juggernaut>>; alle Einstellungen in <<fun-mode-juggernaut-settings>>.
+
+[[vg_mode_jug_minplayers-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_mode_jug_minplayers 2
+----
+
+[[vg_mode_jug_minplayers-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_jug_startdelay>>
+* <<cvar.vg_mode_jug_maptime>>

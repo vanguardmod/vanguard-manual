@@ -1,0 +1,23 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.cg_vgBpHud,`cg_vgBpHud`]]
+=== cg_vgBpHud
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `63`
+| Typ           | int (bit mask)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (Client-Spielmodul)
+| Seit          | v0.25.0
+| Bereich       | Client
+|===
+
+Der eigene Schalter des Spielers für die Teile der Blueprint-Anzeige, eine Bitmaske: `1` die Leisten oben, `2` die eigene Zeile, `4` die Weltmarker und der Randpfeil, `8` die Zonenumrisse, `16` die Ereignismeldungen und HQ-Funksprüche, `32` die Siegerkamera. `63` *(Standard)* zeigt alles, `0` nichts. Nur während der Spielmodus Blueprint läuft; sonst tut diese Cvar nichts.
+
+Mehr dazu in <<fun-mode-blueprint>>.
+
+[[cg_vgBpHud-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_mode_bp_markers>>
+* <<cvar.vg_mode_bp_victorycam>>

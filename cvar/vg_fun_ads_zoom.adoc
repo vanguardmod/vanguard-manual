@@ -1,0 +1,36 @@
+// Source: vanguard-mod v0.25.0, src/game/bg_vg_ads.c (settings table:
+// name, default, clamp range), src/game/g_vg_ads.c (vg_FunAds_RegisterCvars:
+// CVAR_ARCHIVE through the fun registry), src/game/g_vg_funmap_core.c (map
+// whitelist); docs/VG_FUN_MODE.md "Fun mode: aim down sights" / "Settings".
+[[cvar.vg_fun_ads_zoom,`vg_fun_ads_zoom`]]
+=== vg_fun_ads_zoom
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `1.2`
+| Type          | float
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | ignored; the feature is off while <<cvar.vg_fun>> is `0`
+| Range         | `1.0` – `2.0` (clamped)
+| Since         | v0.25.0
+| Scope         | server; a map can set it (<<fun-mode-map-settings>>)
+|===
+
+View zoom at full aim: `1.2` *(default)* turns `cg_fov 90` into about 80 degrees, enough to feel the sights come up without making every gun a scope; `1.0` = no zoom, `2.0` at most. By default the mouse slows down with the zoom (<<cvar.cg_vgAdsSensitivity>>).
+
+Only counts while <<cvar.vg_fun_ads>> is `1`. More in <<fun-mode-ads>>.
+
+[[vg_fun_ads_zoom-example]]
+==== Example
+
+[source,console]
+----
+set vg_fun_ads_zoom 1.0
+----
+
+[[vg_fun_ads_zoom-see-also]]
+==== See also
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-settings>>

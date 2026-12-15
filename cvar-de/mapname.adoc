@@ -23,7 +23,7 @@ die Serverkonsole ein, nicht `set mapname`.
 ----
 ] /rcon serverinfo
 ----
-+
+
 Achte auf das Feld `mapname`.
 
 .Map per rcon wechseln

@@ -1,0 +1,52 @@
+// Source: vanguard-mod v0.25.0: src/game/g_cmds_ext.c (command table row,
+// not during the intermission, flood protected) and
+// src/game/g_vg_mode_blueprint.c (vg_ModeBlueprint_PlaceCmd).
+[[cmd.vg_bp_place,`vg_bp_place`]]
+=== vg_bp_place
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Privilege     | admin permission `mode` (<<privileges>>) or referee
+| Source        | client console (sent to the server)
+| Since         | v0.25.0
+| Scope         | client to server; only while the game mode Blueprint is selected
+|===
+
+Places the Blueprint layout of the current map in the game: the
+Foundry, the two build sites, the two bases, extra spawn points and the
+victory camera spots. Every change is saved at once to
+`blueprint/<map>.vgbp` in the server's home path and checked; the
+command warns about a site in a wall, a centre in water or a death zone,
+and routes that differ by more than 15 % between the teams. While a race
+runs, a change needs the word `force` at the end and stops the race
+without a winner. Not during the intermission.
+
+[cols="2,3",options="header"]
+|===
+| Use | What
+| `/vg_bp_place foundry [radius]` | the Foundry, centred at your feet
+| `/vg_bp_place site axis` / `allies [radius]` | a team's build site at your feet; the structure faces where you look
+| `/vg_bp_place base axis` / `allies` | the team's base: players spawn at the map's spawn points near it
+| `/vg_bp_place spawn axis` / `allies` | an extra spawn point at your position (`spawn <team> clear` removes them)
+| `/vg_bp_place camera axis` / `allies` | where the victory camera looks at that team's site from
+| `/vg_bp_place del ...` | remove an item, or `del all`
+| `/vg_bp_place list` / `reload` / `check` | show the layout, read the file again, check it
+|===
+
+[source,console]
+----
+] /vg_bp_place foundry
+] /vg_bp_place site axis
+] /vg_bp_place check
+----
+
+The mod ships layouts for oasis, radar, railgun and goldrush; a layout
+placed on the server overrides the shipped one. More in
+<<fun-mode-blueprint-layouts>>.
+
+[[vg_bp_place-see-also]]
+==== See also
+
+* <<fun-mode-blueprint>>
+* <<cmd.vg_bp_drop>>
+* <<cvar.vg_mode>>

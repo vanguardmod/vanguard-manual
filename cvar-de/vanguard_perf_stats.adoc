@@ -34,4 +34,3 @@ für Match-Server. Nicht gespeichert, daher nach einem Neustart wieder `0`.
 ==== Siehe auch
 
 * <<multiregion-hitbox>>
-* <<cvar.vanguard_hitbox_debug>>

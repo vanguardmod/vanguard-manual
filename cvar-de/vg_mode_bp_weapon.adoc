@@ -1,0 +1,36 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_mode_bp_weapon,`vg_mode_bp_weapon`]]
+=== vg_mode_bp_weapon
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `"class"`
+| Typ          | string
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; kein Spielmodus läuft, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | `class` oder ein Waffenkrieg-Wort (<<cvar.vg_fun_weaponwar>>)
+| Seit         | v0.25.0
+| Bereich      | Server
+|===
+
+Ausrüstung; die Klassenwerkzeuge kommen immer dazu. Gilt nur, solange der Spielmodus Blueprint läuft (<<cvar.vg_mode>> `blueprint`).
+
+Eine Map kann diesen Wert setzen (<<fun-mode-map-settings>>).
+
+Mehr dazu in <<fun-mode-blueprint>>; alle Einstellungen in <<fun-mode-blueprint-settings>>.
+
+[[vg_mode_bp_weapon-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_mode_bp_weapon class
+----
+
+[[vg_mode_bp_weapon-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_bp_zoneheight>>
+* <<cvar.vg_mode_bp_mines>>

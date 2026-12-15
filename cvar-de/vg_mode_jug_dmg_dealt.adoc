@@ -1,0 +1,36 @@
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_mode_jug_dmg_dealt,`vg_mode_jug_dmg_dealt`]]
+=== vg_mode_jug_dmg_dealt
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert | `150`
+| Typ          | int
+| Flags        | `CVAR_ARCHIVE`
+| Herkunft     | {vg-name}
+| Im Cup-Mode  | ignoriert; kein Spielmodus läuft, solange <<cvar.vg_fun>> `0` ist
+| Wertebereich | `25` – `1000` (begrenzt)
+| Seit         | v0.25.0
+| Bereich      | Server
+|===
+
+Prozent des Schadens, den er macht (über 100 = härtere Treffer). Gilt nur, solange der Spielmodus Juggernaut läuft (<<cvar.vg_mode>> `juggernaut`).
+
+Eine Map kann diesen Wert setzen (<<fun-mode-map-settings>>).
+
+Mehr dazu in <<fun-mode-juggernaut>>; alle Einstellungen in <<fun-mode-juggernaut-settings>>.
+
+[[vg_mode_jug_dmg_dealt-example]]
+==== Beispiel
+
+[source,console]
+----
+set vg_mode_jug_dmg_dealt 150
+----
+
+[[vg_mode_jug_dmg_dealt-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_mode>>
+* <<cvar.vg_mode_jug_dmg_taken>>
+* <<cvar.vg_mode_jug_speed>>

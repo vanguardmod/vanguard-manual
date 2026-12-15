@@ -1,0 +1,27 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+[[cvar.cg_vgAdsSensitivity,`cg_vgAdsSensitivity`]]
+=== cg_vgAdsSensitivity
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0`
+| Type          | float
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name} (client game module)
+| Since         | v0.25.0
+| Scope         | client
+|===
+
+Mouse speed while aiming down sights. `0` *(default)*: automatic, the mouse slows by the same amount as the view zooms (<<cvar.vg_fun_ads_zoom>>), so the aim crosses the screen at the same speed as from the hip. A value above `0` is your own factor at full aim (`0.1` – `2` is sensible); it eases in while the sights come up.
+
+Only counts on a server that runs <<cvar.vg_fun_ads>>; on every other server, and on every cup server, this cvar does nothing. More in <<fun-mode-ads>>.
+
+[[cg_vgAdsSensitivity-see-also]]
+==== See also
+
+* <<cvar.vg_fun_ads_zoom>>
+* <<fun-mode-ads-sights>>

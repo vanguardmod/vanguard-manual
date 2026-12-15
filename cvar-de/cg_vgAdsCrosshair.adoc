@@ -1,0 +1,28 @@
+// Source: vanguard-mod v0.25.0, src/cgame/cg_cvars.c (registration,
+// CVAR_ARCHIVE, default), src/cgame/cg_vg_ads.c / cg_vg_adsalt.c
+// (behaviour), src/game/bg_vg_ads.c (vg_ADS_SensScale, vg_ADS_AltBranch),
+// etmain/ui/options_controls_vanguard.menu; docs/VG_FUN_MODE.md "Fun mode:
+// aim down sights" ("Player options", "The Alt Weapon key aims too").
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.cg_vgAdsCrosshair,`cg_vgAdsCrosshair`]]
+=== cg_vgAdsCrosshair
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0`
+| Typ           | bool (`0` oder `1`)
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name} (Client-Spielmodul)
+| Seit          | v0.25.0
+| Bereich       | Client
+|===
+
+`0` *(Standard)*: Das Fadenkreuz verschwindet, sobald die Visierung halb oben ist; dann ist die Visierung das Fadenkreuz. `1`: Das Fadenkreuz bleibt beim Zielen.
+
+Zählt nur auf einem Server mit <<cvar.vg_fun_ads>>; auf allen anderen Servern und auf jedem Cup-Server bewirkt diese Cvar nichts. Mehr dazu in <<fun-mode-ads>>.
+
+[[cg_vgAdsCrosshair-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_fun_ads>>
+* <<fun-mode-ads-sights>>

@@ -34,3 +34,4 @@ set vg_fun_drop_clips 2
 
 * <<cvar.vg_fun>>
 * <<cvar.vg_fun_drop>>
+* <<cvar.vg_fun_drop_self_grace>>
