@@ -2707,6 +2707,305 @@ Lockruf-Sound, von einer Map gesetzt werden (<<fun-mode-map-settings>>).
 | <<cvar.vg_fun_hns_bots>> | `1` | `0` – `2` | Omni-Bots `0` gekickt, `1` Sucher, `2` beide
 |===
 
+// Source: vanguard game mode Freeze Tag (mod v0.25.0, dev line first):
+// German counterpart of the English section; keep the ids equal.
+// Screenshots follow with the QA pass (the -de variants of
+// vanguard-media, fun-modes/fun-modes-ft-*).
+[[fun-mode-freezetag]]
+=== Freeze Tag
+
+Seit Mod v0.25.0 kann ein Fun-Server *Freeze Tag* spielen: Team-Runden,
+in denen ein getöteter Spieler nicht tot ist, sondern *eingefroren*,
+und seine Teamkameraden tauen ihn auf, indem sie sich neben ihn
+stellen. Das Team, das alle Gegner einfriert, gewinnt die Runde. Der
+Modus ist ein eigener von {vg-name}: Freeze Tag ist ein Kinderspiel
+(„Fangen mit Erlösen“), und kein Code, Text, Bild oder Sound des Freeze
+Tag eines anderen Spiels oder einer anderen Mod wurde verwendet. Der
+Name bleibt auch auf Deutsch „Freeze Tag“, wie bei den anderen Modi.
+
+Freeze Tag ist ein *Spielmodus*: er ersetzt, wie die Map gewonnen wird,
+und es läuft immer nur ein Modus. Du startest ihn so:
+
+* mit der Server-Cvar `vg_mode freezetag` (wird gespeichert;
+  `vg_mode none` ist wieder das normale Spiel);
+* mit `!mode freezetag` im Chat (Recht `mode`, <<privileges>>) oder dem
+  Knopf *FREEZE TAG* in der Reihe SPIELMODUS des FUN-Panels im
+  Admin-Menü (<<admin-fun-panel>>); `!mode none` oder *NORMALES SPIEL*
+  beendet ihn;
+* per Abstimmung: `/callvote mode freezetag` oder *ESC → ABSTIMMEN →
+  SONSTIGES → SPIELMODUS → FREEZE TAG*. Der Server erlaubt
+  Modus-Abstimmungen mit `vg_vote_allow_mode 1` (Standard) und kann sie
+  mit `vg_vote_modes` auf eine Liste von Modi beschränken;
+* über eine Map: `vg_mode freezetag` im Worldspawn oder in ihrer
+  `.vgfun`-Datei (<<fun-mode-map-settings>>).
+
+Nur auf Fun-Servern: auf einem Cup-Server (<<cvar.vg_fun>> `0`) läuft
+nie ein Spielmodus. Unter dem normalen Spieltyp Last Man Standing läuft
+Freeze Tag nicht.
+
+[[fun-mode-freezetag-round]]
+==== Eine Runde
+
+. *Warten:* eine Runde braucht `vg_mode_ft_minplayers` Spieler
+  (Standard 2, Bots zählen) bei Achse und Alliierten, mindestens einen
+  in jedem Team.
+. *Countdown* (`vg_mode_ft_preptime`, Standard 8 s): alle spawnen am
+  Spawn ihres Teams neu, und niemand kann jemanden verletzen.
+  Landminen, Dynamit, Sprengladungen, Rauch und laufende Luft- und
+  Artillerieangriffe aus der letzten Runde werden entfernt.
+. *Kampf:* niemand spawnt neu. Ein Spieler, dessen Gesundheit auf 0
+  fällt, *egal wodurch* (ein Gegner, ein Teamkamerad, ein Sturz, die
+  eigene Granate, `/kill`), ist dort *eingefroren*, wo er fiel.
+. *Rundensieg:* sobald in einem Team *niemand mehr steht*, gewinnt das
+  andere Team die Runde. Verlieren beide Teams ihren letzten stehenden
+  Spieler im selben Moment, ist es unentschieden.
+. *Sudden Death:* in den letzten `vg_mode_ft_suddendeath` Sekunden (60)
+  der Rundenuhr (`vg_mode_ft_roundtime`, 300 s) taut niemand mehr auf.
+  Eine rote HUD-Zeile und eine Meldung kündigen es an. So endet jede
+  Runde.
+. *Ablauf der Uhr:* läuft die Rundenuhr ab, gewinnt das Team mit mehr
+  stehenden Spielern; gleich viele sind unentschieden
+  (`vg_mode_ft_timewin 0`: immer unentschieden). Das Zeitlimit der Map
+  beendet eine laufende Runde genauso.
+. *Banner* (`vg_mode_ft_endtime`, 6 s), dann der nächste Countdown.
+
+*Die Map* endet nach `vg_mode_ft_rounds` Runden (9) oder sobald ein
+Team `vg_mode_ft_wins` Rundensiege hat (5): ein „Best of 9“. Das Team
+mit mehr Rundensiegen gewinnt die Map; bei Gleichstand bleibt der
+eigene Sieger der Map. Runden und Rundensiege zählen pro Map: wer
+Freeze Tag auf derselben Map aus- und wieder einschaltet, spielt mit
+derselben Runde und demselben Stand weiter, eine Abstimmung setzt ein
+verlorenes „Best of 9“ also nicht zurück (eine neue Map beginnt bei
+0 : 0). Standardmäßig gilt weiter das Zeitlimit der Map
+(`vg_mode_ft_maptime -1`); `0` schaltet die Map-Uhr ab, solange der
+Modus läuft (die Runden beenden die Map), eine Zahl von Minuten setzt
+eine eigene Map-Uhr. Missionsziele können die Map nicht beenden,
+solange Freeze Tag läuft. Türen und Bauten behalten ihren Zustand von
+Runde zu Runde: ET kann sie nicht zurücksetzen, ohne die Map neu zu
+starten.
+
+[[fun-mode-freezetag-frozen]]
+==== Eingefroren
+
+Ein Eingefrorener liegt, wo er fiel, mit einem blassen Eis-Look. Er
+bleibt im letzten Bild seines Sturzes statt in ETs Verwundeten-Animation,
+liegt also still wie ein Eisblock; beim Auftauen steht er ganz normal auf.
+
+* Er *kann nicht aufgeben*: Springen, `/forcetapout` und `/kill`
+  antworten nur „Du bist eingefroren: nur ein Teamkamerad kann dich
+  auftauen“. Er verblutet nicht.
+* *Kein Schaden* erreicht einen eingefrorenen Körper, und niemand wird
+  je zerfetzt: auch ein direkter Panzerfaust-Treffer, Dynamit oder ein
+  Artillerieschlag lässt einen Körper liegen, also kann jeder
+  Eingefrorene aufgetaut werden.
+* Der Körper blockiert niemanden.
+* Er kann chatten und „Sanitäter!“ rufen; in diesem Modus heißt das
+  „taut mich auf“.
+* Statt des normalen „Aufgeben“-Textes sieht er einen leichten
+  Frost-Schleier, „Du bist EINGEFROREN - ein Teamkamerad muss neben dir
+  stehen“ und die Zeit, bis er von selbst auftaut. Er kann die Kamera
+  um seinen eigenen Körper kreisen lassen: die Maus dreht sie, das
+  Mausrad zoomt (Spieler-Option `cg_vgFtCam 1`, Standard; der Server
+  erlaubt es mit `vg_mode_ft_frozenview 1`, Standard).
+* Niemand bleibt für immer eingefroren: nach `vg_mode_ft_autothaw`
+  Sekunden (90) taut er von selbst auf (nicht im Sudden Death).
+* Ein Körper, der liegt, wo ihn niemand gefahrlos auftauen kann, wird
+  nach `vg_mode_ft_hazarddelay` Sekunden (3) an den Spawn seines Teams
+  versetzt, weiter eingefroren (`vg_mode_ft_hazard 1`: dort aufgetaut;
+  im Sudden Death nur versetzt). So verliert ein Team nie einen Spieler,
+  den niemand erreichen kann. Gemeint ist ein Körper in einer Todeszone,
+  unter Wasser, in Lava oder Schleim, in einer Tür oder einem Bauwerk,
+  das sich über ihm geschlossen hat, oder einer, der immer weiter fällt
+  (eine Grube, aus der Welt heraus). Die Wände und Böden der Map selbst
+  zählen nie. Solange der Körper wartet, taut er nicht auf, damit seine
+  Teamkameraden nicht in derselben Zone sterben. Mehrere versetzte
+  Körper bekommen jeder einen eigenen freien Spawnpunkt, zuerst einen
+  trockenen: an einem Spawn an der Wasserlinie (der Weststrand von
+  battery) würde ein liegender Körper wieder versinken. Wurde ein Körper
+  einmal an seinen Spawn versetzt, versetzen ihn Wasser und Fallen nicht
+  mehr, bis er auftaut.
+* Mit der Fun-Option `vg_fun_dragbodies 1` kann ein Sanitäter einen
+  eingefrorenen Teamkameraden mit `+activate` ziehen, so wie einen
+  verwundeten: aus dem Feuer oder in Deckung. Gegnerische Körper lassen
+  sich nicht ziehen.
+
+[[fun-mode-freezetag-thaw]]
+==== Einen Teamkameraden auftauen
+
+* *Stell dich neben den Körper.* Jeder stehende Teamkamerad innerhalb
+  von `vg_mode_ft_thawradius` (100 Einheiten, auch in der Höhe, also
+  kein Auftauen durch einen Boden), der *den Körper sehen kann*
+  (`vg_mode_ft_thawsight 1`), taut ihn auf. Du musst nichts drücken und
+  darfst dich dabei bewegen und schießen.
+* Ein Teamkamerad braucht `vg_mode_ft_thawtime` (3000 ms). Jeder weitere
+  bringt `vg_mode_ft_thawstack` (50 %) mehr Tempo, bis zu
+  `vg_mode_ft_thawmax` (3) Auftauende: zwei brauchen 2 s, drei 1,5 s.
+* Ist niemand in der Nähe, sinkt der Balken um `vg_mode_ft_thawdecay`
+  (33 %) eines vollen Balkens pro Sekunde; eine kurze Pause kostet also
+  nicht alles.
+* *Sanitäter:* ein Spritzenstich bei einem eingefrorenen Teamkameraden
+  bringt `vg_mode_ft_syringeboost` (50 %) auf seinen Balken
+  (`vg_mode_ft_syringe 2`, Standard); ein Stich, der den Balken füllt,
+  taut ihn auf. Mit `1` taut ein Stich sofort auf (die normale
+  Wiederbelebung), mit `0` wirkt die Spritze bei Eingefrorenen nicht.
+  Der Stich reicht etwa 64 Einheiten weit, also innerhalb des
+  Standard-Auftauradius: ein stechender Sanitäter taut auch durch sein
+  Danebenstehen auf. Setzt ein Server `vg_mode_ft_thawradius` unter 64,
+  kann ein Sanitäter von außerhalb des Radius stechen; dann sinkt der
+  Balken zwischen den Stichen, und Stiche allein tauen kaum je auf
+  (`vg_mode_ft_thawdecay 0` hält sie).
+* Ein Aufgetauter steht *an seinem Körper* auf
+  (`vg_mode_ft_thawspot 0`; `1` = am Team-Spawn) mit voller Gesundheit
+  (`vg_mode_ft_thawhealth`, 100 %), behält Waffen und Munition und ist
+  `vg_mode_ft_thawprotect` Sekunden (2) geschützt; der Schutz endet
+  früher, sobald er schießt.
+* Jeder Auftauende bekommt `vg_mode_ft_xp_thaw` XP Kampfgespür (3), wenn
+  der Balken voll ist.
+
+Ein hellblauer Balken unter dem Fadenkreuz zeigt beiden Seiten den
+Fortschritt: „Auftauen 45 %“ für den Eingefrorenen, „Taue <Name> auf:
+45 %“ für jeden Auftauenden. Jede Klasse sieht eingefrorene
+Teamkameraden, am normalen Wiederbelebungs-Symbol über dem Körper und
+am Symbol auf der Kommandokarte, nicht nur Sanitäter
+(`vg_mode_ft_markers 1`).
+
+[[fun-mode-freezetag-play]]
+==== Waffen, Teams und XP
+
+* *Ausrüstung:* die normale Klassen-Ausrüstung
+  (`vg_mode_ft_weapon class`) oder ein Waffenkrieg-Wort wie `smg`,
+  `pistol` oder `rifle` für alle. Landminen werden vom Countdown bis
+  zum Rundenbanner weggenommen (`vg_mode_ft_mines 0`): eine Mine neben
+  einem eingefrorenen Körper wäre die billigste Falle. Luftangriffe und Artillerie bleiben
+  (`vg_mode_ft_airstrikes 1`): der Rauch warnt die Auftauenden.
+* *Schaden im Team* richtet sich nach `g_friendlyFire` des Servers
+  (`vg_mode_ft_teamdamage -1`; `0` nie, `1` immer).
+* *Teams:* während einer Runde kann niemand zwischen Achse und
+  Alliierten wechseln; der Wechsel zu den Zuschauern ist erlaubt und
+  zählt als Verlassen der Runde. Wer während einer Runde beitritt,
+  spielt ab der nächsten mit (`vg_mode_ft_latejoin 0`; `1` = er tritt
+  eingefroren am Spawn seines Teams bei). Solange er wartet, zeigt sein
+  Bildschirm „Du steigst in der nächsten Runde ein“.
+* *XP* (Kampfgespür): `vg_mode_ft_xp_thaw` (3) pro fertigem Auftauen für
+  jeden Auftauenden, `vg_mode_ft_xp_win` (10) für jedes Mitglied des
+  Siegerteams, `vg_mode_ft_xp_survive` (5) zusätzlich für jeden Sieger,
+  der am Ende noch steht. Die normalen Kill-XP bleiben.
+* *Bots* frieren ein, zählen und werden aufgetaut wie Spieler.
+  Sanitäter-Bots gehen zu eingefrorenen Teamkameraden (das normale
+  Wiederbelebungs-Ziel) und tauen sie auf; andere Bots tauen nur auf,
+  wenn sie an einem Körper vorbeikommen.
+
+Das HUD zeigt die gemeinsame Rundenzeile („Freeze Tag Runde 3 von 9
+Achse 2 : 1 Alliierte 4:12“) und darunter „Achse 4/6 stehen Alliierte
+2/6 stehen“. Das Rundenbanner nennt den Sieger und den Grund: „alle
+Alliierten eingefroren“, „alle Achsen-Spieler eingefroren“, „beide Teams
+gleichzeitig eingefroren“ (unentschieden) oder „Zeit abgelaufen“ mit den
+stehenden Spielern; die Leiste in der Intermission zeigt das
+Map-Ergebnis. Die Spieler-Option
+`cg_vgFtHud` (Bits, Standard `7`) schaltet Teile ab: `1`
+Auftau-Balken, `2` Frost-Schleier und Text, `4` Teamzeile.
+
+[[fun-mode-freezetag-admin]]
+==== Admin und Log
+
+`!mode` zeigt den laufenden Modus und seinen Zustand; `!mode restart`
+startet die laufende Runde neu. `games.log` bekommt `VG_FT:`-Zeilen mit
+Slots, festen Wörtern und Zahlen (nie ein Name): `begin` mit den
+wichtigsten Einstellungen, `round=N start`, `freeze victim=N
+attacker=N mod=N`, `thaw client=N how=team|syringe|auto|hazard
+by=N,N frozenms=N`, `hazard`, `suddendeath`, `lastone`, `left`, `end
+winner=axis|allies|draw|none reason=frozen|wiped|time|maptime|abort`,
+eine Zeile `score client=N freezes=N thaws=N frozen=N xp=N` pro
+Spieler und Runde und `stop`. In der Intermission fasst die Zeile
+`VG_Mode: mode=freezetag ...` die Map zusammen (Runden, Rundensiege,
+Einfrierungen, Auftauungen, Selbst-Auftauungen, Spritzen-Auftauungen).
+Die Slots lassen sich über die `VG_Player:`-Zeilen GUID-Hashes
+zuordnen. Das vollständige Format steht in `docs/GAME_MODES.md` der
+Mod.
+
+[[fun-mode-freezetag-settings]]
+==== Einstellungen
+
+Jeder Wert wird auf seinen Bereich begrenzt und kann von einer Map
+gesetzt werden (<<fun-mode-map-settings>>). Die Standardwerte sind die
+Wahl des Projektinhabers; jeder davon ist pro Server oder pro Map
+änderbar.
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Standard | Bereich | Was
+| `vg_mode_ft_rounds` | `9` | `0` – `100` | Runden pro Map, `0` = bis zum Zeitlimit oder Siegeslimit
+| `vg_mode_ft_wins` | `5` | `0` – `100` | ein Team mit so vielen Rundensiegen beendet die Map vorzeitig, `0` = aus
+| `vg_mode_ft_roundtime` | `300` | `0` – `3600` | Rundenuhr in Sekunden, `0` = keine
+| `vg_mode_ft_suddendeath` | `60` | `0` – `600` | letzte Sekunden der Rundenuhr ganz ohne Auftauen, `0` = aus
+| `vg_mode_ft_timewin` | `1` | `0` – `1` | Ablauf der Uhr: `1` mehr stehende Spieler gewinnen, `0` immer unentschieden
+| `vg_mode_ft_preptime` | `8` | `3` – `60` | Sekunden Countdown vor jeder Runde
+| `vg_mode_ft_endtime` | `6` | `3` – `60` | Sekunden Siegerbanner
+| `vg_mode_ft_minplayers` | `2` | `2` – `64` | nötige Spieler bei Achse und Alliierten, mindestens einer pro Team (Bots zählen)
+| `vg_mode_ft_maptime` | `-1` | `-1` – `1440` | Map-Uhr: `-1` Zeitlimit der Map, `0` keine (die Runden beenden die Map), N Minuten
+| `vg_mode_ft_thawtime` | `3000` | `250` – `30000` | ms, die ein Teamkamerad zum Auftauen braucht
+| `vg_mode_ft_thawradius` | `100` | `32` – `512` | Einheiten um den Körper, in denen Teamkameraden auftauen
+| `vg_mode_ft_thawsight` | `1` | `0` – `1` | `1` Auftauende müssen den Körper sehen (kein Auftauen durch Wände)
+| `vg_mode_ft_thawstack` | `50` | `0` – `200` | Prozent mehr Tempo pro weiterem Auftauenden, `0` = kein Stapeln
+| `vg_mode_ft_thawmax` | `3` | `1` – `8` | Höchstzahl gleichzeitig zählender Auftauender
+| `vg_mode_ft_thawdecay` | `33` | `0` – `500` | Prozent eines vollen Balkens, die pro Sekunde ohne Auftauende verloren gehen, `0` = bleibt
+| `vg_mode_ft_autothaw` | `90` | `0` – `600` | Sekunden, bis ein Eingefrorener von selbst auftaut, `0` = nie
+| `vg_mode_ft_thawhealth` | `100` | `1` – `100` | Gesundheit nach dem Auftauen, Prozent der Maximalgesundheit
+| `vg_mode_ft_thawprotect` | `2` | `0` – `10` | Sekunden Schutz nach dem Auftauen (endet beim Schießen), `0` = keiner
+| `vg_mode_ft_thawspot` | `0` | `0` – `1` | `0` am Körper aufstehen, `1` am Team-Spawn neu erscheinen
+| `vg_mode_ft_syringe` | `2` | `0` – `2` | Sanitäter-Spritze bei Eingefrorenen: `0` keine Wirkung, `1` sofort auftauen, `2` Schub
+| `vg_mode_ft_syringeboost` | `50` | `1` – `100` | Prozent eines vollen Balkens pro Spritzenstich (Spritze `2`)
+| `vg_mode_ft_hazard` | `0` | `0` – `1` | Körper in Todeszone, Wasser, Lava, Schleim, geschlossener Tür oder Grube: `0` weiter eingefroren an den Team-Spawn versetzt, `1` dort aufgetaut
+| `vg_mode_ft_hazarddelay` | `3` | `0` – `30` | Sekunden, bevor die Umgebungsregel greift
+| `vg_mode_ft_frozenview` | `1` | `0` – `2` | Ansichten für Eingefrorene: `0` Körperansicht, `1` auch um den eigenen Körper kreisen; `2` (Teamkameraden folgen) ist geplant und wirkt wie `1`
+| `vg_mode_ft_latejoin` | `0` | `0` – `1` | Beitritt während einer Runde: `0` auf die nächste Runde warten, `1` eingefroren am Team-Spawn beitreten
+| `vg_mode_ft_mines` | `0` | `0` – `1` | `1` Pioniere behalten ihre Landminen
+| `vg_mode_ft_airstrikes` | `1` | `0` – `1` | `1` Luftangriffe und Artillerie sind erlaubt
+| `vg_mode_ft_teamdamage` | `-1` | `-1` – `1` | Schaden zwischen Teamkameraden: `-1` wie `g_friendlyFire`, `0` nie, `1` immer
+| `vg_mode_ft_cleanup` | `1` | `0` – `1` | `1` Minen, Dynamit, Sprengladungen, Rauch und laufende Angriffe bei jedem Rundenstart entfernen
+| `vg_mode_ft_xp_thaw` | `3` | `0` – `100` | XP für jeden Auftauenden, wenn ein Auftauen fertig ist
+| `vg_mode_ft_xp_win` | `10` | `0` – `100` | XP für jedes Mitglied des Teams, das die Runde gewinnt
+| `vg_mode_ft_xp_survive` | `5` | `0` – `100` | Extra-XP für jeden Sieger, der am Ende noch steht
+| `vg_mode_ft_tint` | `1` | `0` – `1` | `1` Eingefrorene bekommen den Eis-Look
+| `vg_mode_ft_markers` | `1` | `0` – `1` | `1` jede Klasse sieht eingefrorene Teamkameraden (Symbol und Kommandokarte)
+| `vg_mode_ft_weapon` | `class` | `class` oder ein Waffenkrieg-Wort (<<cvar.vg_fun_weaponwar>>) | Ausrüstung; Tippfehler = `class`
+|===
+
+Spieler-Optionen (Client-Cvars, in der Config des Spielers gespeichert):
+
+[cols="3,1,4",options="header"]
+|===
+| Cvar | Standard | Was
+| `cg_vgFtHud` | `7` | HUD-Teile, Bits: `1` Auftau-Balken, `2` Frost-Schleier und Text, `4` Teamzeile; `0` = nichts
+| `cg_vgFtCam` | `1` | wenn eingefroren: `0` Körperansicht, `1` um den eigenen Körper kreisen (wenn der Server es erlaubt)
+|===
+
+[[fun-mode-freezetag-defaults]]
+==== Warum diese Standardwerte
+
+Die Standardwerte folgen dem, worin sich die Freeze-Tag-Varianten einig
+sind (Auftauen durch Danebenstehen in etwa 3 s, ein ausgelöschtes Team
+beendet die Runde, etwas gegen endlose Runden), und passen zu ETs
+langsamerer Bewegung:
+
+* *Spritzen-Schub statt sofortigem Auftauen:* Sanitäter bleiben
+  nützlich, aber jeder kann jeden retten; sofortiges Auftauen würde
+  Sanitäter zur Pflicht machen.
+* *Runden statt Missionszielen:* die Runden entscheiden die Map. Eine
+  Variante, in der Missionsziele Runden gewinnen, ist ein eigenes
+  Konzept für später.
+* *Jede Runde spawnen alle neu* (voller Neustart): der fairste Start auf
+  ETs großen Maps. Eine Variante, in der nur das eingefrorene Team neu
+  spawnt, ist als Option geplant.
+* *Selbst-Auftauen nach 90 s und Sudden Death 60 s:* niemand wartet eine
+  ganze Runde, und jede Runde endet.
+* *Minen aus, Angriffe an:* eine Mine neben einem eingefrorenen Körper
+  ist eine Falle, die der Auftauende nicht sieht; ein Angriff kündigt
+  sich durch seinen Rauch an.
+* *Auftauen am Körper mit 2 s Schutz:* der Kampf bleibt, wo er war, und
+  ein Aufgetauter wird nicht sofort wieder erschossen; der Schutz endet
+  beim Schießen, also greift niemand geschützt an.
+
 [[fun-mode-pack-info]]
 === Welche Features sind an?
 

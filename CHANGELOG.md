@@ -54,6 +54,20 @@ the release workflow uses it as the GitHub Release description.
   `banlist.serial` und `banlist.good` nicht kopiert werden.
 
 ### Added
+- Freeze Tag, English and German: new section "Freeze Tag" in the
+  chapter "Cup Mode vs Fun Mode" for the game mode of mod v0.25.0
+  (`vg_mode freezetag`): how to start it (cvar, `!mode`, vote, the
+  vote page's and the admin FUN panel's FREEZE TAG button, a map), a
+  round, frozen players, thawing a team mate, weapons / teams / XP,
+  admin command and `VG_FT:` log lines, the 35 `vg_mode_ft_*` settings
+  and the two player options `cg_vgFtHud` / `cg_vgFtCam` with defaults
+  and ranges, and why the defaults were chosen (medic syringe boost,
+  rounds instead of objectives, everybody respawns each round; all
+  changeable). Screenshots follow with the mod release.
+  *Deutsch:* Freeze Tag: neuer Abschnitt „Freeze Tag“ im Kapitel „Cup-Mode
+  vs. Fun-Mode“ mit Start, Rundenablauf, Einfrieren, Auftauen,
+  Waffen / Teams / XP, Admin-Befehl und Log, allen Einstellungen und
+  den Gründen für die Standardwerte.
 - Engine anti-wallhack, English and German: new section "Engine
   anti-wallhack: recommended settings" in the installation chapter
   (`sv_wh_active 1`, `sv_wh_bbox_horz 36`, `sv_wh_bbox_vert 68`; why the
