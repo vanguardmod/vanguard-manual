@@ -2883,6 +2883,399 @@ stops endless rounds) and fit ET's slower movement:
   and a thawed player is not shot again at once; the protection ends
   when he fires, so nobody snipes from it.
 
+// Source: vanguard game mode Blueprint (mod v0.25.0, dev line first,
+// built as v0.25.0-dev6 in the dev repository): src/game/bg_vg_blueprint.{c,h}
+// (settings table: names, defaults, clamps; stage table, layout format
+// "vgbp 1", Foundry and build maths, sabotage effect, tiebreak, "vgb"
+// configstring), src/game/g_vg_mode_blueprint.c (race, Foundry, salvage,
+// building, sabotage, power-on, spawns, XP, logs, /vg_bp_place,
+// /vg_bp_drop, bot goals), src/cgame/cg_vg_blueprint.c (HUD, markers,
+// outlines, victory camera) and docs/GAME_MODES.md "Blueprint". Defaults
+// and ranges are copied from the settings table, the only place the game
+// reads them from. The owner's choices of 2026-12-14 (dynamite sabotages
+// too, arm 5 s + 30 s defended countdown, the stopwatch variant later and
+// fun-only) are the defaults below and stay cvars. Screenshots follow with
+// the QA pass (vanguard-media, fun-modes/fun-modes-bp-*).
+[[fun-mode-blueprint]]
+=== Blueprint
+
+Since mod v0.25.0 a fun server can play *Blueprint*: a race to *build*
+instead of destroy. Both teams build the same structure in five stages
+at their own *build site*. Every stage costs *salvage*, and salvage comes
+from one contested place in the middle of the map, the *Foundry*. Players
+carry the salvage on foot to their site, engineers build, the enemy
+sabotages, and the first team whose structure is switched on and stays on
+for 30 seconds wins. The mode is {vg-name}'s own: building as the way to
+win and capture-and-carry are common game ideas, and no code, text, art
+or sound of another game or mod was used. The structure is made of stock
+ET models that every client already has.
+
+Every class has a job with its own ET tools: *engineers* build with the
+pliers and plant dynamite, *field ops* supply the site with ammo packs and
+close the centre with air strikes, *medics* save a carrier's salvage by
+reviving him, *covert ops* sneak in to sabotage with a satchel, *soldiers*
+hold the Foundry.
+
+Blueprint is a *game mode*: it replaces how the map is won, and only one
+mode runs at a time. Start it with any of these:
+
+* the server cvar `vg_mode blueprint` (archived; `vg_mode none` is the
+  normal game again);
+* `!mode blueprint` in the chat (permission `mode`, <<privileges>>), or
+  the *BLUEPRINT* button in the second GAME MODE row of the admin FUN
+  panel (<<admin-fun-panel>>); `!mode none` or *NORMAL GAME* ends it;
+* a vote: `/callvote mode blueprint`, or *ESC → VOTE → MISC → GAME MODE
+  → BLUEPRINT*. The server allows mode votes with `vg_vote_allow_mode 1`
+  (default) and can limit them to a list of modes with `vg_vote_modes`;
+* a map: `vg_mode blueprint` in its worldspawn or `.vgfun` file
+  (<<fun-mode-map-settings>>).
+
+Fun servers only: on a cup server (<<cvar.vg_fun>> `0`) no game mode ever
+runs. Blueprint does not run under the stock Last Man Standing and
+Stopwatch gametypes (Blueprint will get its own stopwatch variant later).
+
+A map needs a *layout*: where the Foundry, the two build sites and the
+team bases are. Layouts for *oasis, radar, railgun and goldrush* ship with
+the mod; on any other map an admin places one in a few minutes
+(<<fun-mode-blueprint-layouts>>). A vote for Blueprint on a map without a
+layout is refused ("admins place them with /vg_bp_place").
+
+[[fun-mode-blueprint-race]]
+==== The race
+
+. *Waiting:* a race needs `vg_mode_bp_minplayers` players (default 2,
+  bots count) on Axis and Allies, at least one on each team.
+. *Countdown* (`vg_mode_bp_preptime`, default 15 s): everybody respawns at
+  his team's base and is held there (you can look around, but not walk
+  or shoot), and nobody can hurt anybody. Both sites start empty,
+  the Foundry is neutral and empty, and salvage left on the ground is
+  removed, as are landmines, dynamite, satchels, smoke and pending
+  strikes.
+. *Race* (`vg_mode_bp_roundtime`, 1200 s = 20 minutes): take the Foundry,
+  carry salvage, build.
+. *Power-on:* the team whose structure survives its 30-second power-up
+  countdown *wins at once*.
+. *Clock end:* if nobody powered on, the team with *more stages* wins;
+  the same number: *more salvage* in the site's bank; still the same: the
+  team that held the Foundry *longer*; else a draw. A power-up still
+  counting down when the clock ends may finish (overtime,
+  `vg_mode_bp_overtime 1`).
+. *Banner* (`vg_mode_bp_endtime`, 10 s) with the winner and why, and a
+  camera that circles the winning structure.
+
+*The map* ends after `vg_mode_bp_rounds` races (default 1: one race is
+the map) or as soon as a team has `vg_mode_bp_wins` race wins (`0` = off).
+The map clock is off while the mode runs (`vg_mode_bp_maptime 0`): the
+race has its own 20-minute clock. `-1` keeps the map's timelimit, a number
+of minutes sets an own map clock. Objectives cannot end the map while
+Blueprint runs. Doors, walls and the map's own constructions keep their
+state from race to race (ET cannot reset them without restarting the
+map); the map's own command post still charges the engineers faster,
+which helps building.
+
+[[fun-mode-blueprint-foundry]]
+==== The Foundry
+
+The Foundry is a round zone in the middle of the map, marked by a flag in
+the owner's colour and a heap of rubble that grows with the salvage
+waiting there.
+
+* *Capture:* stand in it. A neutral Foundry is yours after
+  `vg_mode_bp_capturetime` seconds (6), an enemy one after twice that.
+  When both teams stand in it, it is *contested* and the meter stops. More
+  players do not capture faster. When nobody is inside, the meter slowly
+  drifts back to the owner. Disguised covert ops do not count (the meter
+  would give them away), and neither do wounded players.
+* *Production:* while your team owns it and no enemy stands in it, the
+  Foundry makes 1 salvage every `vg_mode_bp_tick` seconds (10), up to
+  `vg_mode_bp_stockmax` (6) waiting. Then it stops until somebody takes
+  some. Whoever captures the Foundry also gets what is waiting there.
+* *Taking salvage:* every player of the owner team in the Foundry takes 1
+  salvage every 0.75 s, up to `vg_mode_bp_carry` (3). The other team can
+  never take from it.
+* *Catch-up:* when the team that owns the Foundry has fewer stages than
+  the other team, its Foundry runs faster: +25 % per stage behind, at
+  most +75 %. It only helps a team that fights for the centre.
+
+[[fun-mode-blueprint-salvage]]
+==== Carrying salvage
+
+* You carry at most 3 salvage; everybody sees a small crate on your back.
+  Carrying does not slow you down.
+* *Deliver* by walking into your own build site: everything goes into
+  your team's bank at once.
+* *Going down:* a wounded carrier keeps the salvage on his body. *A medic
+  who revives him saves it* ("Your salvage is safe"). When he goes to
+  limbo instead (tap out, respawn, gibbed), the salvage drops as a pile.
+* *Catch-up salvage:* killing an enemy whose team *leads in stages*
+  (more stages built than your team) drops 1 more salvage at his body,
+  but not if he had been alive for less than 5 seconds (no spawn
+  farming). With equal stages, kills drop nothing. So the team that is
+  behind can fight its way back, while the leading team has to win the
+  Foundry. The chat says the rule at every countdown, and the killer and
+  the victim get an event message. Admins can make every enemy
+  kill drop (`vg_mode_bp_killdropmode 1`) or switch kill drops off
+  (`0`).
+* *Piles* are small spinning crates. *Anybody* can take one by walking
+  over it: team mates recover it, enemies steal it. A pile disappears
+  after 30 seconds. A pile that falls where nobody can reach it (the
+  void, lava, deep water, a death zone) goes back to the Foundry.
+* A carrier who leaves the game or switches teams drops his salvage. Who
+  carries salvage for 2 minutes without delivering drops it.
+* `/vg_bp_drop` drops your salvage at your feet, to hand it to a faster
+  team mate.
+
+[[fun-mode-blueprint-building]]
+==== Building
+
+The structure has five stages: *Frame*, *Walls*, *Power coupling*,
+*Antenna* and the *Power-on*. They cost 3, 4, 5 and 6 salvage; the
+power-on is free.
+
+* *Engineers build*: stand in your own build site and hold fire with the
+  pliers. You do not need to aim at the models. If you aim at a landmine,
+  a satchel or dynamite, the pliers still arm or defuse it first.
+* A stage can only be built while the bank holds its cost; the salvage is
+  paid when the stage is complete.
+* One engineer needs 10 s for the first stage, 2 s more for each further
+  stage. Every further engineer adds 50 % speed, up to 3 engineers.
+* Building uses the engineer's charge bar like a normal construction:
+  half a bar per stage, shared between the builders. With an empty bar
+  you stop building until it refills ("Charge empty").
+* The progress of a stage stays when nobody builds.
+* *Field ops* speed it up: an ammo pack thrown into your own site is
+  absorbed and the site builds 50 % faster for 15 s (up to 45 s).
+* You see ET's own construction feedback: the pliers icon with the
+  progress bar, the construction sound and the next stage in ET's
+  translucent construction look.
+
+The structure in the world: a construction flag in team colour (empty
+site), crates and sandbags (Frame), a sandbag wall with barbed wire
+(Walls), the command-post radio crate with a cable spool (Power coupling)
+and the radar dish (Antenna).
+
+[[fun-mode-blueprint-sabotage]]
+==== Sabotage
+
+* An *enemy satchel* (covert ops) or *enemy dynamite* (engineers) that
+  *explodes inside* a build site knocks it back *exactly one stage*, and
+  the work on the next stage is lost. Grenades, panzer, mortar, air
+  strikes, artillery and landmines never sabotage: you have to get in.
+* After a sabotage the site is *shielded* for 30 seconds: a second charge
+  does nothing ("Shielded - this build site was just sabotaged"). The
+  defenders get time to rebuild.
+* Dynamite planted in a site is announced to both teams, and the
+  defenders can defuse it with the pliers as usual. Satchels are not
+  announced.
+* Your own team's explosives never hurt your own site.
+
+[[fun-mode-blueprint-poweron]]
+==== Power-on
+
+When all four build stages stand, an engineer *arms the power-on* (5 s at
+the site, no salvage). Then a *30-second countdown* runs: everybody gets a
+message, the radar dish turns, a light pulses, and the HUD shows "ALLIES
+POWERING UP 0:23" to both teams. If the countdown completes, that team
+*wins the race*. An enemy satchel or dynamite in the site during the
+countdown stops it and takes the Antenna away. Starting a power-up ends
+the own site's shield, so nobody can power up under its protection.
+
+TIP: Dynamite has a 30-second fuse, as long as the countdown. Dynamite
+planted after the arming explodes too late, so *only a satchel stops a
+running countdown*. Dynamite works only when it is planted before the
+enemy arms the power-on. (Dev build: whether this stays as it is gets
+decided from the test games before the stable release.)
+
+`vg_mode_bp_powertime 0` makes the arming itself win at once.
+
+[[fun-mode-blueprint-play]]
+==== Spawns, weapons and XP
+
+* *Spawns:* everybody spawns at his team's base, never at a forward flag
+  in the middle of the map (`vg_mode_bp_spawns 1`). A downed player
+  respawns 10 seconds after going down unless a medic revives him first
+  (`vg_mode_bp_respawn 10`; `-1` = the map's reinforcement waves). The
+  limbo screen shows the countdown.
+* *Loadout:* the normal class loadout (`vg_mode_bp_weapon class`), or a
+  weapon-war word for everybody; the class tools (pliers, dynamite,
+  satchel, ammo and health packs) are always added. Landmines and air
+  strikes stay.
+* *Teams:* joining and switching follow the normal rules; a switch drops
+  your salvage.
+* *XP* on top of the normal XP: 5 per stage for every engineer who built
+  at least 20 % of it, 1 per delivered salvage, 5 for a sabotage, 3 for
+  each player in the Foundry when it is captured, 3 for the medic who
+  revives a carrier, 10 for every member of the winning team.
+* *Bots* play too: they take the Foundry, carry salvage, build, sabotage
+  and defuse.
+
+*The HUD* shows both teams' stages, salvage and the next stage at the top
+("AXIS 3/5 FOUNDRY: AXIS stock 4 ALLIES 2/5 12:41"), the shield, supply
+and power-up timers, and the Foundry's owner and capture meter. Your own
+line tells you what you are doing ("Carrying 2/3 salvage - bring it to
+your build site", "Building: Antenna 45%", "Not enough salvage: 4/5").
+Markers in the world point to the Foundry and both sites, and the zones
+are outlined on the ground. The command map shows the Foundry, both sites
+and team mates who carry salvage. The scoreboard counts built, hauled and
+sabotages; the end of the map gives the awards *Master Builder*, *Pack
+Mule* and *Saboteur*. The player option `cg_vgBpHud` (bits, default `63`)
+switches the parts off: `1` top bars, `2` own line, `4` world markers and
+the arrow at the screen edge, `8` zone outlines, `16` event messages and
+their HQ voice lines, `32` victory camera. `cg_vgModeHud 0` also hides the
+top bars and the race banner.
+
+[[fun-mode-blueprint-layouts]]
+==== Layouts and /vg_bp_place
+
+A layout is a small text file per map, `blueprint/<map>.vgbp`. The server
+reads it from its home path first, then from the pk3 files, so the mod's
+shipped layouts and layouts in a map's own pk3 work, and a layout placed
+on the server overrides them.
+
+Admins with the permission `mode` (or referees) place a layout in the
+game with the console command `/vg_bp_place`, while Blueprint is selected:
+
+[cols="2,3",options="header"]
+|===
+| Command | What
+| `/vg_bp_place foundry [radius]` | the Foundry, centred at your feet
+| `/vg_bp_place site axis` / `allies [radius]` | a team's build site at your feet; the structure faces where you look
+| `/vg_bp_place base axis` / `allies` | the team's base: players spawn at the map's spawn points near it
+| `/vg_bp_place spawn axis` / `allies` | an extra spawn point at your position (`spawn <team> clear` removes them)
+| `/vg_bp_place camera axis` / `allies` | where the victory camera looks at that team's site from
+| `/vg_bp_place del ...` | remove an item, or `del all`
+| `/vg_bp_place list` / `reload` / `check` | show the layout, read the file again, check it
+|===
+
+Every change is saved at once and checked: the command warns when a site's
+models would stand in a wall, a centre lies in water or a death zone, or
+the distances from the two bases to the Foundry and to the sites differ by
+more than 15 % between the teams. While a race runs, a change needs the
+word `force` at the end and stops the race without a winner.
+
+*A new map in five steps:* `!mode blueprint` (the map plays the normal
+game until it has a layout), then walk to the middle and
+`/vg_bp_place foundry`, to each team's site spot and `/vg_bp_place site
+axis` / `site allies`, into each team's main spawn and `/vg_bp_place base
+axis` / `base allies`, then `/vg_bp_place check` and `!mode restart`. Run
+the routes of both teams once: they should take about the same time.
+
+`!mode` shows the running mode and its state; `!mode restart` restarts
+the race. `games.log` gets `VG_BP:` lines with slots, fixed words and
+integers (never a name): the layout and its hash, `place`, `begin`,
+`round=N start`, Foundry captures, deliveries, drops, builds, sabotages,
+power-ups, `end winner=... reason=poweron|stages|salvage|hold|draw|abort`
+and one `score` line per player. The line `VG_Mode: mode=blueprint ...`
+sums up the map. The full format is in the mod's `docs/GAME_MODES.md`.
+
+[[fun-mode-blueprint-settings]]
+==== Settings
+
+Every value is clamped to its range and can be set by a map
+(<<fun-mode-map-settings>>); the positions of the Foundry and the sites
+are not settings, they are in the layout file.
+
+[cols="3,1,2,4",options="header"]
+|===
+| Cvar | Default | Range | What
+| `vg_mode_bp_rounds` | `1` | `0` – `20` | races per map, `0` = until the map clock
+| `vg_mode_bp_wins` | `0` | `0` – `20` | a team with this many race wins ends the map early, `0` = off
+| `vg_mode_bp_roundtime` | `1200` | `60` – `7200` | race clock in seconds; at its end the tiebreak decides
+| `vg_mode_bp_overtime` | `1` | `0` – `1` | `1` a running power-up may finish after the clock
+| `vg_mode_bp_preptime` | `15` | `3` – `120` | seconds of countdown before each race
+| `vg_mode_bp_endtime` | `10` | `3` – `60` | seconds of the winner banner and victory camera
+| `vg_mode_bp_minplayers` | `2` | `2` – `64` | players on Axis and Allies needed, at least one per team (bots count)
+| `vg_mode_bp_maptime` | `0` | `-1` – `1440` | map clock: `-1` the map's timelimit, `0` none (the races end the map), N minutes
+| `vg_mode_bp_nosites` | `1` | `0` – `1` | map without a layout: `1` play the normal game (admins can place), `0` wait
+| `vg_mode_bp_respawn` | `10` | `-1` – `60` | seconds until a downed player respawns unless revived; `-1` the map's waves, `0` at once
+| `vg_mode_bp_spawns` | `1` | `0` – `1` | `1` everybody spawns at the team base, never at forward flags
+| `vg_mode_bp_spawnradius` | `800` | `100` – `4000` | units around the base in which the map's spawn points belong to the team
+| `vg_mode_bp_stages` | `5` | `2` – `8` | stages per structure, the last one is the power-on
+| `vg_mode_bp_cost` | `3` | `0` – `50` | salvage for the first stage
+| `vg_mode_bp_coststep` | `1` | `0` – `20` | extra salvage per further stage
+| `vg_mode_bp_buildtime` | `10` | `1` – `120` | seconds one engineer needs for the first stage
+| `vg_mode_bp_buildstep` | `2` | `0` – `60` | extra seconds per further stage
+| `vg_mode_bp_buildstack` | `50` | `0` – `200` | percent extra speed per additional engineer
+| `vg_mode_bp_buildmax` | `3` | `1` – `8` | most engineers that count at once
+| `vg_mode_bp_chargecost` | `50` | `0` – `200` | percent of the charge bar one whole stage costs (shared)
+| `vg_mode_bp_builddecay` | `0` | `0` – `100` | percent of progress lost per second while nobody builds, `0` = kept
+| `vg_mode_bp_powerbuild` | `5` | `1` – `60` | seconds to arm the power-on
+| `vg_mode_bp_powertime` | `30` | `0` – `180` | seconds of the power-up countdown, `0` = arming wins at once
+| `vg_mode_bp_powercost` | `0` | `0` – `50` | salvage for the power-on
+| `vg_mode_bp_satchel` | `1` | `0` – `1` | `1` an enemy satchel in a site sabotages it
+| `vg_mode_bp_dynamite` | `1` | `0` – `1` | `1` enemy dynamite in a site sabotages it
+| `vg_mode_bp_knockdown` | `1` | `1` – `3` | stages one sabotage takes away
+| `vg_mode_bp_sabotagecd` | `30` | `0` – `300` | seconds of shield after a sabotage
+| `vg_mode_bp_sabotagefloor` | `0` | `0` – `7` | stages that can never be sabotaged
+| `vg_mode_bp_sabotagemargin` | `32` | `0` – `256` | units around a site in which an explosion still counts
+| `vg_mode_bp_tick` | `10` | `1` – `120` | seconds per salvage while the Foundry is owned
+| `vg_mode_bp_stockmax` | `6` | `1` – `50` | most salvage waiting at the Foundry
+| `vg_mode_bp_capturetime` | `6` | `1` – `60` | seconds to capture a neutral Foundry (twice that for an enemy one)
+| `vg_mode_bp_capturedecay` | `10` | `0` – `100` | percent per second the meter drifts back to the owner when nobody is inside
+| `vg_mode_bp_contestpause` | `1` | `0` – `1` | `1` no production while an enemy stands in the Foundry
+| `vg_mode_bp_carry` | `3` | `1` – `10` | most salvage one player carries
+| `vg_mode_bp_pickupms` | `750` | `100` – `5000` | ms between two salvage taken from the Foundry
+| `vg_mode_bp_killdrop` | `1` | `0` – `5` | salvage an enemy kill drops, `0` = off
+| `vg_mode_bp_killdropprot` | `5` | `0` – `30` | no kill drop from a victim alive for less than these seconds
+| `vg_mode_bp_killdropmode` | `2` | `0` – `2` | which kills drop: `2` = catch-up (only kills of players whose team leads in stages), `1` = every enemy kill, `0` = none
+| `vg_mode_bp_droplife` | `30` | `5` – `300` | seconds a salvage pile lasts
+| `vg_mode_bp_dropmax` | `24` | `1` – `64` | most piles on the map (the oldest goes first)
+| `vg_mode_bp_carrytimeout` | `120` | `0` – `600` | seconds of carrying without a delivery before the salvage drops, `0` = never
+| `vg_mode_bp_carryspeed` | `100` | `50` – `150` | percent move speed of a carrier
+| `vg_mode_bp_catchup` | `25` | `0` – `100` | percent faster Foundry per stage the owner is behind
+| `vg_mode_bp_catchupmax` | `75` | `0` – `300` | cap of the catch-up in percent
+| `vg_mode_bp_supplyboost` | `50` | `0` – `300` | percent faster building while a site is supplied
+| `vg_mode_bp_supplytime` | `15` | `0` – `120` | seconds of supply per absorbed ammo pack, `0` = off
+| `vg_mode_bp_supplycap` | `45` | `0` – `300` | most seconds of supply a site can hold
+| `vg_mode_bp_siteradius` | `192` | `64` – `1024` | radius of a placed build site in units
+| `vg_mode_bp_foundryradius` | `320` | `64` – `2048` | radius of a placed Foundry in units
+| `vg_mode_bp_zoneheight` | `192` | `64` – `1024` | height of the zones above their floor in units
+| `vg_mode_bp_weapon` | `class` | `class` or a weapon-war word (<<cvar.vg_fun_weaponwar>>) | loadout; the class tools are always added
+| `vg_mode_bp_mines` | `1` | `0` – `1` | `1` engineers keep their landmines
+| `vg_mode_bp_airstrikes` | `1` | `0` – `1` | `1` air strikes and artillery are allowed
+| `vg_mode_bp_cleanup` | `1` | `0` – `1` | `1` remove mines, explosives, smoke and pending strikes at each race start
+| `vg_mode_bp_xp_build` | `5` | `0` – `100` | XP per stage for each engineer who built at least 20 % of it
+| `vg_mode_bp_xp_haul` | `1` | `0` – `20` | XP per delivered salvage
+| `vg_mode_bp_xp_sabotage` | `5` | `0` – `100` | XP for a sabotage
+| `vg_mode_bp_xp_capture` | `3` | `0` – `100` | XP for each capturer of the Foundry
+| `vg_mode_bp_xp_save` | `3` | `0` – `100` | XP for a medic who revives a carrier
+| `vg_mode_bp_xp_win` | `10` | `0` – `100` | XP for each member of the winning team
+| `vg_mode_bp_markers` | `1` | `0` – `1` | `1` world markers and zone outlines are allowed
+| `vg_mode_bp_carriervisible` | `2` | `0` – `2` | who sees a carrier's crate: `0` nobody, `1` team mates, `2` everybody
+| `vg_mode_bp_victorycam` | `1` | `0` – `1` | `1` the camera circles the winning site after a race
+|===
+
+Player option (client cvar, saved in the player's config):
+
+[cols="3,1,4",options="header"]
+|===
+| Cvar | Default | What
+| `cg_vgBpHud` | `63` | HUD parts, bits: `1` top bars, `2` own line, `4` world markers and edge arrow, `8` zone outlines, `16` event messages and HQ voice lines, `32` victory camera; `0` = none
+|===
+
+[[fun-mode-blueprint-defaults]]
+==== Why these defaults
+
+* *Power-on with a 30-second countdown:* the finish feels like ET's
+  "dynamite planted, 30 seconds to defuse", and the losing team gets one
+  last, visible chance. The project owner chose it; `0` makes the arming
+  win at once.
+* *Satchel and dynamite both sabotage, exactly one stage:* dynamite
+  brings ET's plant-and-defuse duel to the site, the satchel stays the
+  quick covert tool. A site never falls back to zero in one go, so
+  nobody rage-quits. The project owner chose it.
+* *Rising stage costs (3/4/5/6):* a late knockdown hurts more than an
+  early one, and a race fits into 20 minutes.
+* *A Foundry stock of 6 and a carry limit of 3:* holding the centre is
+  not enough; you have to leave it and carry.
+* *Catch-up only for the Foundry owner:* a team that is behind gets help
+  only when it fights for the centre, never for hiding at its site.
+* *Base spawns and a 10 s respawn:* fair on maps whose reinforcement
+  times differ per team, and the 10 s leave a real chance for a medic to
+  save a carrier's salvage.
+* *Stock models that are not solid:* nothing new to download, nobody gets
+  stuck, and the bots' paths stay as they are.
+
 [[fun-mode-pack-info]]
 === Which features are on?
 
