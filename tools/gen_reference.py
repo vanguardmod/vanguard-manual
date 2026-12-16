@@ -89,6 +89,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tarfile
 import urllib.error
@@ -359,6 +360,22 @@ def read_checkout(src: Path) -> dict[str, str]:
             if p.is_file() and is_build_file(rel):
                 files[rel] = p.read_text(encoding="utf-8", errors="replace")
     return files
+
+
+def checkout_commit(src: Path) -> str:
+    """Commit of a clean local checkout, else "".
+
+    reference.json must name the commit the appendix was built from (the
+    mod's packaging job compares it with the release tag). A checkout with
+    local changes has no such commit.
+    """
+    def git(*a: str) -> str:
+        return subprocess.run(["git", "-C", str(src), *a], check=True,
+                              capture_output=True, text=True).stdout.strip()
+    try:
+        return "" if git("status", "--porcelain") else git("rev-parse", "HEAD")
+    except (OSError, subprocess.CalledProcessError):
+        return ""
 
 
 def _wanted(rel: str) -> bool:
@@ -1825,7 +1842,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.src:
-            files, ref, sha = read_checkout(args.src), args.ref_name or "local", ""
+            files, ref, sha = read_checkout(args.src), args.ref_name or "local", checkout_commit(args.src)
         else:
             fetch_ref = latest_release_tag(args.repo) if args.latest else args.tag
             files, sha = fetch_tarball(args.repo, fetch_ref)

@@ -135,7 +135,7 @@ Passwords for referees, shoutcasters and private slots, IP bans, flood and refle
 | [[etl-cvar.sv_privateClients,`sv_privateClients`]]`sv_privateClients` | `+0+` | Number of slots reserved for players who know `sv_privatePassword`. Range 0–64. Details: <<cvar.sv_privateClients>>.
 | [[etl-cvar.g_banIPs,`g_banIPs`]]`g_banIPs` | _(empty)_ | Space-separated IP ban list (managed with addip/removeip/listip).
 | [[etl-cvar.g_filterBan,`g_filterBan`]]`g_filterBan` | `+1+` | 1 = IPs in `g_banIPs` are banned; 0 = only those IPs may join (whitelist). `0`/`1`.
-| [[etl-cvar.g_guidCheck,`g_guidCheck`]]`g_guidCheck` | `+1+` | Reject clients with an invalid or missing GUID. `0`/`1`.
+| [[etl-cvar.g_guidCheck,`g_guidCheck`]]`g_guidCheck` | `+1+` | Reject clients with an invalid or missing GUID. `0` = no check, `1` = check, but let {et-name} 2.60b players without PunkBuster in (since mod v0.25.1, see <<client-260b-guid,players without a GUID>>), `2` = refuse them too.
 | [[etl-cvar.g_protect,`g_protect`]]`g_protect` | `+0+` | Extra game-side protections. Flags (add up): `1` No automatic referee for clients on localhost; `2` Enforce the max-lives ban by GUID instead of IP.
 | [[etl-cvar.sv_protect,`sv_protect`]]`sv_protect` | `+0+` | Engine-side protection against query floods and reflection attacks. Flags (add up): `1` Rate-limit status/info queries (ioquake3 style); `2` Drop reflected DRDoS traffic (OpenWolf style); `4` Print attack warnings to the console.
 | [[etl-cvar.sv_protectLog,`sv_protectLog`]]`sv_protectLog` | _(empty)_ | File to log detected attacks to; empty = no log file.
