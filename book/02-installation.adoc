@@ -165,6 +165,17 @@ client; since v0.25.0 the check works again. With `developer 1` the
 console shows `etLegacyClient=1` (or `0`). Stock 2.60b clients are
 unchanged.
 
+// Source: vanguard-mod v0.25.1, src/game/g_client.c (ClientConnect,
+// G_DB_GuidPlaceholder), g_db.c (G_DB_GuidUsable), g_xp_saver.c.
+[[client-260b-guid]]
+Stock {et-name} 2.60b without PunkBuster has no GUID and sends the text
+`unknown` instead. Since mod v0.25.1 such players can join
+(<<etl-cvar.g_guidCheck>> `1`, the default). Before, they were refused with
+"Bad GUID: Invalid etkey". Because all of them share that text, the mod
+stores nothing for them: no XP, prestige, skill rating, Trickjump times or
+admin level. They can be kicked or banned by IP, but not by GUID. Set
+`g_guidCheck 2` to let only players with a GUID in.
+
 Auto-download of the mod's PK3 works through the stock `cl_allowDownload`
 mechanism; on a pure server (`sv_pure 1`) it is the only way clients get
 the client modules, because {etl-name} never downloads loose `.so`/`.dll`

@@ -164,6 +164,17 @@ klappt die Erkennung wieder. Mit `developer 1` zeigt die Konsole
 `etLegacyClient=1` (oder `0`). Normale 2.60b-Clients bleiben
 unverändert.
 
+// German counterpart: players without a GUID since mod v0.25.1.
+[[client-260b-guid]]
+Das originale {et-name} 2.60b ohne PunkBuster hat keine GUID und sendet
+stattdessen den Text `unknown`. Seit Mod v0.25.1 kommen solche Spieler auf
+den Server (<<etl-cvar.g_guidCheck>> `1`, der Standard). Vorher wurden sie
+mit „Bad GUID: Invalid etkey“ abgelehnt. Weil alle denselben Text senden,
+speichert die Mod für sie nichts: keine XP, kein Prestige, keine Wertung,
+keine Trickjump-Zeiten und kein Adminlevel. Sie lassen sich kicken oder per
+IP bannen, aber nicht per GUID. Mit `g_guidCheck 2` kommen nur Spieler mit
+GUID auf den Server.
+
 Der Auto-Download der PK3 der Mod läuft über den Standardmechanismus
 `cl_allowDownload`; auf einem Pure-Server (`sv_pure 1`) ist er der einzige Weg,
 auf dem Clients die Client-Module bekommen, denn {etl-name} lädt niemals einzelne

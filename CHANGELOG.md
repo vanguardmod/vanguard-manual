@@ -19,6 +19,16 @@ the release workflow uses it as the GitHub Release description.
 
 ## [Unreleased]
 
+## [0.23.1] — 2026-12-16
+
+Describes mod **v0.25.1**.
+
+### Changed
+- **Players with the original ET 2.60b**, English and German: chapter
+  "Installation" and Appendix C explain the new values of `g_guidCheck`
+  (`1` lets 2.60b players without a GUID in, `2` refuses them), what is not
+  stored for these players and that they can be banned by IP only.
+
 ## [0.23.0] — 2026-12-15
 
 Describes mod **v0.25.0**.

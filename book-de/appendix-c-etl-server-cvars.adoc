@@ -125,7 +125,7 @@ Passwörter für Referees, Shoutcaster und private Slots, IP-Banns, Schutz vor F
 | [[etl-cvar.sv_privateClients,`sv_privateClients`]]`sv_privateClients` | `+0+` | Anzahl der Slots, die für Spieler reserviert sind, die `sv_privatePassword` kennen. Wertebereich 0–64. Details: <<cvar.sv_privateClients>>.
 | [[etl-cvar.g_banIPs,`g_banIPs`]]`g_banIPs` | _(leer)_ | Durch Leerzeichen getrennte IP-Bannliste (verwaltet mit addip/removeip/listip).
 | [[etl-cvar.g_filterBan,`g_filterBan`]]`g_filterBan` | `+1+` | 1 = IPs in `g_banIPs` sind gebannt; 0 = nur diese IPs dürfen joinen (Whitelist). `0`/`1`.
-| [[etl-cvar.g_guidCheck,`g_guidCheck`]]`g_guidCheck` | `+1+` | Weist Clients mit ungültiger oder fehlender GUID ab. `0`/`1`.
+| [[etl-cvar.g_guidCheck,`g_guidCheck`]]`g_guidCheck` | `+1+` | Weist Clients mit ungültiger oder fehlender GUID ab. `0` = keine Prüfung, `1` = prüfen, aber Spieler mit {et-name} 2.60b ohne PunkBuster zulassen (seit Mod v0.25.1, siehe <<client-260b-guid,Spieler ohne GUID>>), `2` = auch diese ablehnen.
 | [[etl-cvar.g_protect,`g_protect`]]`g_protect` | `+0+` | Zusätzliche Schutzmaßnahmen im Spielmodul. Flags (werden addiert): `1` Kein automatischer Referee für Clients auf localhost; `2` Den Max-Lives-Bann per GUID statt per IP durchsetzen.
 | [[etl-cvar.sv_protect,`sv_protect`]]`sv_protect` | `+0+` | Schutz der Engine vor Abfrage-Floods und Reflection-Angriffen. Flags (werden addiert): `1` Status-/Info-Abfragen drosseln (Stil von ioquake3); `2` Reflektierten DRDoS-Verkehr verwerfen (Stil von OpenWolf); `4` Angriffswarnungen in der Konsole ausgeben.
 | [[etl-cvar.sv_protectLog,`sv_protectLog`]]`sv_protectLog` | _(leer)_ | Datei, in die erkannte Angriffe geloggt werden; leer = keine Logdatei.
