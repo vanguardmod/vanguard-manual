@@ -148,9 +148,12 @@ $(OUT)/vanguardmod-manual-de.html: $(SOURCES_DE)
 # The pin is resolved in the recipe (set -e + a variable, not a bare $(...)
 # in the argument list) so a malformed MOD_SOURCE fails the target instead
 # of silently generating from nothing.
+# MOD_SRC=<clean local checkout of the pinned commit> MOD_REF_NAME=<mod tag>
+# builds without a download (while the mod repository is private).
 reference:
 	set -e; \
-	SRC_ARGS="$(if $(MOD_TAG),--tag $(MOD_TAG) $(if $(MOD_REF_NAME),--ref-name $(MOD_REF_NAME)))"; \
+	SRC_ARGS="$(if $(MOD_SRC),--src $(MOD_SRC),$(if $(MOD_TAG),--tag $(MOD_TAG)))"; \
+	if [ -n "$$SRC_ARGS" ]; then SRC_ARGS="$$SRC_ARGS $(if $(MOD_REF_NAME),--ref-name $(MOD_REF_NAME))"; fi; \
 	if [ -z "$$SRC_ARGS" ]; then SRC_ARGS=$$($(PYTHON) tools/mod_source.py MOD_SOURCE); fi; \
 	echo "Appendix B from mod source: $$SRC_ARGS"; \
 	$(PYTHON) tools/gen_reference.py \
