@@ -908,6 +908,8 @@ include::../cvar-de/vg_mode_bp_victorycam.adoc[]
 
 include::../cvar-de/vg_progressdb.adoc[]
 
+include::../cvar-de/vg_tie_limit.adoc[]
+
 [[cvars-inherited]]
 == Geerbt von ET / ETLegacy
 

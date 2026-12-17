@@ -1,0 +1,46 @@
+// Source: vanguard-mod, mod v0.25.2: src/game/g_main.c (CheckExitRules),
+// src/game/g_cvars.c
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_tie_limit,`vg_tie_limit`]]
+=== vg_tie_limit
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0`
+| Typ           | Ganzzahl
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | einstellbar
+| Wertebereich  | `0` = aus, sonst Minuten
+| Seit          | v0.25.2
+| Bereich       | Server
+|===
+
+So viele Minuten darf eine Map nach dem Zeitlimit noch weiterlaufen,
+solange kein Team führt. Danach endet sie unentschieden, und die nächste
+Map lädt.
+
+{et-name} beendet eine Map am Zeitlimit nicht, solange es unentschieden
+steht. Bei den meisten Maps trägt das Skript das verteidigende Team vorab
+als Sieger ein, dort kommt das nie vor. Maps wie 2tanks oder baserace
+starten ohne Sieger: Erreicht kein Team sein Ziel, können sie stundenlang
+laufen. Mit `0` (Standard) bleibt es so.
+
+Die Einstellung wirkt nur, wenn es am Zeitlimit unentschieden steht. Geht
+ein Team in den zusätzlichen Minuten in Führung, gewinnt es wie bisher
+sofort.
+
+[[vg_tie_limit-example]]
+==== Beispiel
+
+.Eine Map 10 Minuten nach dem Zeitlimit unentschieden beenden
+[source,console]
+----
+set vg_tie_limit 10
+----
+
+[[vg_tie_limit-see-also]]
+==== Siehe auch
+
+* <<cvar.nextmap>>
+* <<map-rotation>>

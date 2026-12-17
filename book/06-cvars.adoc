@@ -905,6 +905,8 @@ include::../cvar/vg_mode_bp_victorycam.adoc[]
 
 include::../cvar/vg_progressdb.adoc[]
 
+include::../cvar/vg_tie_limit.adoc[]
+
 [[cvars-inherited]]
 == Inherited from ET / ETLegacy
 

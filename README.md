@@ -19,11 +19,11 @@ and **German** (`book-de/`, a full translation). See [Editions](#editions).
 ## Status
 
 <!-- Update with every release: it showed v0.7.1 until v0.9.0. -->
-- **Latest release: [v0.23.1](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.1)**
-  (2026-12-16, describes mod v0.25.1), English and German:
-  `vanguardmod-manual-v0.23.1.pdf`/`.html` and
-  `vanguardmod-manual-v0.23.1-de.pdf`/`-de.html` (plus web bundles and
-  `vanguardmod-manual-v0.23.1-reference.json`).
+- **Latest release: [v0.23.2](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.2)**
+  (2026-12-17, describes mod v0.25.2), English and German:
+  `vanguardmod-manual-v0.23.2.pdf`/`.html` and
+  `vanguardmod-manual-v0.23.2-de.pdf`/`-de.html` (plus web bundles and
+  `vanguardmod-manual-v0.23.2-reference.json`).
 - Changes since then: see `[Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
 - Cross-repo plan and progress: [`ROADMAP.md`](ROADMAP.md).
 
