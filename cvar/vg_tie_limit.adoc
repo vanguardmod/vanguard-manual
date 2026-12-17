@@ -1,0 +1,43 @@
+// Source: vanguard-mod, mod v0.25.2: src/game/g_main.c (CheckExitRules),
+// src/game/g_cvars.c
+[[cvar.vg_tie_limit,`vg_tie_limit`]]
+=== vg_tie_limit
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0`
+| Type          | integer
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | tunable
+| Range         | `0` = off, or minutes
+| Since         | v0.25.2
+| Scope         | server
+|===
+
+Minutes a map may go on after the timelimit while no team is ahead.
+After that the map ends as a draw and the next one loads.
+
+{et-name} does not end a map at the timelimit as long as it is a draw.
+On most maps the script names the defending team as winner in advance,
+so this never happens. Maps such as 2tanks or baserace start without a
+winner: if no team reaches its objective, they can run for hours. With `0`
+(the default) it stays that way.
+
+The setting only matters when a draw is open at the timelimit. A team that
+gets ahead in the extra minutes wins at once, as before.
+
+[[vg_tie_limit-example]]
+==== Example
+
+.End a map as a draw 10 minutes after the timelimit
+[source,console]
+----
+set vg_tie_limit 10
+----
+
+[[vg_tie_limit-see-also]]
+==== See also
+
+* <<cvar.nextmap>>
+* <<map-rotation>>

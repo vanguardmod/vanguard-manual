@@ -19,6 +19,12 @@ the release workflow uses it as the GitHub Release description.
 
 ## [Unreleased]
 
+Describes mod **v0.25.2**.
+
+### Added
+- **New cvar page `vg_tie_limit`**, English and German: minutes after the
+  timelimit until a map without a leading team ends as a draw.
+
 ## [0.23.1] — 2026-12-16
 
 Describes mod **v0.25.1**.
