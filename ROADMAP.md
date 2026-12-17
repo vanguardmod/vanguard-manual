@@ -1,6 +1,6 @@
 # VanguardMod Roadmap
 
-Status as of **2026-12-16** (mod v0.25.1, manual v0.23.1). This file tracks what is released, what comes
+Status as of **2026-12-17** (mod v0.25.2, manual v0.23.2). This file tracks what is released, what comes
 next and what is planned across the public `vanguardmod` repositories.
 
 <!-- How this file is kept current (why: the first version sat untouched
@@ -57,6 +57,7 @@ and the [GitHub Releases](https://github.com/vanguardmod/vanguard-mod/releases).
 
 | Version | Date | Content |
 |---|---|---|
+| [v0.25.2](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.2) | 2026-12-17 | Bugfix release: mistakes in a map no longer stop the server (tested with 2994 maps from wolffiles.eu), new `vg_tie_limit` ends maps with a tied score |
 | [v0.25.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.1) | 2026-12-16 | Bugfix release for v0.25.0: map downloads at a map change, server crash at the end of some maps, ET 2.60b players can join again (`g_guidCheck`), bots keep the team of the game mode, waypoints for teuthonia_final and 1v1dm |
 | [v0.25.0](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.0) | 2026-12-15 | Game modes Juggernaut, Freeze Tag and Blueprint (vote page and admin FUN buttons), aim down sights (`vg_fun_ads`, also on the Alt Weapon key), bot freeze (`vg_bot_freeze`, `!bot freeze`, BOT FREEZE page), more fire support with no charge cost, `vg_fun_drop_self_grace`, medal icons and a new `+stats` window, startup banner, ET: Legacy clients recognised again, ban list re-checked every 60 s, cup configs with `sv_wh_active 1`, fix for `ref referee` from the server console; dev functions removed |
 | [v0.24.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.24.1) | 2026-12-09 | Bugfix release for v0.24.0: the German map veto panel and the veto / knife round messages name both teams correctly |
@@ -83,6 +84,7 @@ Changes per version: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date | Content |
 |---|---|---|
+| [v0.23.2](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.2) | 2026-12-17 | Mod v0.25.2: new cvar page `vg_tie_limit` |
 | [v0.23.1](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.1) | 2026-12-16 | Mod v0.25.1: ET 2.60b players without a GUID, new values of `g_guidCheck` |
 | [v0.23.0](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.0) | 2026-12-15 | Mod v0.25.0: Juggernaut, Freeze Tag and Blueprint (sections, cvar and command pages), aim down sights, bot freeze and the BOT FREEZE page, fire support, `/vg_drop` grace, "Upgrading to v0.25.0", ban list kept current; dev functions removed; Appendix B pinned to the mod source again (`MOD_SOURCE`) |
 | [v0.22.2](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.22.2) | 2026-12-10 | Mod v0.24.1; the first public edition, built from the public source (its changelog starts here) |
@@ -119,7 +121,7 @@ Changes per version: [`config-builder/CHANGELOG.md`](https://github.com/vanguard
 
 ## Next release
 
-The next mod release after v0.25.1 (number not fixed yet). Items are on
+The next mod release after v0.25.2 (number not fixed yet). Items are on
 `main` (✅), in open pull requests (🚧), waiting for assets (⏳) or planned
 (⬜). Details of merged mod work: `## Unreleased` in
 [`docs/RELEASE_NOTES.md`](https://github.com/vanguardmod/vanguard-mod/blob/main/docs/RELEASE_NOTES.md).
