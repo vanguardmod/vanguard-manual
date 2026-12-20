@@ -19,6 +19,19 @@ the release workflow uses it as the GitHub Release description.
 
 ## [Unreleased]
 
+## [0.23.3] — 2026-12-20
+
+Describes mod **v0.25.3**.
+
+### Added
+- **New cvar pages `vg_map_ui_remap` and `vg_map_spotenemies`**, English
+  and German: whether map scripts may replace menu graphics such as the
+  mouse cursor, and whether covert ops reveal enemies on the compass.
+
+### Changed
+- **`cg_vgAdsOnAlt`**: the Alt Weapon key now aims with every pistol,
+  silenced ones too; it no longer screws the silencer on or off.
+
 ## [0.23.2] — 2026-12-17
 
 Describes mod **v0.25.2**.

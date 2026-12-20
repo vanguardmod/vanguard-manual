@@ -1,0 +1,45 @@
+// Source: vanguard-mod, mod v0.25.3: src/game/g_teammapdata.c
+// (G_UpdateTeamMapData), src/game/g_cvars.c
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_map_spotenemies,`vg_map_spotenemies`]]
+=== vg_map_spotenemies
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0`
+| Typ           | boolesch
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | einstellbar
+| Wertebereich  | `0` / `1`
+| Seit          | v0.25.3
+| Bereich       | Server
+|===
+
+Ob ein Covert Ops die Gegner, die er ansieht, auf dem Kompass und der
+Karte seines Teams anzeigt.
+
+In {et-name} erscheint jeder Gegner im Blickfeld eines Covert Ops für
+einige Sekunden auf der Karte seines Teams, auch durch Wände. Spielen Bots
+Covert Ops, passiert das ständig: Gegner-Symbole tauchen neben Spielern auf
+und verschwinden wieder, obwohl niemand zu sehen ist. Mit `0` (Standard)
+bleiben Gegner auf der Karte versteckt. Mit `1` zeigt der Covert Ops sie
+wieder an, wie in {et-name}.
+
+Mitspieler werden immer angezeigt. Ein Field Ops, der mit dem Fernglas
+einen verkleideten Covert Ops entdeckt, markiert ihn weiterhin auf der
+Karte: das ist eine bewusste Aktion, kein Radar.
+
+[[vg_map_spotenemies-example]]
+==== Beispiel
+
+.Covert Ops zeigen Gegner wieder auf der Karte
+[source,console]
+----
+set vg_map_spotenemies 1
+----
+
+[[vg_map_spotenemies-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_map_ui_remap>>

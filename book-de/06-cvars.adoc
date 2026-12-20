@@ -908,6 +908,10 @@ include::../cvar-de/vg_mode_bp_victorycam.adoc[]
 
 include::../cvar-de/vg_progressdb.adoc[]
 
+include::../cvar-de/vg_map_spotenemies.adoc[]
+
+include::../cvar-de/vg_map_ui_remap.adoc[]
+
 include::../cvar-de/vg_tie_limit.adoc[]
 
 [[cvars-inherited]]
