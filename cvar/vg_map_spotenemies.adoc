@@ -1,0 +1,44 @@
+// Source: vanguard-mod, mod v0.25.3: src/game/g_teammapdata.c
+// (G_UpdateTeamMapData), src/game/g_cvars.c
+[[cvar.vg_map_spotenemies,`vg_map_spotenemies`]]
+=== vg_map_spotenemies
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0`
+| Type          | boolean
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | tunable
+| Range         | `0` / `1`
+| Since         | v0.25.3
+| Scope         | server
+|===
+
+Whether a covert ops reveals the enemies he looks at on his team's compass
+and command map.
+
+In {et-name} every enemy in a covert ops' field of view appears on his
+team's map for a few seconds, even through walls. With bots playing covert
+ops this happens all the time: enemy icons pop up next to players and
+vanish again although nobody is in sight. With `0` (the default) enemies
+stay hidden on the map. With `1` the covert ops spots them again as in
+{et-name}.
+
+Team mates are always shown. A field ops who spots a disguised covert ops
+with the binoculars still marks him on the map: that is a deliberate
+action, not a radar.
+
+[[vg_map_spotenemies-example]]
+==== Example
+
+.Covert ops spot enemies on the map again
+[source,console]
+----
+set vg_map_spotenemies 1
+----
+
+[[vg_map_spotenemies-see-also]]
+==== See also
+
+* <<cvar.vg_map_ui_remap>>

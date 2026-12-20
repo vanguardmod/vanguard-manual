@@ -1,0 +1,47 @@
+// Source: vanguard-mod, mod v0.25.3: src/game/g_script_actions.c
+// (G_ScriptAction_ShaderRemap), src/game/g_cvars.c
+// German counterpart of cvar/<same name>; keep the ids equal.
+[[cvar.vg_map_ui_remap,`vg_map_ui_remap`]]
+=== vg_map_ui_remap
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Standardwert  | `0`
+| Typ           | boolesch
+| Flags         | `CVAR_ARCHIVE`
+| Herkunft      | {vg-name}
+| Im Cup-Mode   | einstellbar
+| Wertebereich  | `0` / `1`
+| Seit          | v0.25.3
+| Bereich       | Server
+|===
+
+Ob Map-Skripte Menü-Grafiken austauschen dürfen, zum Beispiel den
+Mauszeiger.
+
+Manche Maps tauschen mit `remapshader` in ihrem Map-Skript eine Grafik
+unter `ui/` gegen eine eigene. UJE_temple_b1 (`mlb_temple`) und
+`mlb_daybreak` ersetzen zum Beispiel den Mauszeiger durch ein Clan-Logo.
+Mit `0` (Standard) ignoriert der Server diesen Austausch, der
+VanguardMod-Zeiger und die Menüs bleiben auf jeder Map gleich. Mit `1`
+dürfen Maps sie wieder ändern, wie in {et-name}.
+
+Map-Grafiken außerhalb von `ui/` sind nicht betroffen: der Kompass von
+baserace oder ein eigenes Fernglas-Bild einer Map funktionieren weiter. Ein
+Clan, der sein eigenes Menü oder seinen eigenen Zeiger in einem eigenen pk3
+mitliefert, braucht diese Einstellung auch nicht: das ist kein Austausch
+durch die Map.
+
+[[vg_map_ui_remap-example]]
+==== Beispiel
+
+.Maps dürfen die Menü-Grafiken wieder ändern
+[source,console]
+----
+set vg_map_ui_remap 1
+----
+
+[[vg_map_ui_remap-see-also]]
+==== Siehe auch
+
+* <<cvar.vg_map_spotenemies>>

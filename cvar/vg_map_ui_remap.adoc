@@ -1,0 +1,45 @@
+// Source: vanguard-mod, mod v0.25.3: src/game/g_script_actions.c
+// (G_ScriptAction_ShaderRemap), src/game/g_cvars.c
+[[cvar.vg_map_ui_remap,`vg_map_ui_remap`]]
+=== vg_map_ui_remap
+
+[cols="1h,4",frame=all,grid=rows]
+|===
+| Default       | `0`
+| Type          | boolean
+| Flags         | `CVAR_ARCHIVE`
+| Origin        | {vg-name}
+| In cup mode   | tunable
+| Range         | `0` / `1`
+| Since         | v0.25.3
+| Scope         | server
+|===
+
+Whether map scripts may replace menu graphics, for example the mouse
+cursor.
+
+Some maps use `remapshader` in their map script to swap a graphic under
+`ui/` for their own. UJE_temple_b1 (`mlb_temple`) and `mlb_daybreak`, for
+example, replace the mouse cursor with a clan logo. With `0` (the default)
+the server ignores these remaps, so the VanguardMod cursor and menus stay
+the same on every map. With `1` maps may change them again, as in
+{et-name}.
+
+Map graphics outside `ui/` are not affected: the baserace compass or a
+map's own binocular overlay still work. A clan that ships its own menu or
+cursor in its own pk3 does not need this setting either: that is not a
+remap.
+
+[[vg_map_ui_remap-example]]
+==== Example
+
+.Let maps change the menu graphics again
+[source,console]
+----
+set vg_map_ui_remap 1
+----
+
+[[vg_map_ui_remap-see-also]]
+==== See also
+
+* <<cvar.vg_map_spotenemies>>

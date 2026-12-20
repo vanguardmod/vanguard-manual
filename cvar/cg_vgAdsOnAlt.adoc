@@ -16,7 +16,7 @@
 | Scope         | client
 |===
 
-`1` *(default)*: the stock Alt Weapon key ("Switch to Alternate", `weapalt`, the right mouse button in both stock layouts) also aims down the sights, on weapons *without an alt function you can use*: the SMGs, the pistols of every class but the covert ops, a Kar98 / Carbine without a loaded rifle grenade. Where the weapon has a usable alt function the key stays stock: scope, rifle grenade, silencer, MG bipod; the knife throw and the binoculars are never touched. On servers without aim down sights and on cup servers the key is always stock. `0`: the key stays fully stock; only a `+vg_ads` key aims. In the menu: *Options → Controls → VANGUARDMOD → Aim: Also on Alt Weapon Key*.
+`1` *(default)*: the stock Alt Weapon key ("Switch to Alternate", `weapalt`, the right mouse button in both stock layouts) also aims down the sights, on weapons *without an alt function you can use*: the SMGs, every pistol (silenced ones too, since v0.25.3: the key no longer screws the silencer on or off), a Kar98 / Carbine without a loaded rifle grenade. Where the weapon has a usable alt function the key stays stock: scope, rifle grenade, MG bipod; the knife throw and the binoculars are never touched. On servers without aim down sights and on cup servers the key is always stock. `0`: the key stays fully stock; only a `+vg_ads` key aims. In the menu: *Options → Controls → VANGUARDMOD → Aim: Also on Alt Weapon Key*.
 
 With `cg_weapaltReloads 1` the key used to reload weapons without an alt function; on a server with aim down sights it aims there instead. Reload with the reload key, or set this cvar to `0`.
 
