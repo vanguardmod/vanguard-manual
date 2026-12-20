@@ -1,6 +1,6 @@
 # VanguardMod Roadmap
 
-Status as of **2026-12-20** (mod v0.25.3, manual v0.23.3). This file tracks what is released, what comes
+Status as of **2026-12-20** (mod v0.25.4, manual v0.23.3, config builder v0.23.3). This file tracks what is released, what comes
 next and what is planned across the public `vanguardmod` repositories.
 
 <!-- How this file is kept current (why: the first version sat untouched
@@ -57,6 +57,7 @@ and the [GitHub Releases](https://github.com/vanguardmod/vanguard-mod/releases).
 
 | Version | Date | Content |
 |---|---|---|
+| [v0.25.4](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.4) | 2026-12-20 | Bugfix release: players the server's anti-wallhack hides no longer appear on your own position on the compass and the command map; no new cvars, bundles manual v0.23.3 |
 | [v0.25.3](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.3) | 2026-12-20 | Bugfix release: maps can no longer change the mouse cursor (`vg_map_ui_remap`), the server browser joins the selected server, aim down sights with the silenced pistols, no more "ghost" enemies on the compass (`vg_map_spotenemies`), `+stats` / `+topshots` / `+objectives` no longer cover each other |
 | [v0.25.2](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.2) | 2026-12-17 | Bugfix release: mistakes in a map no longer stop the server (tested with 2994 maps from wolffiles.eu), new `vg_tie_limit` ends maps with a tied score |
 | [v0.25.1](https://github.com/vanguardmod/vanguard-mod/releases/tag/v0.25.1) | 2026-12-16 | Bugfix release for v0.25.0: map downloads at a map change, server crash at the end of some maps, ET 2.60b players can join again (`g_guidCheck`), bots keep the team of the game mode, waypoints for teuthonia_final and 1v1dm |
@@ -106,6 +107,10 @@ Changes per version: [`config-builder/CHANGELOG.md`](https://github.com/vanguard
 
 | Release | Date | Content |
 |---|---|---|
+| [config-builder v0.23.3](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.23.3) | 2026-12-20 | Cvar database for mod v0.25.3 (also valid for v0.25.4, which adds no cvars): `vg_map_ui_remap`, `vg_map_spotenemies` |
+| [config-builder v0.23.2](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.23.2) | 2026-12-17 | Cvar database for mod v0.25.2: `vg_tie_limit` |
+| [config-builder v0.23.1](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.23.1) | 2026-12-16 | Cvar database for mod v0.25.1: `g_guidCheck` with three values, clearer `g_doWarmup` / `g_warmup` |
+| [config-builder v0.23.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.23.0) | 2026-12-15 | Cvar database for mod v0.25.0: Juggernaut, Freeze Tag, Blueprint, aim down sights, fire support, bot freeze; dev cvars removed (792 cvars) |
 | [config-builder v0.22.1](https://github.com/vanguardmod/vanguard-tools/releases/tag/config-builder-v0.22.1) | 2026-12-10 | Cvar database for mod v0.24.1 (no cvar changes, 685 cvars) |
 | config-builder v0.13.0 – v0.22.0 | 2026-12-06 – 2026-12-09 | Cvar databases for mod v0.17.0 – v0.24.0: game modes, chat, map veto and knife round, fun movement |
 | [stats-shipper v0.2.0](https://github.com/vanguardmod/vanguard-tools/releases/tag/stats-shipper-v0.2.0) | 2026-12-10 | Game modes: the per-map `VG_Mode:` summary and per-mode player stats are sent with each match (mod v0.18.0+) |
@@ -123,7 +128,7 @@ Changes per version: [`config-builder/CHANGELOG.md`](https://github.com/vanguard
 
 ## Next release
 
-The next mod release after v0.25.3 (number not fixed yet). Items are on
+The next mod release after v0.25.4 (number not fixed yet). Items are on
 `main` (✅), in open pull requests (🚧), waiting for assets (⏳) or planned
 (⬜). Details of merged mod work: `## Unreleased` in
 [`docs/RELEASE_NOTES.md`](https://github.com/vanguardmod/vanguard-mod/blob/main/docs/RELEASE_NOTES.md).
@@ -131,7 +136,6 @@ The next mod release after v0.25.3 (number not fixed yet). Items are on
 | Item | Status | Pull requests |
 |---|---|---|
 | Screenshots of Juggernaut, Freeze Tag, Blueprint, aim down sights and the BOT FREEZE page in the manual (EN + DE) | ⬜ planned, the shots are in vanguard-media | vanguard-media#9 |
-| Config builder: cvar database for mod v0.25.0 | ✅ merged, release pending | vanguard-tools#9, #12 |
 | Hitsounds per body region (sounds by wahke) | ⬜ backlog | – |
 | Venom rotary gun assets (models, sounds); the code is released and switches itself on once they are installed | ⏳ assets pending | – |
 | Trip mine sounds (wire, models and selection icon are delivered and shipped since v0.16.0; the sounds still use stock W:ET stand-ins) and the author credit for the delivered trip mine files | ⏳ assets / credit pending | – |

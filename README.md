@@ -20,7 +20,8 @@ and **German** (`book-de/`, a full translation). See [Editions](#editions).
 
 <!-- Update with every release: it showed v0.7.1 until v0.9.0. -->
 - **Latest release: [v0.23.3](https://github.com/vanguardmod/vanguard-manual/releases/tag/v0.23.3)**
-  (2026-12-20, describes mod v0.25.3), English and German:
+  (2026-12-20, describes mod v0.25.3; mod v0.25.4 bundles it unchanged,
+  that release adds no cvars or commands), English and German:
   `vanguardmod-manual-v0.23.3.pdf`/`.html` and
   `vanguardmod-manual-v0.23.3-de.pdf`/`-de.html` (plus web bundles and
   `vanguardmod-manual-v0.23.3-reference.json`).
